@@ -4031,6 +4031,17 @@
    "result": "ok",
    "event_ref": "commit 3605e0a",
    "note": "改落点先盘点认落点判据；核销 D-3605e0a-F02；commit 3605e0a"
+  },
+  {
+   "ts": "2026-12-12T17:23:18",
+   "round": "archive 520方法论-20261212-本地有不等于仓里有.md @648ddc8",
+   "artifact": "520方法论-20261212-本地有不等于仓里有.md",
+   "target": "🧬 520进化论/01-方法论",
+   "node_id": "2pFtYmgjbi6ZKJSlkURTGd",
+   "idx_row": "",
+   "result": "ok",
+   "event_ref": "commit 648ddc8",
+   "note": "本地有≠仓里有；核销 D-648ddc8-F02；commit 648ddc8"
   }
  ]
 }
