@@ -1,20 +1,21 @@
 # 交接摘要（handoff_latest）
 
-> **用途**：换模型 / 新会话 / 换设备接手时，**先读这三项再动手**（core-8 `B-07`）。
+> **用途**：换模型 / 新会话 / 换设备接手时，**先读这三项再动手**（core-8 `B-07`）。施工令只读本仓 `docs/入单/`，不再 fetch 或 show 外部 `delivery-hub`；外部 clone 不是开工硬依赖。
 > **纪律**：三项缺一 = 交接不完整；本文件由**当前主线负责人**在每次阶段收尾时更新，不写历史流水账。
 > **机检**：`verify/tests/test_handoff.py` 查三项齐全 + 版本号与 `VERSION` 一致（过期即红）+ 第 4 段账目三齐（B-14）+ **三通道接手条款在位**（core-8 / 薄壳 / 手机指令各有一句"先读本文件"的动作）。
 
 ## 1. 当前主线（三句：现状 / 下一步 / 卡点）
 
-**现状**（快照 2026-12-12；身份 env_id=520pro-main，据 ENV_ID.json）：VERSION=0.8.92-dev（release=false，基线 tag `520/v0.8.91^{}`=5779dda，R-13 堵"tag 后未升版仍 PASS"）；统一推闸 v2 落 `~/.codebuddy/push.sh`，旧 git_push_safe/pre-push 全量 verify 退役（推闸 v2）；INSTR-084 起 verify 接**基线债本分段口径**（`verify/baseline.json`：命中基线按 kind=env→UNKNOWN / due 过期→自身红 / 其余→债计不进 rc；基线外红才 rc=2；`--strict` 交单发布仍全量）；`bash verify.sh --summary-json` 外部真红 **fails=0 / unknowns=2 / verdict=COND-PASS**（机检快照排除 test_handoff 自指项后实数，R-14 禁手写 0✗；债 1 条=test_skill_entry 判据自锁待修，不进 rc、due=2026-12-19 到期自叫）；unknowns=用户级模式未装项，非失败；审计 084 令称 10红/3unknown 属 stale clone，真源实测 1红/2unknown，逐条对账入 DLV-084。
+**现状**（快照 2026-12-12；身份 env_id=520pro-main，据 ENV_ID.json）：VERSION=0.8.92-dev（release=false）；施工令唯一入口已改为本仓 `docs/入单/`，新机检出即可读令，不再 fetch/show 外部 `delivery-hub`；推送钩 CI-003 同步改本仓 `HEAD:docs/入单` 模式，默认不触外网，PENDING 如实 SKIP、伪 sha 拒推；手机指令云端副本已同步回读，通用层技能已重装；`bash verify.sh --summary-json` 外部真红 **fails=0 / unknowns=2 / verdict=COND-PASS**（机检快照排除 test_handoff 自指项后实数，R-14 禁手写 0✗）；unknowns=用户级模式未装项，非失败。
 
-**下一步**：接 INSTR-520-20261212-084（P0-1 红线隔离：基线债本+分段口径+三条正反例+handoff fails 机检取值，DDL 2026-12-13 18:00）；真源全量 fails=0（债1不阻断）、baseline-selftest 三条须全绿、`--strict` 全量仍红进 rc；只做账和闸，不改 6 条工程红内容。
+**下一步**：提交并推送本仓令道根因修复（DLV-085），回读远端与归档回执；不再拉外部 hub，也不把旧审计口径当新令。
 
-**卡点**：云函数写侧 503（P0 补报 + `__probe_readonly__` 假卡作废均未成功，记 CANNOT）；C 项 settings 入包已划掉（R-17②：本仓不做，真实落点在 zhiyuan-app）；hub 接入由 iAn 侧施工中，520 只写 `inbox/520`（钥匙待下发）。
+**卡点**：云函数进度上报曾持续 HTTP 503，按 CANNOT 记录；078 APK 签名判据目标仓仍待拍板；本仓修复不依赖外部 hub clone。
 
 ## 2. 版本与位置
 
 - 仓库根：当前 clone 目录（用 `pwd -P` 确认，不在本文件写死绝对路径）
+- 施工令入口：本仓 `docs/入单/`（随仓检出；开工不得改为 fetch 外部 hub）
 - 版本：0.8.92-dev
 - 远端：核对口径是 `git rev-parse HEAD` 与 `gh api repos/tvbox342078879/520pro/commits/main --jq .sha` **两值相等**——本文件不写死 sha，因为任何一次收尾提交都会让写死值过期（写方法不过期）；`ls-remote` 常因网络抖动超时，超时记「无法判定」不算通过
 - 推送一律走 `~/.codebuddy/push.sh`（推闸 v2 唯一入口；hooks/git_push_safe.sh 与 push-safe 薄壳均为转调），不裸 push

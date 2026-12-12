@@ -38,6 +38,13 @@ def make_tmp(base):
     d = os.path.join(base, 'r')
     os.makedirs(d)
     subprocess.run(['git', 'init', '-q'], cwd=d)
+    subprocess.run(['git', 'config', 'user.name', 't'], cwd=d)
+    subprocess.run(['git', 'config', 'user.email', 't@t'], cwd=d)
+    subprocess.run(['git', 'commit', '-qm', 'init', '--allow-empty'], cwd=d)
+    # 本仓令道闸也是 pre-push 的依赖；临时仓复制真闸，不用假 PASS 替身。
+    gate_dir = os.path.join(d, 'protocol', 'bin')
+    os.makedirs(gate_dir)
+    shutil.copy(os.path.join(REPO, 'protocol', 'bin', 'landing_gate.py'), gate_dir)
     # 假判据：rc 由环境变量控制
     with open(os.path.join(d, 'secret_scan.py'), 'w', encoding='utf-8') as f:
         f.write('import os,sys\nsys.exit(int(os.environ.get("FAKE_SECRET_RC","0")))\n')

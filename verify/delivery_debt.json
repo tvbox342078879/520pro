@@ -3886,6 +3886,24 @@
    "note": "机器核销：ledger 回执已现"
   },
   {
+   "id": "D-a5c3b9f-F02",
+   "flow": "F02",
+   "folder": "🧬 520进化论/01-方法论",
+   "commit": "a5c3b9f",
+   "commit_date": "2026-12-12",
+   "parent": "fae8adc",
+   "target_version": "",
+   "title": "083回单整改并入084: 诚实认账污染态0✗假绿+13红逐条disposition+DLV-053断链真修(EXEMPT带理由)",
+   "expect": "方法论条目（形态+修法+实例坐标）",
+   "evidence": "Lesson: 验证必须在干净树跑——工作区未跟踪??文件会喂绿断链判据(053.md在磁盘故T3绿,干净树缺故红),污染态的0✗不可复核=R-14手写假绿;修法是给合法不在仓",
+   "status": "closed",
+   "age_commits": 0,
+   "first_seen": "2026-12-12",
+   "closed_by": "archive DLV-520-20261212-084.md @a5c3b9f @ 2026-12-12",
+   "waived_until": "",
+   "note": "机器核销：ledger 回执已现"
+  },
+  {
    "id": "D-ced0600-F02",
    "flow": "F02",
    "folder": "🧬 520进化论/01-方法论",

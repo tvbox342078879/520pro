@@ -4,7 +4,6 @@
 # 设计口径：本钩子只拦「不可恢复」与「会泄露」的推送，不拦常规开发推送
 set -uo pipefail
 PROJ="520"
-HUB="${ZY_HUB:-/home/user/work/hub-main}"
 AGAINST="${ZY_AGAINST:-origin/main}"
 
 # ① 禁非快进推 main —— force push 会抹掉别人的提交，是唯一不可恢复的操作
@@ -31,7 +30,21 @@ if [ -f "secret_scan.py" ]; then
   fi
 fi
 
-# ③ 交单前的必跑项只提示、不在此强制（否则与「先推后交单」的顺序打架，会误拦）
-echo "✓ pre-push 通过（$PROJ）。交单前必须跑："
-echo "   python3 $HUB/audit/landing_gate.py --proj $PROJ --against $AGAINST"
+# >>> CI-003 landing_gate >>>
+# ③ 本仓令道落点闸：只读 HEAD:docs/入单，不 fetch、不依赖外部 hub。
+# commit/instr_sha=PENDING 在推送前如实记 SKIP；一旦写了 sha 就必须可达，否则拒推。
+ROOT="$(git rev-parse --show-toplevel)"
+GATE="$ROOT/protocol/bin/landing_gate.py"
+if [ -f "$GATE" ]; then
+  if ! python3 "$GATE" --local --proj "$PROJ" --landing-repo "$ROOT" --against "$AGAINST"; then
+    echo "✗ 拒推：本仓 DLV 落点闸未通过"
+    exit 2
+  fi
+else
+  echo "✗ 拒推：本仓落点闸缺失 protocol/bin/landing_gate.py"
+  exit 2
+fi
+# <<< CI-003 landing_gate <<<
+
+echo "✓ pre-push 通过（$PROJ）。令道真源：本仓 docs/入单/"
 exit 0

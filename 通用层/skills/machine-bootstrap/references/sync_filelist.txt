@@ -7,6 +7,7 @@ VERSION
 archive_ledger.json
 bootstrap.sh
 docs/handoff_latest.md
+docs/入单/README.md
 docs/registry.md
 docs/分层落地表.md
 docs/加载机制与可靠性.md

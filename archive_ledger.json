@@ -3877,6 +3877,17 @@
    "result": "ok",
    "event_ref": "commit ced0600",
    "note": "install_hooks入库分发+core.hooksPath=hooks+gate五项REF;锚833d9a3"
+  },
+  {
+   "ts": "2026-12-12T12:49:01",
+   "round": "archive DLV-520-20261212-084.md @a5c3b9f",
+   "artifact": "DLV-520-20261212-084.md",
+   "target": "🧬 520进化论/01-方法论",
+   "node_id": "YGSRXF5LeOpLbpVQjXknes",
+   "idx_row": "",
+   "result": "ok",
+   "event_ref": "commit a5c3b9f",
+   "note": "形态：污染态0红假绿；修法：干净树复现并逐条对账；实例：DLV-084 §八，a5c3b9f"
   }
  ]
 }

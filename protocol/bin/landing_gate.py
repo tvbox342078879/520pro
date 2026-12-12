@@ -65,6 +65,54 @@ def newest_dlv(hub, inbox_ref, proj):
     return None
 
 
+def check_local(proj, dlv, repo, against="origin/main"):
+    """本仓令道模式：只读 HEAD:docs/入单，不 fetch、不依赖外部 hub。
+
+    推送前 DLV 的 commit 允许为 PENDING（单与本笔提交同包时无法自引用 sha），
+    但一旦写了 sha 就必须在仓内可达；instr_sha 同理。没有任何 DLV 的 bootstrap
+    仓只记 SKIP，不伪造 PASS，也不阻断首次推送。
+    """
+    ref = "HEAD"
+    base = "docs/入单"
+    if not dlv:
+        out, rc = sh(f'git -c core.quotepath=false log --format=%H --name-only {ref} -- {base}', repo)
+        if rc != 0:
+            return 2, [("INBOX", "FAIL", "无法读取本仓 HEAD")]
+        for line in out.splitlines():
+            n = line.strip().split('/')[-1]
+            if n.startswith('DLV') and n.endswith('.md'):
+                dlv = n
+                break
+    if not dlv:
+        return 0, [("INBOX", "SKIP", "本仓尚无 DLV（bootstrap 首次推送），不伪造 PASS")]
+    path = f'{base}/{dlv}'
+    txt, rc = sh(f'git -c core.quotepath=false show {ref}:{path}', repo)
+    if rc != 0:
+        return 2, [("INBOX", "FAIL", f"{path} 不在 HEAD")]
+    res = [("INBOX", "PASS", f"{path} 在 HEAD")]
+    h = parse_head(txt)
+    commit = h.get('commit', '')
+    instr = h.get('instr_sha', '')
+    if not commit or commit.upper() == 'PENDING':
+        res.append(('REACH', 'SKIP', 'commit=PENDING（随本笔提交，推送前无法自引用）'))
+    else:
+        ok, _ = reachable(commit, [repo])
+        res.append(('REACH', 'PASS' if ok else 'FAIL', f'commit={commit} ' + ('可达' if ok else '不可达')))
+        if ok:
+            out, _ = sh(f'git branch -r --contains {commit}', repo)
+            names = [x.strip().replace('origin/', '') for x in out.splitlines()
+                     if x.strip() and '->' not in x]
+            good = against.replace('origin/', '') in names
+            res.append(('LANDING', 'PASS' if good else 'FAIL',
+                        f'contains {commit} → {against}' if good else f'不在 {against}，实际 {names or "无"}'))
+    if not instr or instr.upper() == 'PENDING':
+        res.append(('INSTR', 'SKIP', 'instr_sha=PENDING（用户直接令，未提供 git 指纹）'))
+    else:
+        ok, _ = reachable(instr, [repo])
+        res.append(('INSTR', 'PASS' if ok else 'FAIL', f'instr_sha={instr} ' + ('可达' if ok else '不可达')))
+    return (2 if any(x[1] == 'FAIL' for x in res) else 0), res
+
+
 def check(proj, dlv, hub, landing_repo, check_repos, against, quiet=False):
     inbox_ref = f'origin/inbox/{proj}'
     res = []
@@ -175,11 +223,19 @@ def main():
     ap.add_argument("--check-repo", action="append", default=None)
     ap.add_argument("--against", default="origin/main")
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--local", action="store_true", help="本仓 docs/入单 模式；不 fetch、不读外部 hub")
     a = ap.parse_args()
     if a.selftest:
         return selftest()
     if not a.proj:
         print("--proj 必填"); return 3
+    if a.local:
+        repo = a.landing_repo or os.getcwd()
+        rc, res = check_local(a.proj, a.dlv, repo, a.against)
+        for k, st, msg in res:
+            print(f"[LANDING-GATE] {k:<8} {st:<5} {msg}")
+        print(f"[LANDING-GATE] 汇总：{'PASS' if rc == 0 else 'BLOCK'} rc={rc}  mode=local")
+        return rc
     sh('git fetch -q origin "+refs/heads/*:refs/remotes/origin/*" --prune', a.hub)
     repos = a.check_repo or CHECK_DEFAULT.get(a.proj, [a.hub])
     land = a.landing_repo or LANDING_DEFAULT.get(a.proj, a.hub)

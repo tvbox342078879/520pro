@@ -64,7 +64,10 @@ def main():
     tmp, repo = build_repo()
     try:
         print('真仓三档计数（基线）')
-        out, rc = run([SK_CHK, '--repo', repo])
+        # 本用例锁的是仓内技能源契约，不是本机安装态。显式给一个空安装根，
+        # 避免开发者改了仓内技能却尚未重装时，C5 镜像差把源契约基线判红；
+        # 安装副本另有 verify.sh 的 --require-mirror 与装机自检负责。
+        out, rc = run([SK_CHK, '--repo', repo, '--install', os.path.join(tmp, 'empty-install')])
         check('基线 rc=0', rc == 0, f'rc={rc}')
         check('汇总行含 ◐ 与 · 两列', '◐（环境欠账）' in out and '·（不适用）' in out, out[-300:])
         check('基线 ◐=0（真仓没有漏装）', '0 ◐' in out, [l for l in out.split('\n') if '结果：' in l])

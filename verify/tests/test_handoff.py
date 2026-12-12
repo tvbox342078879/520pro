@@ -23,6 +23,8 @@ import sys
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 # HANDOFF_PATH 仅用于 selftest 造假样本（正反例），默认仍走真源
 H = os.environ.get('HANDOFF_PATH') or os.path.join(REPO, 'docs', 'handoff_latest.md')
+# 入单目录也可指向临时样本，供缺目录/缺入口两类反例使用；默认只认本仓真源。
+INBOX = os.environ.get('INBOX_PATH') or os.path.join(REPO, 'docs', '入单')
 FAIL, PASS = [], []
 
 # ⑦ 允许出现的仓身份只认 ENV_ID.json 的 env_id；其它仓身份串位即红（INSTR-083 §6.1）
@@ -223,6 +225,22 @@ def main():
     else:
         check('⑨ handoff §1 有 fails/unknowns/verdict 三元组', False,
               '缺机检三元组：R-14 禁手写 0✗')
+
+    # ⑩ 施工令入口必须随本仓检出；外部 delivery-hub 不得再成为开工前置依赖。
+    # 反例：删掉 docs/入单/、删掉 handoff 指针、把 hub fetch 写回开工动作，三项都必须翻红。
+    check('⑩ 本仓 docs/入单/ 目录存在', os.path.isdir(INBOX),
+          '缺本仓入单目录=换机后无法自包含读取施工令')
+    entry = os.path.join(INBOX, 'README.md')
+    check('⑩ 本仓入单入口文件存在', os.path.isfile(entry), 'docs/入单/README.md 缺失')
+    opening = body.split('## 1. 当前主线', 1)[0]
+    check('⑩ handoff 指向本仓 docs/入单/', 'docs/入单/' in opening,
+          '开工首屏未指向本仓令道，下一台机器会重演外部 hub 依赖')
+    action_lines = [line for line in opening.splitlines()
+                    if not any(word in line for word in ('不再', '不得', '禁止', '不是'))]
+    forbidden = re.findall(r'(?:fetch|show)[^\n]*(?:delivery-hub|inbox/520)',
+                           '\n'.join(action_lines))
+    check('⑩ handoff 开工首屏无外部 hub 拉令动作', not forbidden,
+          f'发现外部 hub 开工动作：{forbidden[:2]}')
 
     check('含"先跑自检"的提醒', 'verify.sh' in body)
     check_handoff_pointers()
