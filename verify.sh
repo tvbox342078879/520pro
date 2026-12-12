@@ -311,10 +311,10 @@ fi
 #   只验"源在位 + 语法过 + 装门白名单含它"；落点(.git/hooks/pre-push)由 install.sh 负责装，
 #   这里不验落点（--repo-only/换机检出还没装，验了是环境噪声不是仓库问题，B-02 不折叠）。
 if [ -f "$TARGET/hooks/pre-push" ] && bash -n "$TARGET/hooks/pre-push" 2>/dev/null; then
-  if grep -qE 'for h in .*pre-push' "$TARGET/install.sh" 2>/dev/null; then
-    ok "hooks/pre-push（push 前本地闸在位 + 语法过 + install.sh 装门接线）"
+  if grep -qE 'config core\.hooksPath hooks' "$TARGET/install.sh" 2>/dev/null; then
+    ok "hooks/pre-push（push 前本地闸在位 + 语法过 + install.sh 设 core.hooksPath=hooks 单模型）"
   else
-    no "hooks/pre-push 在位，但 install.sh 装门白名单没含它——钩子不会真装上"
+    no "hooks/pre-push 在位，但 install.sh 未设 core.hooksPath=hooks——钩子不会真装上（093 D5 单模型）"
   fi
 else
   no "hooks/pre-push 缺失或语法错误——push 前无本地闸（仅 CI 兜底）"

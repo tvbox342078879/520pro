@@ -5,10 +5,12 @@
 
 两档（P0-0d 修"闸自废"，R-13 补 release 判据）：
   档1（仓内必判，缺一即 CANNOT）：VERSION / ENV_ID.json(version+head+release) / MANIFEST.json(version)
-       + ENV_ID.head 必须等于基线 tag `release_tag`^{} 的提交（三者互指同一提交）。
+       + ENV_ID.head 必须等于**当前 HEAD**（093 D6 统一 head 语义；head 不再当 tag 指针）。
        + release 判据（R-13）：release=true → HEAD==tag^{} 且 VERSION 不带 -dev；
          release=false → VERSION 带 -dev 且 tag^{} 是 HEAD 祖先（发版后有未升版提交）。
          反判据：d17c0f9 状态（VERSION=0.8.91、HEAD 越过 tag^{}、无 -dev）必须 FAIL。
+  093 D6 变更：此前 head 被要求等于 tag^{}，与 stamp_env_head（head=HEAD）互相打架，
+  实测 rc=1 与 PASS 并存。现统一：head=当前 HEAD，发版点由 release_tag 单独表达。
   档2（跨仓单项 UNKNOWN，不整闸短路）：BOOT_MANIFEST.json(version/commit) 在 zhiyuan-app/boot/，
        缺失只记 unknowns 单项，不阻断档1 verdict。
 
@@ -98,9 +100,23 @@ def check():
         fails.append('tag %s^{} 不可解析（版本 tag 未打或名字错）' % tag)
     else:
         pins['tag^{}'] = tag_sha
-        if not eh or eh != tag_sha:
-            fails.append('ENV_ID.head(%s) != tag^{}(%s)：三者未互指同一提交'
-                         % ((eh or '')[:12], tag_sha[:12]))
+
+    # ── 093 D6：head 语义统一为「当前 HEAD」 ──
+    # 旧口径要求 ENV_ID.head == tag^{}，而 scripts/stamp_env_head.py 写的是 head=HEAD，
+    # 两个闸各自定义 head → 实测 rc=1 与 PASS 并存。现在只认一种：head == 当前 HEAD；
+    # 发版点指认交给 release_tag（单列，不再借用 head）。
+    rc_h, head_sha, _ = _git('rev-parse', 'HEAD')
+    rc_p, parent_sha, _ = _git('rev-parse', 'HEAD^')
+    pins['HEAD'] = (head_sha or '')[:12]
+    if not eh:
+        fails.append('ENV_ID.head 缺失（跑 scripts/stamp_env_head.py）')
+    elif rc_h != 0 or not head_sha:
+        fails.append('HEAD 不可解析（无法判定 head 是否过期）')
+    elif eh != head_sha and not (rc_p == 0 and eh == parent_sha):
+        # 接受 HEAD^ 的原因（时序必然，同 delivery_probe 父锚口径）：stamp 只能在提交前跑，
+        # 它记下的是本提交的父；提交后 head 落后恰好一拍属正常，不会掩盖"停了几十版没更新"。
+        fails.append('ENV_ID.head(%s) != 当前 HEAD(%s) 也不等于 HEAD^：head 过期，跑 scripts/stamp_env_head.py'
+                     % (eh[:12], head_sha[:12]))
 
     # ── R-13 release 判据：把"发版点"与"发版后的提交"分开判 ──
     #  release=true  : HEAD 必须正好落在 tag^{}（发版当刻，版本是正式号）
@@ -113,8 +129,6 @@ def check():
     elif release is True:
         if '-dev' in ver:
             fails.append('release=true 但 VERSION=%s 带 -dev（正式发版不得用开发号）' % ver)
-        rc_h, head_sha, _ = _git('rev-parse', 'HEAD')
-        pins['HEAD'] = head_sha[:12]
         if rc_h != 0 or not head_sha or head_sha != tag_sha:
             fails.append('release=true 但 HEAD(%s) != tag^{}(%s)：tag 之后有未升版提交（R-13 反判据）'
                          % ((head_sha or '')[:12], (tag_sha or '')[:12]))

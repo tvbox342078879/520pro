@@ -10,7 +10,8 @@ L3 可达 = 三通道任一：
   ① 直接注册：settings 的 command 指向本 impl 脚本（parallel_guard.py）；
   ② import 链：注册脚本静态 `import guard_cmd` 且调用白名单函数
      （guard_cmd.check( / check_write( / gate_target(）；
-  ③ git 原生钩子：impl 在 .git/hooks/ 且可执行（commit-msg）。
+  ③ git 原生钩子：impl 在 git 实际执行的钩子目录且可执行（commit-msg）
+     —— INSTR-093 D5 起单模型：先认 core.hooksPath，再回退 .git/hooks（兼容未迁移仓）。
 
 环境变量：
   WIRE_SETTINGS   覆盖 settings 路径（默认 ~/.codebuddy/settings.json）
@@ -21,6 +22,7 @@ L3 可达 = 三通道任一：
 import json
 import os
 import re
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -136,13 +138,25 @@ def judge_rules(settings_path=None, hooks_dir=None, root=None, rule_map_path=Non
                 for e, m, caller, cs in chains:
                     events.append('%s/%s' % (e, m))
                     chain_parts.append('%s → import %s → %s' % (caller, module, ','.join(cs)))
-        # ③ git 原生钩子
+        # ③ git 原生钩子（D5 单模型：core.hooksPath 优先，其次 .git/hooks）
         if not reach and not base.endswith('.py'):
-            gh = os.path.join(root, '.git', 'hooks', base)
-            if os.path.isfile(gh) and os.access(gh, os.X_OK):
-                reach, channel = True, 'git-hook'
-                events.append('git:%s' % base)
-                chain_parts.append('.git/hooks/%s → 直接执行' % base)
+            hp = ''
+            try:
+                hp = subprocess.run(['git', '-C', root, 'config', '--get', 'core.hooksPath'],
+                                    capture_output=True, text=True, timeout=5).stdout.strip()
+            except Exception:
+                hp = ''
+            cands = []
+            if hp:
+                cands.append(hp if os.path.isabs(hp) else os.path.join(root, hp))
+            cands.append(os.path.join(root, '.git', 'hooks'))
+            for _d in cands:
+                gh = os.path.join(_d, base)
+                if os.path.isfile(gh) and os.access(gh, os.X_OK):
+                    reach, channel = True, 'git-hook'
+                    events.append('git:%s' % base)
+                    chain_parts.append('%s → 直接执行' % os.path.relpath(gh, root))
+                    break
         # L2：锚点在
         if anchor:
             m = re.match(r'([A-Za-z0-9_]+)', anchor)

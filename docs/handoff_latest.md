@@ -6,9 +6,9 @@
 
 ## 1. 当前主线（三句：现状 / 下一步 / 卡点）
 
-**现状**（快照 2026-12-12；身份 env_id=520pro-main，据 ENV_ID.json）：VERSION=0.8.92-dev（release=false）；本机 HEAD=`3dec8d7`（已 merge 审计侧 12 个投递提交，原令正文随之落仓），工作区待提交本轮六项——090-T2 治理件入仓（push.sh / preflight.sh / pull_instr.sh，白名单放行）、092 令龄双接（`dlv.sh enter` + `hooks/stop_guard.py` 两处接 instr_intake_guard，sync_guard 先跑只告警）、090-T1 推闸加固（curl rc 与 http_code 分离、SELFCHECK 空即 GATE-0 拒推）、090-T3 稀疏清单补 8 类（删手写 fallback，MANIFEST 不可读即报错）、089-T2 quotepath（两处封装注入 `-c core.quotepath=false`，其余 13 条实测 0 红）、089-T1 收令口（`docs/入单/` 只放令 + responds_to 回执）；另修两处判据债——T3 断链 4 处（投递令原文按 M7 豁免，判据对象=本仓维护文档；正反 fixture 已验）、merge 顶上锚点丢失（`next_anchor._next_line` 回看 30 条取最近 `Next:`，新增 `verify/tests/test_anchor_next_merge.py` 固化）。全量机检实测 **fails=0 / unknowns=2 / verdict=COND-PASS**（debts=0，两项 unknown 为用户级模式未装，不冒充绿）（R-14 禁手写 0✗）。
+**现状**（快照 2026-12-12；身份 env_id=520pro-main，据 ENV_ID.json）：VERSION=0.8.92-dev（release=false）；092 六项已推 main=`d96ad3d` 并归档（DLV-092 / node `g3GUmMpKYPnJvxfnw7kwiD`）；本轮 INSTR-093 四条已落地待推——D1 `AGENTS.md` 成唯一开工契约（新增 §六 交单，`docs/入单/README.md` 降级为目录说明）、D3 新建 `verify/manifest_complete.py`（`git cat-file -e` 逐条，install 写盘前 FAIL）、D5 钩子单模型（`core.hooksPath=hooks`，删 `.git/hooks` 复制并清残留，连带改 verify.sh 装门正则与 rule_wire ③ 通道）、D6 head 统一为「当前 HEAD 或 HEAD^」（`release_tag` 单列表达发版点）；连带修 T3 尖括号占位误判。全量机检实测 **fails=0 / unknowns=2 / verdict=COND-PASS**（debts=0，两项 unknown 为用户级模式未装，不冒充绿）（R-14 禁手写 0✗）。
 
-**下一步**：交审计复核（DLV-092 已推 main=d96ad3d 并归档 03-520Pro，回执 node g3GUmMpKYPnJvxfnw7kwiD）；新令 `INSTR-520-20261213-093`（D1 入口唯一 / D3 清单完整 / D5 钩子单模型 / D6 head 语义，DDL 2026-12-14 20:00）已落 `docs/入单/`，**等用户拍板后开工**，不擅自扩战线。
+**下一步**：推 093 四条（D1 入口唯一 / D3 manifest_complete / D5 钩子单模型 / D6 head=HEAD或HEAD^）→ 归档 DLV-093 → 交审计复核；092 已推 main=d96ad3d 并归档（node g3GUmMpKYPnJvxfnw7kwiD）。完成判据：远端 main=HEAD 且 A/B=0/0。
 
 **卡点**：fresh-clone 端到端未实跑（记 UNKNOWN，不冒充通过）；`protocol/bin/push.sh` 对账 `git fetch` 无超时（既有行为，待办、不阻断）；090/092/089 原令 T 编号与裁定口述有错位，已在 DLV-092 §零-2 逐条如实校正。
 
@@ -18,7 +18,7 @@
 - 施工令入口：本仓 `docs/入单/`（随仓检出；开工不得改为 fetch 外部 hub）
 - 版本：0.8.92-dev
 - 远端：核对口径是 `git rev-parse HEAD` 与 `gh api repos/tvbox342078879/520pro/commits/main --jq .sha` **两值相等**——本文件不写死 sha，因为任何一次收尾提交都会让写死值过期（写方法不过期）；`ls-remote` 常因网络抖动超时，超时记「无法判定」不算通过
-- 推送一律走 `~/.codebuddy/push.sh`（推闸 v2 唯一入口；hooks/git_push_safe.sh 与 push-safe 薄壳均为转调），不裸 push
+- 推送一律走 `~/.codebuddy/push.sh`（推闸 v2 唯一正门；hooks/git_push_safe.sh 与 push-safe 薄壳均为转调），不裸 push；**开工入口唯一是仓根 `AGENTS.md`**
 - 当前主线自检口径：`bash verify.sh --summary-json` 的 `fails`/`unknowns` 实数抄进 §1 现状（**禁手写「应 0✗」**，R-14）；`python3 verify/skill_contract_check.py --require-mirror` 应无 ✗（体积项允许 ⚠）
 
 ## 3. 习惯快照指针（只指，不抄）
@@ -43,7 +43,8 @@
 
 | 级别 | 事项 | owner | next | due |
 |---|---|---|---|---|
-| P0 | 090/092/089 六项收口（治理件入仓 / 令龄双接 / 推闸加固 / 稀疏清单 / quotepath / 收令口）：代码与判据已落地、全量机检绿 | 我 | 推闸推送（`protocol/bin/push.sh`，SELFCHECK=verify --repo-only）→ 归档回执进 03-520Pro → 上报进度 → 交审计复核 | 2026-12-13 20:00 |
+| P0 | INSTR-093 阶段1 四条（D1 入口唯一 / D3 清单完整 / D5 钩子单模型 / D6 head 语义）：代码与判据已落地、全量机检绿 | 我 | 推闸 → 归档 DLV-093 到 03-520Pro → 交审计复核 | 2026-12-14 20:00 |
+| ~~P0（已完成 2026-12-12）~~ | 090/092/089 六项（治理件入仓 / 令龄双接 / 推闸加固 / 稀疏清单 / quotepath / 收令口）：已推 main=d96ad3d，DLV-092 归档 node g3GUmMpKYPnJvxfnw7kwiD | 我 | 已收口 | ✅ 2026-12-12 |
 | P1 | INSTR-085~088 审计整改：085 已完成并推送；086 worker 观察缺日志/账本；087/088 缺 718 仓 | 我 | 向审计取得四张令正文、718 仓路径与 worker 运行账本后补证 | 2026-12-13 12:00 |
 | P1 | 全生态统一入口/唯一真源收敛：审计已判 BLOCK，见 DLV-520-20261212-086 | 我 | 等审计拍板收敛顺序后，先消除开工令双入口，再版本化推闸、修稀疏清单与进度 schema | 审计侧拍板后 |
 | ~~P0（已完成）~~ | 经验闭环 v3 全局化（用户 2026-11-18「从学习资料延伸到全局」+ 五条遗漏表 + 「纳入」防过期闸）；机制已装用户级、数据/判据仍锁 520pro、硬闸软提示靠自觉；步骤 0 实测判定「不共享」；步骤 1 误报治理四机制已实现（27→40 判据）；步骤 2 能力封 skill+触发词已实现并装用户级（ad-audit/push-safe，test_skill_entry 6/0，契约 114✓/0✗）；步骤 3 真源搬家已实现并装用户级（用户级优先读写、去 last_repo、46 判据）；步骤 4 硬闸接电已实现并装用户级（落点完备性闸 gate_target/audit_landings 去 guard_rules 前置门槛修病15+G7/G8 补落点、B-19 硬条款非自报、rule_map/T4/T7/impl-reconcile/手机硬轨全同步，test_guard_cmd 102/0，verify 0✗）；步骤 5 闭环判据已实现（修发记账真源分叉 15/16→写侧用户级优先与读侧同真源 test_guard_cmd 106/0；新建 exp_closure.py seal/plateau 停增三态——count+events 双读交叉、重复封盘拒重置、倒退/损坏折叠 unknown；verify.sh 接电；exp_closure selftest 10/0 + test_exp_closure 10/0；T4/T7 7✓、gate_scan 0红）；步骤 6 已完成（登记项全绿无需补、install.sh --user-skill 自检 rc=0、全量 verify 全部通过、工作区干净）；新增「达标可晋升入口+同步」已完成（gate_experience --list 读用户级真源病15=17、复用药门槛3、产仿手机指令可复制粘贴区含晋升命令，修 _live_rec 分叉；test_promote_list 13/0 含端到端粘贴命令真跑生成候选；verify 接电 0✗） | 我 | 无（经验闭环 v3 六步 + 达标入口 + P2 waived 欠账清零均收口 2026-11-21） | 六步全收口 + 达标入口可同步 + 防过期闸在位 + 同一 symptom 复发计数停增判据在位 + verify 0✗ + install 自检 0✗ + 远端 main=HEAD |

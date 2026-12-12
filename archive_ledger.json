@@ -4009,6 +4009,17 @@
    "result": "ok",
    "event_ref": "commit 452ad04",
    "note": "形态：令静默躺平全闸绿；修法：扫INSTR ts对照回执的三态闸挂judge_all；缺口：judge_all无调用者待089T3接；实例452ad04"
+  },
+  {
+   "ts": "2026-12-12T16:24:57",
+   "round": "archive 520方法论-20261212-merge丢锚与判据对象错位.md @0b6ee04",
+   "artifact": "520方法论-20261212-merge丢锚与判据对象错位.md",
+   "target": "🧬 520进化论/01-方法论",
+   "node_id": "NRaexdw1PLljl1wNqKAmVP",
+   "idx_row": "",
+   "result": "ok",
+   "event_ref": "commit 0b6ee04",
+   "note": "merge 顶丢锚 + 判据对象错位；核销 D-0b6ee04-F02；commit 0b6ee04"
   }
  ]
 }

@@ -4,7 +4,7 @@
 
 用法：
   python3 scripts/stamp_env_head.py            # 写 ENV_ID.json.head = git rev-parse HEAD
-  python3 scripts/stamp_env_head.py --check    # 只校验 head == HEAD，不改文件
+  python3 scripts/stamp_env_head.py --check    # 只校验 head == HEAD 或 HEAD^（093 D6 口径），不改文件
   python3 scripts/stamp_env_head.py --repo R   # 指定仓
 
 为什么存在：P0-0d 前 ENV_ID.head 靠手工写，长期停在 275049d 而 HEAD 已 d94d18e，
@@ -46,8 +46,13 @@ def main():
 
     old = d.get('head')
     if a.check:
-        ok = (old == head)
-        print(json.dumps({'ok': ok, 'head': head, 'ENV_ID.head': old}, ensure_ascii=False))
+        # 093 D6：与 gate_version_triple 同口径——head 允许落后一拍（HEAD^）。
+        # stamp 只能在提交前跑，记的是本提交的父；提交后 head==HEAD^ 属时序必然，不算过期。
+        par = subprocess.run(['git', '-C', a.repo, 'rev-parse', 'HEAD^'],
+                             capture_output=True, text=True).stdout.strip()
+        ok = (old == head) or (len(par) == 40 and old == par)
+        print(json.dumps({'ok': ok, 'head': head, 'HEAD^': par[:12], 'ENV_ID.head': old,
+                          'rule': 'head==HEAD 或 HEAD^（093 D6 统一口径）'}, ensure_ascii=False))
         return 0 if ok else 1
 
     d['head'] = head

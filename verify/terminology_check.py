@@ -262,8 +262,8 @@ def check_links(repo):
             for tm in tick.finditer(line):
                 for mm in inner.finditer(tm.group(1)):
                     path = mm.group(1).rstrip('.,;:）)】」')
-                    if any(ch in path for ch in ('*', '?', '~', '$', '{', '}')):
-                        continue          # 通配/变量，无法静态判定
+                    if any(ch in path for ch in ('*', '?', '~', '$', '{', '}', '<', '>')):
+                        continue          # 通配/变量/尖括号占位（如 DLV-520-<日期>-<号>），无法静态判定
                     if 'xxx' in path:
                         continue          # 文档里的占位写法
                     if path.endswith('/') or (path.count('/') == 0 and not path.endswith(('.sh', '.md'))):

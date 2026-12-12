@@ -53,7 +53,7 @@ head_sha = subprocess.run(['git', '-C', ROOT, 'rev-parse', 'HEAD'],
 anc = subprocess.run(['git', '-C', ROOT, 'merge-base', '--is-ancestor', tag_sha, 'HEAD'])
 is_ancestor = (anc.returncode == 0)
 
-base = {'env_id': 'test', 'head': tag_sha, 'release_tag': '520/v0.8.91'}
+base = {'env_id': 'test', 'head': head_sha, 'release_tag': '520/v0.8.91'}
 
 # ① 审计员反判据：正式号 + release=true + HEAD 越过 tag → BLOCK
 e = dict(base, version='0.8.91', release=True)

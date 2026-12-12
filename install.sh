@@ -316,6 +316,22 @@ echo " 520pro 部署   mode=$SCOPE   target=$TARGET   dry=$DRY"
 echo " 源: $ROOT"
 echo "════════════════════════════════════════════════════"
 echo
+echo "【清单完整性】（093 D3：缺件在写盘前就 FAIL，不装到一半才炸）"
+if [ -f "$ROOT/verify/manifest_complete.py" ] && [ -d "$ROOT/.git" ]; then
+  if python3 "$ROOT/verify/manifest_complete.py" --repo "$ROOT" --rev HEAD --shape both; then
+    :
+  else
+    _mrc=$?
+    if [ "$_mrc" = 2 ]; then
+      echo "错误：MANIFEST.sync_shape 有缺件（上方列名），拒绝安装。先补仓再装。" >&2
+      exit 2
+    fi
+    echo " ⚠ 清单完整性无法判定（rc=$_mrc），继续安装但记 UNKNOWN（不冒充通过）" >&2
+  fi
+else
+  echo " · 无 .git 或判据缺失：清单完整性记为无法判定（分发副本场景）"
+fi
+echo
 echo "【安装前快照】（回滚点唯一，覆盖旧快照）"
 deploy_snapshot
 
@@ -368,26 +384,27 @@ if [ "$DRY" = 0 ]; then
   fi
 fi
 
-# ★ H5（v0.8.20 工程H）：装提交闸。装到仓库自己的 .git/hooks，只对本仓生效。
-#   不装到别处、不写全局 core.hooksPath——免得污染用户其它仓库。
-#   v0.8.37 起两个钩子：pre-commit 查工作区（密钥/自检），commit-msg 查 message（交接四字段）。
-#   v0.8.78 起加 pre-push：push 前最后一道本地闸（密钥/仓库自检），补"commit 可 --no-verify
-#   绕过、push 本地无闸Only CI 兜底"的缺口。纯校验、绝不调 git_push_safe.sh（否则递归）。
-#   为什么必须分开：pre-commit 跑在 message 生成之前，读不到本次 message（会去读上一次的
-#   COMMIT_EDITMSG，闸静默失效）。分工的理由写在 hooks/commit-msg 头部。
-if [ "$DRY" = 0 ] && [ -d "$ROOT/.git/hooks" ]; then
-  for h in pre-commit commit-msg pre-push; do
-    if [ -f "$ROOT/hooks/$h" ]; then
-      cp "$ROOT/hooks/$h" "$ROOT/.git/hooks/$h"
-      chmod +x "$ROOT/.git/hooks/$h"
-      echo " · 提交闸已装：$ROOT/.git/hooks/$h（可 --no-verify 绕过，终局闸在 CI）"
-    else
-      echo " ⚠ 缺 $ROOT/hooks/$h——该闸未装（不静默跳过）"
+# ★ D5（INSTR-093）：钩子单模型——只用 core.hooksPath 一种，不再往 .git/hooks 复制。
+#   历史两套并存（install.sh 复制到 .git/hooks + install_hooks.py 设 core.hooksPath）
+#   会让"哪套在跑"说不清；093 要求只留一种，且 .git/hooks 残留（非 .sample）由安装器清理。
+if [ "$DRY" = 0 ] && git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1; then
+  git -C "$ROOT" config core.hooksPath hooks
+  echo " · 钩子目录：core.hooksPath=hooks（单一模型；源钩在 $ROOT/hooks，不再复制）"
+  if [ -d "$ROOT/.git/hooks" ]; then
+    _leftover="$(find "$ROOT/.git/hooks" -maxdepth 1 -type f ! -name '*.sample' 2>/dev/null || true)"
+    if [ -n "$_leftover" ]; then
+      printf '%s\n' "$_leftover" | while IFS= read -r _f; do
+        rm -f "$_f" && echo " · 已清历史残留钩子：${_f#$ROOT/}"
+      done
     fi
-  done
-  # v0.8.92：CI-003 landing_gate 装器自证——clone/reset 后跑本脚本即校验接线段在位、
-  # 安装态与源钩字节一致、gate 存在。审计侧复核只需跑 install.sh 看这一行，不再凭空判"钩子为空"。
-  # 刻意不设 core.hooksPath（会污染用户其它仓），走源钩入仓 + install 分发正门。
+  fi
+  _hp="$(git -C "$ROOT" config --get core.hooksPath 2>/dev/null || true)"
+  if [ "$_hp" = "hooks" ]; then
+    echo " · 自证：core.hooksPath=$_hp，实际钩子目录 $(cd "$ROOT/hooks" && pwd)（含 $(ls "$ROOT/hooks" | grep -v '\.sample$' | tr '\n' ' ')）"
+  else
+    echo " ⚠ 自证失败：core.hooksPath=$_hp（期望 hooks）" >&2
+  fi
+  # CI-003 装器自证（判据已改为读 core.hooksPath，不再是 .git/hooks）
   if [ -f "$ROOT/protocol/bin/install_prepush.sh" ]; then
     bash "$ROOT/protocol/bin/install_prepush.sh" --check \
       && echo " · CI-003 pre-push 装器自证：OK（接线在位 + 安装态一致）" \
