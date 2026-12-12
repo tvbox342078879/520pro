@@ -3921,6 +3921,28 @@
    "result": "ok",
    "event_ref": "commit 4bc6afc",
    "note": "形态：环境红与真源状态混账；修法：精确match待命基线+strict全量阻断+缺证UNKNOWN；实例：DLV-085-088，4bc6afc"
+  },
+  {
+   "ts": "2026-12-12T13:54:54",
+   "round": "archive DLV-520-20261212-085-088.md @0330530",
+   "artifact": "DLV-520-20261212-085-088.md",
+   "target": "03-520Pro/01-交付单",
+   "node_id": "1PKSlTpBUSncLCsp0GRnS9",
+   "idx_row": "",
+   "result": "ok",
+   "event_ref": "commit 0330530",
+   "note": "085完成；086/088缺证UNKNOWN；087本仓COND-PASS；远端已同步f0bd571；本轮提交0330530"
+  },
+  {
+   "ts": "2026-12-12T13:55:14",
+   "round": "archive INSTR-085-088-方法论.md @0330530",
+   "artifact": "INSTR-085-088-方法论.md",
+   "target": "🧬 520进化论/01-方法论",
+   "node_id": "gPPY8nd1XTtDfVlbQL1QWy",
+   "idx_row": "",
+   "result": "ok",
+   "event_ref": "commit 0330530",
+   "note": "形态：旧卡点未随推送闭环回写；修法：远端独立对账后同步交接与交单，缺证仍UNKNOWN；实例：0330530"
   }
  ]
 }
