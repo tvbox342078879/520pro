@@ -6,11 +6,11 @@
 
 ## 1. 当前主线（三句：现状 / 下一步 / 卡点）
 
-**现状**（快照 2026-12-12；身份 env_id=520pro-main，据 ENV_ID.json）：VERSION=0.8.92-dev（release=false）；施工令唯一入口已改为本仓 `docs/入单/`，新机检出即可读令，不再 fetch/show 外部 `delivery-hub`；推送钩 CI-003 同步改本仓 `HEAD:docs/入单` 模式，默认不触外网，PENDING 如实 SKIP、伪 sha 拒推；手机指令云端副本已同步回读，通用层技能已重装；`bash verify.sh --summary-json` 外部真红 **fails=0 / unknowns=2 / verdict=COND-PASS**（机检快照排除 test_handoff 自指项后实数，R-14 禁手写 0✗）；unknowns=用户级模式未装项，非失败。
+**现状**（快照 2026-12-12 13:10；身份 env_id=520pro-main，据 ENV_ID.json）：VERSION=0.8.92-dev（release=false）；施工令唯一入口为本仓 `docs/入单/`，不再 fetch/show 外部 `delivery-hub`；本仓 `core.hooksPath=hooks`，`hooks/pre-push` 已跟踪；INSTR-085 的四条审计侧既有红已作为 BL-004~007 待命基线入账，本机当前不红；`bash verify.sh --summary-json` 实测 **fails=0 / unknowns=2 / verdict=COND-PASS**（debts=0）（R-14 禁手写 0✗）。
 
-**下一步**：提交并推送本仓令道根因修复（DLV-085），回读远端与归档回执；不再拉外部 hub，也不把旧审计口径当新令。
+**下一步**：完成 INSTR-085~088（DDL 2026-12-13 12:00）：085 已入账并待回归；086 缺 worker 试点令正文/运行账本，087 的 718 部分与 088 缺 718 仓路径，均记 UNKNOWN；取得令与目标仓后继续，不等待外部 hub。
 
-**卡点**：云函数进度上报曾持续 HTTP 503，按 CANNOT 记录；078 APK 签名判据目标仓仍待拍板；本仓修复不依赖外部 hub clone。
+**卡点**：`git fetch origin` 因 GitHub TLS 中断失败，缓存计数领先 2/落后 0，但新鲜落后量 UNKNOWN；云函数进度上报曾持续 HTTP 503；078 APK 签名判据目标仓仍待拍板。
 
 ## 2. 版本与位置
 
@@ -43,7 +43,8 @@
 
 | 级别 | 事项 | owner | next | due |
 |---|---|---|---|---|
-| P0 | 经验闭环 v3 全局化（用户 2026-11-18「从学习资料延伸到全局」+ 五条遗漏表 + 「纳入」防过期闸）；机制已装用户级、数据/判据仍锁 520pro、硬闸软提示靠自觉；步骤 0 实测判定「不共享」；步骤 1 误报治理四机制已实现（27→40 判据）；步骤 2 能力封 skill+触发词已实现并装用户级（ad-audit/push-safe，test_skill_entry 6/0，契约 114✓/0✗）；步骤 3 真源搬家已实现并装用户级（用户级优先读写、去 last_repo、46 判据）；步骤 4 硬闸接电已实现并装用户级（落点完备性闸 gate_target/audit_landings 去 guard_rules 前置门槛修病15+G7/G8 补落点、B-19 硬条款非自报、rule_map/T4/T7/impl-reconcile/手机硬轨全同步，test_guard_cmd 102/0，verify 0✗）；步骤 5 闭环判据已实现（修发记账真源分叉 15/16→写侧用户级优先与读侧同真源 test_guard_cmd 106/0；新建 exp_closure.py seal/plateau 停增三态——count+events 双读交叉、重复封盘拒重置、倒退/损坏折叠 unknown；verify.sh 接电；exp_closure selftest 10/0 + test_exp_closure 10/0；T4/T7 7✓、gate_scan 0红）；步骤 6 已完成（登记项全绿无需补、install.sh --user-skill 自检 rc=0、全量 verify 全部通过、工作区干净）；新增「达标可晋升入口+同步」已完成（gate_experience --list 读用户级真源病15=17、复用药门槛3、产仿手机指令可复制粘贴区含晋升命令，修 _live_rec 分叉；test_promote_list 13/0 含端到端粘贴命令真跑生成候选；verify 接电 0✗） | 我 | 无（经验闭环 v3 六步 + 达标入口 + P2 waived 欠账清零均收口 2026-11-21） | 六步全收口 + 达标入口可同步 + 防过期闸在位 + 同一 symptom 复发计数停增判据在位 + verify 0✗ + install 自检 0✗ + 远端 main=HEAD |
+| P0 | INSTR-085~088 审计整改：085 四条既有红已入 baseline；086 worker 观察缺日志/账本；087/088 缺 718 仓 | 我 | 取得四张令正文、718 仓路径与 worker 运行账本后补证；网络恢复后推送 `2ea74ae`、`6989189` 及本轮提交 | 2026-12-13 12:00 |
+| ~~P0（已完成）~~ | 经验闭环 v3 全局化（用户 2026-11-18「从学习资料延伸到全局」+ 五条遗漏表 + 「纳入」防过期闸）；机制已装用户级、数据/判据仍锁 520pro、硬闸软提示靠自觉；步骤 0 实测判定「不共享」；步骤 1 误报治理四机制已实现（27→40 判据）；步骤 2 能力封 skill+触发词已实现并装用户级（ad-audit/push-safe，test_skill_entry 6/0，契约 114✓/0✗）；步骤 3 真源搬家已实现并装用户级（用户级优先读写、去 last_repo、46 判据）；步骤 4 硬闸接电已实现并装用户级（落点完备性闸 gate_target/audit_landings 去 guard_rules 前置门槛修病15+G7/G8 补落点、B-19 硬条款非自报、rule_map/T4/T7/impl-reconcile/手机硬轨全同步，test_guard_cmd 102/0，verify 0✗）；步骤 5 闭环判据已实现（修发记账真源分叉 15/16→写侧用户级优先与读侧同真源 test_guard_cmd 106/0；新建 exp_closure.py seal/plateau 停增三态——count+events 双读交叉、重复封盘拒重置、倒退/损坏折叠 unknown；verify.sh 接电；exp_closure selftest 10/0 + test_exp_closure 10/0；T4/T7 7✓、gate_scan 0红）；步骤 6 已完成（登记项全绿无需补、install.sh --user-skill 自检 rc=0、全量 verify 全部通过、工作区干净）；新增「达标可晋升入口+同步」已完成（gate_experience --list 读用户级真源病15=17、复用药门槛3、产仿手机指令可复制粘贴区含晋升命令，修 _live_rec 分叉；test_promote_list 13/0 含端到端粘贴命令真跑生成候选；verify 接电 0✗） | 我 | 无（经验闭环 v3 六步 + 达标入口 + P2 waived 欠账清零均收口 2026-11-21） | 六步全收口 + 达标入口可同步 + 防过期闸在位 + 同一 symptom 复发计数停增判据在位 + verify 0✗ + install 自检 0✗ + 远端 main=HEAD |
 | ~~P0（已完成）~~ | 熔铸司 W8-B1：元技能三件套按拍板分流，照搬=空架子实证后改吸收原则到换机司/foundry SKILL.md + 撤销过度 bump + W8-A 派生 F02 waive；已推送 `d6262dd` | 我 | 已收口，见上方 W8-B1 段与远端确认 | 已完成 |
 | ~~P0（已完成）~~ | 熔铸司 W8-B2 晋升环：promote() 从复发病号生成带真实教训技能骨架 + 正反向 selftest + 真病15 独立机检绿；踩坑根因五缺陷已查清；已推送 `68f6aea`，远端 main = HEAD | 我 | 已收口，见上方 W8-B2 段与远端确认 | ✅ 2026-11-16 远端确认 |
 | ~~P0（已完成）~~ | 换机司 machine-bootstrap 环境体检正门 `通用层/skills/machine-bootstrap/scripts/check-env.sh`：三态链路审计 + 技能安装边界 + 版本对账；`--selftest` 7/7 绿、契约 97✓/0✗；已推送 `f97af98`，远端 main = HEAD | 我 | 已收口，见上方 W8-B1 段与远端确认 | ✅ 2026-11-16 远端确认 |

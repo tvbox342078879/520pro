@@ -1,7 +1,7 @@
 {
-  "updated_at": "2026-12-12T09:21:51+08:00",
-  "source": "真源 /workspace/520pro 全量 bash verify.sh --summary-json 实测（fails=1 / unknowns=2 / verdict=FAIL）",
-  "note": "INSTR-084 令文称审计侧 10红/3unknown，真源实测仅 1红/2unknown；审计另 9 红属 stale clone（081/083 同型），逐条对账见 DLV-084 §卡点，不登记不存在的债（B-02/S-07）",
+  "updated_at": "2026-12-12T13:10:00+08:00",
+  "source": "真源 /workspace/520pro 全量 bash verify.sh --summary-json 实测（2026-12-12：fails=0 / unknowns=2 / verdict=COND-PASS）",
+  "note": "INSTR-084 令文称审计侧 10红/3unknown，当时真源实测仅 1红/2unknown；审计另 9 红属 stale clone（081/083 同型），逐条对账见 DLV-084 §卡点。INSTR-085 另要求将审计侧四条既有红登记为待命基线：本机当前均未红，故不伪造当前债务；仅当换环境命中对应精确 match 时生效，--strict 仍全量进 rc。secret_scan 一旦发现真实明文凭证须立即处置，基线不授权带凭证发布。",
   "items": [
     {
       "id": "BL-001",
@@ -32,6 +32,46 @@
       "due": "2026-12-31",
       "root_cause": "用户级安装模式技能装 $HOME/.codebuddy/skills，项目级 .codebuddy/skills 缺失属正常，不是失败",
       "evidence": "verify.sh:opt() 用户级模式正常项"
+    },
+    {
+      "id": "BL-004",
+      "name": "审计侧统一推闸无 per-attempt timeout",
+      "match": "推送兜底段未限时",
+      "kind": "judge",
+      "owner": "520",
+      "due": "2026-12-19",
+      "root_cause": "审计侧环境未安装或未同步统一推闸 ~/.codebuddy/push.sh，旧 git_push_safe.sh 也无限时兜底；本机 push.sh:31,88 已有 GIT_PUSH_ATTEMPT_TIMEOUT 与 timeout 调用，当前不红",
+      "evidence": "verify.sh:274-284; /root/.codebuddy/push.sh:31,88"
+    },
+    {
+      "id": "BL-005",
+      "name": "审计侧 secret_scan 既有红",
+      "match": "secret_scan 未通过",
+      "kind": "judge",
+      "owner": "520",
+      "due": "2026-12-19",
+      "root_cause": "审计侧检出/安装态存在既有卫生或凭证扫描红；本机当前 strict 扫描通过。此项只登记审计侧既有状态，真实明文凭证仍须立即处置，--strict 不允许带债发布",
+      "evidence": "verify.sh:596-612; secret_scan.py:161-188"
+    },
+    {
+      "id": "BL-006",
+      "name": "审计侧 frida-server 实体缺件",
+      "match": "frida-server 实体",
+      "kind": "env",
+      "owner": "环境",
+      "due": "2026-12-31",
+      "root_cause": "审计侧环境缺少上游只读 frida-server 实体；本机 runtime_assets/frida/frida-server-17.23.3-android-arm64 实体存在，属环境差异，不是本仓当前工程红",
+      "evidence": "通用层/skills/foundry-core/assets/capability_63/runtime_assets_manifest.json:6-11"
+    },
+    {
+      "id": "BL-007",
+      "name": "审计侧 jadx jar 缺件",
+      "match": "jadx jar 未找到",
+      "kind": "env",
+      "owner": "环境",
+      "due": "2026-12-31",
+      "root_cause": "审计侧三路 jar 解析均空；本机 /tmp/milk/assets/mcp/jadx-headless-mcp-0.7.1-all.jar 存在，当前 realcall 通过，属环境差异",
+      "evidence": "通用层/skills/foundry-core/scripts/jadx_engine.py:28-42; verify.sh:825-839"
     }
   ]
 }
