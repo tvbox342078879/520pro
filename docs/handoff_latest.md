@@ -6,9 +6,9 @@
 
 ## 1. 当前主线（三句：现状 / 下一步 / 卡点）
 
-**现状**（快照 2026-12-12；身份 env_id=520pro-main，据 ENV_ID.json）：VERSION=0.8.92-dev（release=false）；092 六项已推 main=`d96ad3d` 并归档（DLV-092 / node `g3GUmMpKYPnJvxfnw7kwiD`）；本轮 INSTR-093 四条已落地待推——D1 `AGENTS.md` 成唯一开工契约（新增 §六 交单，`docs/入单/README.md` 降级为目录说明）、D3 新建 `verify/manifest_complete.py`（`git cat-file -e` 逐条，install 写盘前 FAIL）、D5 钩子单模型（`core.hooksPath=hooks`，删 `.git/hooks` 复制并清残留，连带改 verify.sh 装门正则与 rule_wire ③ 通道）、D6 head 统一为「当前 HEAD 或 HEAD^」（`release_tag` 单列表达发版点）；连带修 T3 尖括号占位误判。全量机检实测 **fails=0 / unknowns=2 / verdict=COND-PASS**（debts=0，两项 unknown 为用户级模式未装，不冒充绿）（R-14 禁手写 0✗）。
+**现状**（快照 2026-12-12；身份 env_id=520pro-main，据 ENV_ID.json）：VERSION=0.8.92-dev（release=false）；092 六项已推并归档（DLV-092R / node W5FNQGrYUyj28HPUZX341y）、093 四条已推并归档（DLV-093 / node ZNisg14DOUMOKEcTsJUk6O）；本轮 INSTR-094 D4 状态枚举统一已落地——全生态只认中文四值 进行中/待验收/已交付/已阻塞，英文作废不留别名。单一真源 verify/progress_schema.json，写入侧 scripts/report_progress.sh、判据 verify/gate_report.py、钩子 stop_guard.py:judge_exp_landing 三处同读；修 verify.sh 不传 --text 的空默认假绿；非枚举一律 UNKNOWN rc=2 不被云端卡吞；一次性迁移 scripts/migrate_progress_status.py（已把本地卡 COMPLETE→待验收）。四项验收全实跑（进行中 rc=0 / IN_PROGRESS 写入侧 rc=2 / 不传 --text rc=2+传 --text 缺卡 rc=1 / 乱值 UNKNOWN rc=2），回归 verify/tests/test_gate_report_094.py 全项通过（含反变异）。全量机检 **fails=0/unknowns=2/verdict=COND-PASS**（debts=0）。DLV-094 归档 node y1KkDqNg9oTb510b57MDkT，方法论 node U4OeN5jUAhWkqIpnBEhxH4。
 
-**下一步**：推 093 四条（D1 入口唯一 / D3 manifest_complete / D5 钩子单模型 / D6 head=HEAD或HEAD^）→ 归档 DLV-093 → 交审计复核；092 已推 main=d96ad3d 并归档（node g3GUmMpKYPnJvxfnw7kwiD）。完成判据：远端 main=HEAD 且 A/B=0/0。
+**下一步**：094 两笔已提交（e9ee126 主体 + cda12a2 回填），推闸推送中/待确认 → 交审计复核；完成判据：远端 main=HEAD 且 A/B=0/0（按 §2 命令现查，不写死 sha）。新令若到，先 git fetch 看 docs/入单/ 再开工。
 
 **卡点**：fresh-clone 端到端未实跑（记 UNKNOWN，不冒充通过）；`protocol/bin/push.sh` 对账 `git fetch` 无超时（既有行为，待办、不阻断）；090/092/089 原令 T 编号与裁定口述有错位，已在 DLV-092 §零-2 逐条如实校正。
 
@@ -43,7 +43,7 @@
 
 | 级别 | 事项 | owner | next | due |
 |---|---|---|---|---|
-| P0 | INSTR-093 阶段1 四条（D1 入口唯一 / D3 清单完整 / D5 钩子单模型 / D6 head 语义）：代码与判据已落地、全量机检绿 | 我 | 推闸 → 归档 DLV-093 到 03-520Pro → 交审计复核 | 2026-12-14 20:00 |
+| P0 | INSTR-093 四条 + 092 入口重做 + 094 D4 枚举统一：均已落地、全量机检绿、已推已归档 | 我 | 交审计复核；094 推送 A/B 回读确认 | 2026-12-15 12:00 |
 | ~~P0（已完成 2026-12-12）~~ | 090/092/089 六项（治理件入仓 / 令龄双接 / 推闸加固 / 稀疏清单 / quotepath / 收令口）：已推 main=d96ad3d，DLV-092 归档 node g3GUmMpKYPnJvxfnw7kwiD | 我 | 已收口 | ✅ 2026-12-12 |
 | P1 | INSTR-085~088 审计整改：085 已完成并推送；086 worker 观察缺日志/账本；087/088 缺 718 仓 | 我 | 向审计取得四张令正文、718 仓路径与 worker 运行账本后补证 | 2026-12-13 12:00 |
 | P1 | 全生态统一入口/唯一真源收敛：审计已判 BLOCK，见 DLV-520-20261212-086 | 我 | 等审计拍板收敛顺序后，先消除开工令双入口，再版本化推闸、修稀疏清单与进度 schema | 审计侧拍板后 |
