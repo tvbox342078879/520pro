@@ -8,7 +8,7 @@
 
 **现状**（快照 2026-12-12；身份 env_id=520pro-main，据 ENV_ID.json）：VERSION=0.8.92-dev（release=false）；本机 HEAD=`3dec8d7`（已 merge 审计侧 12 个投递提交，原令正文随之落仓），工作区待提交本轮六项——090-T2 治理件入仓（push.sh / preflight.sh / pull_instr.sh，白名单放行）、092 令龄双接（`dlv.sh enter` + `hooks/stop_guard.py` 两处接 instr_intake_guard，sync_guard 先跑只告警）、090-T1 推闸加固（curl rc 与 http_code 分离、SELFCHECK 空即 GATE-0 拒推）、090-T3 稀疏清单补 8 类（删手写 fallback，MANIFEST 不可读即报错）、089-T2 quotepath（两处封装注入 `-c core.quotepath=false`，其余 13 条实测 0 红）、089-T1 收令口（`docs/入单/` 只放令 + responds_to 回执）；另修两处判据债——T3 断链 4 处（投递令原文按 M7 豁免，判据对象=本仓维护文档；正反 fixture 已验）、merge 顶上锚点丢失（`next_anchor._next_line` 回看 30 条取最近 `Next:`，新增 `verify/tests/test_anchor_next_merge.py` 固化）。全量机检实测 **fails=0 / unknowns=2 / verdict=COND-PASS**（debts=0，两项 unknown 为用户级模式未装，不冒充绿）（R-14 禁手写 0✗）。
 
-**下一步**：推本轮六项改动（推闸 v2 唯一入口 `protocol/bin/push.sh`，`SELFCHECK_CMD="bash verify.sh --repo-only"`）→ 归档回执进 03-520Pro → 上报全局进度 → 交审计复核；完成判据：远端 main=HEAD 且 A/B=0/0、DLV-092 回执落库有 node_id。
+**下一步**：交审计复核（DLV-092 已推 main=d96ad3d 并归档 03-520Pro，回执 node g3GUmMpKYPnJvxfnw7kwiD）；新令 `INSTR-520-20261213-093`（D1 入口唯一 / D3 清单完整 / D5 钩子单模型 / D6 head 语义，DDL 2026-12-14 20:00）已落 `docs/入单/`，**等用户拍板后开工**，不擅自扩战线。
 
 **卡点**：fresh-clone 端到端未实跑（记 UNKNOWN，不冒充通过）；`protocol/bin/push.sh` 对账 `git fetch` 无超时（既有行为，待办、不阻断）；090/092/089 原令 T 编号与裁定口述有错位，已在 DLV-092 §零-2 逐条如实校正。
 
