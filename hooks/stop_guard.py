@@ -363,7 +363,10 @@ def judge_intake(repo=None, cred_path=None):
     repo = repo or os.environ.get('STOP_GUARD_REPO') or os.getcwd()
     vp = os.path.join(repo, 'verify')
     intake = os.path.join(vp, 'instr_intake_guard.py')
-    sync = os.path.join(vp, 'sync_guard.py')
+    # 089-T3：sync_guard 原文落点在 protocol/bin/；兼容旧 verify/ 位置（先新后旧）
+    sync = os.path.join(repo, 'protocol', 'bin', 'sync_guard.py')
+    if not os.path.isfile(sync):
+        sync = os.path.join(vp, 'sync_guard.py')
     if not os.path.isfile(intake):
         return False, ''                     # 判据不在 → fail-open
     # sync_guard 先跑，只打印告警，绝不影响后续判定（裁定硬约束）

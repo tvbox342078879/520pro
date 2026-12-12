@@ -79,6 +79,8 @@ protocol/bin/*
 # 同 070/076/081：脚本入库白名单，非审计豁免表；新机 clone 即可复现推闸版本，install 分发到 ~/.codebuddy/push.sh。
 !protocol/bin/push.sh
 !protocol/bin/preflight.sh
+!protocol/bin/sync_guard.py
+!protocol/bin/pull_instr.sh
 plan/*
 !plan/*.json
 !plan/progress.py

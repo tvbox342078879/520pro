@@ -11,7 +11,7 @@
   - sync_guard 失败（无网 / 无凭据 / STALE）只告警，不堵开工。
   - 只有 instr_intake_guard 判 BLOCK 才真拦。
   因此本脚本退出码对"告警态"一律 0（把是否拦的决定权完全交给 intake 闸），
-  但 stdout 输出 SYNC verdict=FRESH|STALE|UNKNOWN，供入口/出口显式打印告警。
+  但 stdout 输出 SYNC=CLEAN|STALE|UNKNOWN，供入口/出口显式打印告警。
 
 动作（--fetch）：
   git fetch --quiet <remote> <branch>。本仓令道已收归 docs/入单/，不 fetch 外部
@@ -19,9 +19,9 @@
   离线模式（无 --fetch）：只读比 A/B，不触网。
 
 用法：
-  python3 verify/sync_guard.py --repo . --fetch --remote origin --branch main
-  python3 verify/sync_guard.py --repo .                 # 只读比
-输出：SYNC verdict=FRESH|STALE|UNKNOWN detail=...
+  python3 protocol/bin/sync_guard.py --repo . --fetch --remote origin --branch main
+  python3 protocol/bin/sync_guard.py --repo .                 # 只读比
+输出：SYNC=CLEAN|STALE|UNKNOWN detail=...
 """
 import argparse
 import subprocess
@@ -53,7 +53,7 @@ def main():
 
     rc_dir, _, err = git(a.repo, 'rev-parse', '--git-dir')
     if rc_dir != 0:
-        print('SYNC verdict=UNKNOWN detail=not_a_git_repo:%s' % err[:80])
+        print('SYNC=UNKNOWN detail=not_a_git_repo:%s' % err[:80])
         return 0  # 只告警，不堵
 
     if a.fetch:
@@ -61,7 +61,7 @@ def main():
                            timeout=a.fetch_timeout)
         if frc != 0:
             # 无网/无凭据/STALE 一律告警、不堵（裁定）
-            print('SYNC verdict=UNKNOWN detail=fetch_failed rc=%s:%s'
+            print('SYNC=UNKNOWN detail=fetch_failed rc=%s:%s'
                   % (frc, (ferr or 'no-credential')[:80]))
             return 0
 
@@ -69,14 +69,14 @@ def main():
     rc_b, out_b, err_b = git(a.repo, 'rev-list', '--count',
                              'HEAD..%s/%s' % (a.remote, a.branch))
     if rc_b != 0:
-        print('SYNC verdict=UNKNOWN detail=behind_unreadable:%s' % err_b[:80])
+        print('SYNC=UNKNOWN detail=behind_unreadable:%s' % err_b[:80])
         return 0
     behind = out_b
     if behind.isdigit() and int(behind) > 0:
-        print('SYNC verdict=STALE detail=behind=%s（告警：令龄可能高估；不堵开工）'
+        print('SYNC=STALE detail=behind=%s（告警：令龄可能高估；不堵开工）'
               % behind)
         return 0
-    print('SYNC verdict=FRESH detail=behind=%s' % behind)
+    print('SYNC=CLEAN detail=behind=%s' % behind)
     return 0
 
 

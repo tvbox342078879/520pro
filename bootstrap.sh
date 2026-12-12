@@ -157,13 +157,11 @@ scrub_remote() {
 [ -n "${TOKEN_URL:-}" ] && trap scrub_remote EXIT
 
 # ────────────────────── 稀疏检出（MANIFEST 为单一真源）──────────────────────
-# 回退清单须与 MANIFEST.json 的 sync_shape 对齐（2026-11-16 修）：
-# 旧 full 仅 9 项、lite 仅 8 项，缺 verify/ / secret_scan.py / hooks/ 等检出闸必需件——
-# MANIFEST 不可读时回退清单缺治理文件 → 步骤4 的 verify.sh --repo-only 必崩（假失败）。
-# 090-T3（审计 A-03）：补身份/令道/推闸/判据入口治理件后，按 sync_shape.full 25 项 / lite 18 项对齐；改 MANIFEST 时两处同步（M5 变更连带）。
-FALLBACK_FULL=( "MANIFEST.json" "install.sh" "bootstrap.sh" "verify.sh" "VERSION" "secret_scan.py" "export_skill_cards.py" "README.md" "TEST.md" "手机指令.md" "通用层/" "能力层/" "docs/" "verify/" "hooks/git_push_safe.sh" "hooks/pre-commit" ".github/workflows/verify.yml" "ENV_ID.json" "sync.sh" "protocol/" "scripts/" "hooks/commit-msg" "hooks/pre-push" "hooks/next_anchor.py" "hooks/stop_guard.py" )
-FALLBACK_LITE=( "MANIFEST.json" "install.sh" "bootstrap.sh" "verify.sh" "VERSION" "secret_scan.py" "通用层/rules/" "通用层/skills/" "能力层/tvbox/skills/probe-hub/" "能力层/tvbox/skills/tvbox-core/" "能力层/tvbox/scripts/" "verify/" "hooks/git_push_safe.sh" "ENV_ID.json" "sync.sh" "protocol/" "scripts/" "hooks/pre-push" )
-
+# 090-T3（INSTR-090 T3 / 审计 A-03）：fallback 从 MANIFEST.json 生成，删掉手写第二份清单。
+# 原实现有 FALLBACK_FULL/LITE 两份手写数组，与 MANIFEST.sync_shape 必然漂移（A-03 的
+# 8 类缺失就是这么来的：改了 MANIFEST 没改手写副本）。现在唯一的稀疏集合真源是
+# MANIFEST.sync_shape；MANIFEST 不可读 → 报错退出（无法判定，B-02），不再拿手写副本
+# 冒充"回退成功"——没有第二份清单，就没有第二处会漂的副本（M1 单一真源）。
 apply_sparse() {
   local -a sets=() raw=()
   if [ -f MANIFEST.json ] && command -v python3 >/dev/null 2>&1; then
@@ -188,13 +186,12 @@ PY
     done
   fi
   if [ "${#sets[@]}" -eq 0 ]; then
-    case "$SHAPE" in
-      lite) sets=("${FALLBACK_LITE[@]}") ;;
-      *)    sets=("${FALLBACK_FULL[@]}") ;;
-    esac
-    say "  · MANIFEST.sync_shape 不可读 → 用内置 $SHAPE 清单"
+    # 090-T3：不再有手写 fallback。MANIFEST 不可读/无 sync_shape → 无法判定，报错退出。
+    echo "错误: MANIFEST.json 不可读或 sync_shape.$SHAPE 为空，无法确定稀疏检出集合。" >&2
+    echo "  处置：检查 MANIFEST.json 是否在位且为合法 JSON；本仓不保留手写第二份清单（A-03/M1）。" >&2
+    return 2
   else
-    say "  · 稀疏集合取自 MANIFEST.sync_shape.$SHAPE"
+    say "  · 稀疏集合取自 MANIFEST.sync_shape.$SHAPE（单一真源，无手写 fallback）"
   fi
 
   # 硬防护：集合为空绝不写 sparse-checkout（空 pattern 会清空工作区）

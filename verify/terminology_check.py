@@ -250,6 +250,13 @@ def check_links(repo):
         if name.startswith('CHANGELOG') or name.startswith('TEST') or name.startswith('阶段测试卡'):
             continue                       # 历史档案/测试记录不查（避免拿今天的目录结构审历史）
         rel_doc = os.path.relpath(p, repo).replace('\\', '/')
+        # M7 有意例外：docs/入单/ 下是审计侧投递的令原文（INSTR-/NOTICE-/RK-，一手真源，
+        # 正文不可改）。令里写的路径多半是「要求本轮产出的对象」（如"自证输出写进
+        # verify/tests/xxx.py"），语义是待建而非现存引用；拿今天的目录结构去审投递件，
+        # 属于病15 识别范围≠对象范围——判据对象是「本仓自有维护文档的引用完整性」。
+        # 本仓自己维护的 README.md 不在豁免内，照常受检。
+        if rel_doc.startswith('docs/入单/') and name != 'README.md':
+            continue
         base = doc_base(repo, p)
         for ln, line in enumerate(read(p).splitlines(), 1):
             for tm in tick.finditer(line):

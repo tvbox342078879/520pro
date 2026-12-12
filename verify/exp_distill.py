@@ -63,8 +63,10 @@ DIS_RE = re.compile(r'病(\d+)（第\s*\d+\s*次）|新病：[^，。；]*?第\s
 
 
 def _git(*args):
+    # 089-T2（INSTR-089 T2 两条真 WARN 之一）：封装处统一关路径转义，
+    # 中文路径默认被转义成 "\350\203\275..." 会让按名匹配静默命中 0（病15 第11例）。
     try:
-        r = subprocess.run(['git', '-C', ROOT] + list(args),
+        r = subprocess.run(['git', '-C', ROOT, '-c', 'core.quotepath=false'] + list(args),
                            capture_output=True, text=True, timeout=30)
         return r.stdout if r.returncode == 0 else ''
     except Exception:

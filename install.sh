@@ -395,6 +395,16 @@ if [ "$DRY" = 0 ] && [ -d "$ROOT/.git/hooks" ]; then
   fi
 fi
 
+# ★ 090-T2（INSTR-090 T2）：推闸真身分发。仓是源、家目录是分发副本（不是反过来）。
+#   本仓正本 protocol/bin/push.sh → ~/.codebuddy/push.sh；hooks/git_push_safe.sh 优先用仓内正本。
+if [ -f "$ROOT/protocol/bin/push.sh" ]; then
+  mkdir -p "$HOME/.codebuddy" 2>/dev/null \
+    && cp "$ROOT/protocol/bin/push.sh" "$HOME/.codebuddy/push.sh" \
+    && chmod +x "$HOME/.codebuddy/push.sh" \
+    && echo " · 推闸分发：protocol/bin/push.sh → ~/.codebuddy/push.sh（sha $(sha256sum "$ROOT/protocol/bin/push.sh" | cut -d' ' -f1 | cut -c1-12)）" \
+    || echo " ⚠ 推闸分发失败（~/.codebuddy 不可写）；hooks/git_push_safe.sh 仍优先用仓内正本"
+fi
+
 # ★ v0.8.39：锚点钩子装到用户级（PreToolUse·Bash 提示 + UserPromptSubmit 注入）。
 #   为什么在用户级：钩子按宿主配置生效，只有 ~/.codebuddy/hooks + settings.json 这条链
 #   能跨项目工作；仓库内 hooks/next_anchor.py 只是真源，换机靠这一步重建。

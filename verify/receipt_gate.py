@@ -16,7 +16,10 @@ LABELS = ("NO_RECEIPT", "COPY_DRIFT", "DANGLING_COMMIT", "EMPTY_PAYLOAD", "BACKD
 
 
 def git(repo, *args):
-    r = subprocess.run(["git", "-C", repo] + list(args), capture_output=True, text=True)
+    # 089-T2（INSTR-089 T2 两条真 WARN 之二）：封装处统一关路径转义，
+    # ls-tree/list_dlv_paths 按 inbox/<proj>/ 中文路径匹配，转义会静默命中 0。
+    r = subprocess.run(["git", "-C", repo, "-c", "core.quotepath=false"] + list(args),
+                       capture_output=True, text=True)
     return r.returncode, r.stdout, r.stderr
 
 

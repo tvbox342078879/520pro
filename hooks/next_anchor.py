@@ -318,10 +318,14 @@ def _next_line(root):
     last_repo=520pro，每轮注入错位进度。补第二源：身份锚已确认的非 git 工作区
     把进度真源落 PROGRESS.md，格式同为「做什么—起点—完成判据」。
     """
-    # 源1：git 仓最近 commit 的 Next: 行
+    # 源1：git 仓最近一条带 Next: 的 commit
+    # 2026-12-12 修：原 `log -1` 只看顶 commit；`git merge` 自动生成的 merge commit 没有
+    # Next 行（实测 3dec8d7「Merge remote-tracking branch」= 0 行 Next），顶上一 merge
+    # 锚点就整段消失、静默不注入（UserPromptSubmit 假死，test_env_anchor 端到端抓到）。
+    # 改为回看最近 30 条、取第一条 Next: ——语义仍是「最近一次声明的下一步」，不发明新值。
     try:
-        r = subprocess.run(['git', '-C', root, 'log', '-1', '--format=%B'],
-                           capture_output=True, text=True, timeout=5)
+        r = subprocess.run(['git', '-C', root, 'log', '-n', '30', '--format=%B'],
+                           capture_output=True, text=True, timeout=8)
         if r.returncode == 0:
             for line in r.stdout.splitlines():
                 if line.startswith('Next: '):

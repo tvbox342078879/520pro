@@ -1,20 +1,20 @@
 # 520 常驻入口 · 开工契约
 
-> 依据：INSTR-085~091（令道收归本仓 `docs/入单/`）、D-32.7 附（v1.17 开工词/查词表）、INSTR-520-20261210-019 §一/三/四/五（判据前置）。
+> 依据：INSTR-089/090/092（令道收归本仓 `docs/入单/`、治理件入仓）、D-32.7 附（v1.17 开工词/查词表）、INSTR-520-20261210-019 §一/三/四/五（判据前置）。
 > 落点：`AGENTS.md`（本仓根，随仓持久，不依赖沙箱家目录）。
-> **唯一令道 = 本仓 `docs/入单/`**（090-T2 收敛 A-01 双入口）：施工令随仓检出，不读外部 hub；外部 `delivery-hub` 不是开工前置。路径用 `<仓库根>` 占位，运行时以 `git rev-parse --show-toplevel` 定位，**不写死个人绝对路径**（`secret_scan --strict` 拒个人绝对路径入版本库）。
+> **口径（090 §T1 原文）**：开工**不依赖** hub，收令**依赖 pull 一次**。hub 只是投递渠道，令最终落在本仓 `docs/入单/`；开工只读本仓。路径用 `<仓库根>` 占位，运行时以 `git rev-parse --show-toplevel` 定位，**不写死个人绝对路径**（`secret_scan --strict` 拒个人绝对路径入版本库）。
 
 ## 一 开工词（开工 / 施工 / 继续 / 接着干 / 开始）
 
-**第一条命令就是读本仓令**——不思考、不读旧锚点、不建任务分工、不说"没有待办"：
+**第一条命令就是读本仓令单**（本仓自足；外部 hub 不是开工前置）——不思考、不读旧锚点、不建任务分工、不说"没有待办"：
 
 ```bash
-REPO="$(git rev-parse --show-toplevel)"
-cat "$REPO/docs/入单/README.md"          # 令单入口（本仓唯一）
-cat "$REPO/docs/handoff_latest.md"       # 当前主线 + 机检实数
+# 开工第一条：本仓自足（090 §T1 指定）
+bash "$(git rev-parse --show-toplevel)/protocol/bin/bootstrap.sh" 520
+# 令在哪：docs/入单/   收新令（依赖 pull 一次）：bash protocol/bin/pull_instr.sh 520 "$(git rev-parse --show-toplevel)"
 ```
 
-无仓时先 clone 本仓，再跑上面这条。**不再 fetch/show 外部 hub 的 `origin/inbox/520`。**
+无仓时先 clone 本仓，再跑上面这条。**开工不 fetch/show 外部 hub 的 `origin/inbox/520`；只有"收新令"时经 `pull_instr.sh` pull 一次落到本目录。**
 
 读令后**一行报三数**，不许写叙述：
 
@@ -25,7 +25,7 @@ cat "$REPO/docs/handoff_latest.md"       # 当前主线 + 机检实数
 **读令失败处理顺序**（不许跳步，不许直接回"无可施工待办"）：
 
 1. `git rev-parse` fatal → 判"无仓"，先 clone 本仓；
-2. `docs/入单/` 只有 README 无令单 → 读 handoff 当前主线，确认无新令后停；
+2. `docs/入单/` 只有 README 无令单 → 跑一次 `pull_instr.sh` 收令；仍无则读 handoff 当前主线，确认无新令后停；
 3. 令单 ts 不可解析 → 写 `UNKNOWN` 并停，不许猜待办。
 
 ## 二 开工第二条命令（019 §一 · 判据前置）

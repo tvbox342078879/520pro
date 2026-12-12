@@ -6,11 +6,11 @@
 
 ## 1. 当前主线（三句：现状 / 下一步 / 卡点）
 
-**现状**（快照 2026-12-12 13:51；身份 env_id=520pro-main，据 ENV_ID.json）：VERSION=0.8.92-dev（release=false）；施工令唯一入口为本仓 `docs/入单/`，不再 fetch/show 外部 `delivery-hub`；本仓 `core.hooksPath=hooks`，`hooks/pre-push` 已跟踪；INSTR-085 的四条审计侧既有红已作为 BL-004~007 待命基线入账，本机当前不红；全量机检实测 **fails=0 / unknowns=2 / verdict=COND-PASS**（debts=0）（R-14 禁手写 0✗）；上一轮提交已经统一推闸推送成功；2026-12-12 13:51 独立回读领先/落后 **0/0**，具体 sha 按 §2 命令现查，不在摘要写死。全生态入口/真源审计已完成，结论见 `docs/交付/DLV-520-20261212-086.md`，总体 BLOCK。
+**现状**（快照 2026-12-12；身份 env_id=520pro-main，据 ENV_ID.json）：VERSION=0.8.92-dev（release=false）；本机 HEAD=`3dec8d7`（已 merge 审计侧 12 个投递提交，原令正文随之落仓），工作区待提交本轮六项——090-T2 治理件入仓（push.sh / preflight.sh / pull_instr.sh，白名单放行）、092 令龄双接（`dlv.sh enter` + `hooks/stop_guard.py` 两处接 instr_intake_guard，sync_guard 先跑只告警）、090-T1 推闸加固（curl rc 与 http_code 分离、SELFCHECK 空即 GATE-0 拒推）、090-T3 稀疏清单补 8 类（删手写 fallback，MANIFEST 不可读即报错）、089-T2 quotepath（两处封装注入 `-c core.quotepath=false`，其余 13 条实测 0 红）、089-T1 收令口（`docs/入单/` 只放令 + responds_to 回执）；另修两处判据债——T3 断链 4 处（投递令原文按 M7 豁免，判据对象=本仓维护文档；正反 fixture 已验）、merge 顶上锚点丢失（`next_anchor._next_line` 回看 30 条取最近 `Next:`，新增 `verify/tests/test_anchor_next_merge.py` 固化）。全量机检实测 **fails=0 / unknowns=2 / verdict=COND-PASS**（debts=0，两项 unknown 为用户级模式未装，不冒充绿）（R-14 禁手写 0✗）。
 
-**下一步**：完成 INSTR-085~088 剩余取证（DDL 2026-12-13 12:00）：085 已入账并完成回归；086 缺 worker 试点令正文/运行账本，087 的 718 部分与 088 缺 718 仓路径，均记 UNKNOWN；取得令、目标仓与运行账本后补证，不等待外部 hub。
+**下一步**：推本轮六项改动（推闸 v2 唯一入口 `protocol/bin/push.sh`，`SELFCHECK_CMD="bash verify.sh --repo-only"`）→ 归档回执进 03-520Pro → 上报全局进度 → 交审计复核；完成判据：远端 main=HEAD 且 A/B=0/0、DLV-092 回执落库有 node_id。
 
-**卡点**：本仓 `docs/入单/` 实查仍只有 README，未含 085~088 正文；本机未找到 718 仓或 worker 账本；云函数进度补报返回 HTTP 503；078 APK 签名判据目标仓仍待拍板。
+**卡点**：fresh-clone 端到端未实跑（记 UNKNOWN，不冒充通过）；`protocol/bin/push.sh` 对账 `git fetch` 无超时（既有行为，待办、不阻断）；090/092/089 原令 T 编号与裁定口述有错位，已在 DLV-092 §零-2 逐条如实校正。
 
 ## 2. 版本与位置
 
@@ -43,7 +43,8 @@
 
 | 级别 | 事项 | owner | next | due |
 |---|---|---|---|---|
-| P0 | INSTR-085~088 审计整改：085 已完成并推送；086 worker 观察缺日志/账本；087/088 缺 718 仓 | 我 | 向审计取得四张令正文、718 仓路径与 worker 运行账本后补证 | 2026-12-13 12:00 |
+| P0 | 090/092/089 六项收口（治理件入仓 / 令龄双接 / 推闸加固 / 稀疏清单 / quotepath / 收令口）：代码与判据已落地、全量机检绿 | 我 | 推闸推送（`protocol/bin/push.sh`，SELFCHECK=verify --repo-only）→ 归档回执进 03-520Pro → 上报进度 → 交审计复核 | 2026-12-13 20:00 |
+| P1 | INSTR-085~088 审计整改：085 已完成并推送；086 worker 观察缺日志/账本；087/088 缺 718 仓 | 我 | 向审计取得四张令正文、718 仓路径与 worker 运行账本后补证 | 2026-12-13 12:00 |
 | P1 | 全生态统一入口/唯一真源收敛：审计已判 BLOCK，见 DLV-520-20261212-086 | 我 | 等审计拍板收敛顺序后，先消除开工令双入口，再版本化推闸、修稀疏清单与进度 schema | 审计侧拍板后 |
 | ~~P0（已完成）~~ | 经验闭环 v3 全局化（用户 2026-11-18「从学习资料延伸到全局」+ 五条遗漏表 + 「纳入」防过期闸）；机制已装用户级、数据/判据仍锁 520pro、硬闸软提示靠自觉；步骤 0 实测判定「不共享」；步骤 1 误报治理四机制已实现（27→40 判据）；步骤 2 能力封 skill+触发词已实现并装用户级（ad-audit/push-safe，test_skill_entry 6/0，契约 114✓/0✗）；步骤 3 真源搬家已实现并装用户级（用户级优先读写、去 last_repo、46 判据）；步骤 4 硬闸接电已实现并装用户级（落点完备性闸 gate_target/audit_landings 去 guard_rules 前置门槛修病15+G7/G8 补落点、B-19 硬条款非自报、rule_map/T4/T7/impl-reconcile/手机硬轨全同步，test_guard_cmd 102/0，verify 0✗）；步骤 5 闭环判据已实现（修发记账真源分叉 15/16→写侧用户级优先与读侧同真源 test_guard_cmd 106/0；新建 exp_closure.py seal/plateau 停增三态——count+events 双读交叉、重复封盘拒重置、倒退/损坏折叠 unknown；verify.sh 接电；exp_closure selftest 10/0 + test_exp_closure 10/0；T4/T7 7✓、gate_scan 0红）；步骤 6 已完成（登记项全绿无需补、install.sh --user-skill 自检 rc=0、全量 verify 全部通过、工作区干净）；新增「达标可晋升入口+同步」已完成（gate_experience --list 读用户级真源病15=17、复用药门槛3、产仿手机指令可复制粘贴区含晋升命令，修 _live_rec 分叉；test_promote_list 13/0 含端到端粘贴命令真跑生成候选；verify 接电 0✗） | 我 | 无（经验闭环 v3 六步 + 达标入口 + P2 waived 欠账清零均收口 2026-11-21） | 六步全收口 + 达标入口可同步 + 防过期闸在位 + 同一 symptom 复发计数停增判据在位 + verify 0✗ + install 自检 0✗ + 远端 main=HEAD |
 | ~~P0（已完成）~~ | 熔铸司 W8-B1：元技能三件套按拍板分流，照搬=空架子实证后改吸收原则到换机司/foundry SKILL.md + 撤销过度 bump + W8-A 派生 F02 waive；已推送 `d6262dd` | 我 | 已收口，见上方 W8-B1 段与远端确认 | 已完成 |
