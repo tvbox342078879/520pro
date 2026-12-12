@@ -4020,6 +4020,17 @@
    "result": "ok",
    "event_ref": "commit 0b6ee04",
    "note": "merge 顶丢锚 + 判据对象错位；核销 D-0b6ee04-F02；commit 0b6ee04"
+  },
+  {
+   "ts": "2026-12-12T17:09:28",
+   "round": "archive 520方法论-20261212-改落点先盘点认落点的判据.md @3605e0a",
+   "artifact": "520方法论-20261212-改落点先盘点认落点的判据.md",
+   "target": "🧬 520进化论/01-方法论",
+   "node_id": "5hrC6WYs38DPsVuAOOXIbN",
+   "idx_row": "",
+   "result": "ok",
+   "event_ref": "commit 3605e0a",
+   "note": "改落点先盘点认落点判据；核销 D-3605e0a-F02；commit 3605e0a"
   }
  ]
 }
