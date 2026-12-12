@@ -4028,6 +4028,24 @@
    "closed_by": "archive RCA-520-20261211-003.md @ced0600 @ 2026-12-12",
    "waived_until": "",
    "note": "机器核销：ledger 回执已现"
+  },
+  {
+   "id": "D-e9ee126-F02",
+   "flow": "F02",
+   "folder": "🧬 520进化论/01-方法论",
+   "commit": "e9ee126",
+   "commit_date": "2026-12-12",
+   "parent": "9e34e04",
+   "target_version": "",
+   "title": "Feat: INSTR-094 D4 状态枚举统一——全生态只认中文四值，英文作废不留别名",
+   "expect": "方法论条目（形态+修法+实例坐标）",
+   "evidence": "Lesson: 「空默认假绿」是判据被兜底分支吞掉，不是判据缺失——闸看见未知值却在出口折叠成通过；修法是 UNKNOWN 一律不被任何条件吞，判据出口禁裸 return 0。",
+   "status": "closed",
+   "age_commits": 0,
+   "first_seen": "2026-12-12",
+   "closed_by": "archive 520方法论-20261212-空默认假绿是被兜底分支吞掉.md @e9ee126 @ 2026-12-12",
+   "waived_until": "",
+   "note": "机器核销：ledger 回执已现"
   }
  ]
 }
