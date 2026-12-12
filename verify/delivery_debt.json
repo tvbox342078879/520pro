@@ -3886,6 +3886,24 @@
    "note": "机器核销：ledger 回执已现"
   },
   {
+   "id": "D-3605e0a-F02",
+   "flow": "F02",
+   "folder": "🧬 520进化论/01-方法论",
+   "commit": "3605e0a",
+   "commit_date": "2026-12-12",
+   "parent": "dfb714d",
+   "target_version": "",
+   "title": "Fix: INSTR-093 阶段1 四条——入口唯一 / 清单完整 / 钩子单模型 / head 统一",
+   "expect": "方法论条目（形态+修法+实例坐标）",
+   "evidence": "Lesson: 改安装/落点模型真正花时间的是「所有认旧落点的判据」——装门正则、可达性通道、装器校验各认一处，改完安装器会立刻三处红、容易被误判成\"我改坏了\"而回退。正确顺序",
+   "status": "closed",
+   "age_commits": 0,
+   "first_seen": "2026-12-12",
+   "closed_by": "archive 520方法论-20261212-改落点先盘点认落点的判据.md @3605e0a @ 2026-12-12",
+   "waived_until": "",
+   "note": "机器核销：ledger 回执已现"
+  },
+  {
    "id": "D-4bc6afc-F02",
    "flow": "F02",
    "folder": "🧬 520进化论/01-方法论",

@@ -10,6 +10,37 @@ PLAN="${1:?用法: preflight.sh <plan.json> <项ID> [仓根] [--verify]}"
 ITEM="${2:?用法: preflight.sh <plan.json> <项ID> [仓根]}"
 REPO="${3:-$(dirname "$PLAN")/..}"
 
+# ── 入口令龄闸（INSTR-092 重做版 · 2026-12-12）─────────────────────────────
+# 为什么落在这里：092 原文点的 protocol/bin/dlv.sh 是 hub 侧路径，本仓从未跟踪该文件
+# （DLV-092 因此被审计判「纸面 PASS，入口半是空的」）。preflight 是 AGENTS §二 的开工
+# 第二条命令、每次开工必过，才是本仓真正存在的入口。
+# 顺序固定：sync_guard --fetch（只告警，rc 恒 0）→ instr_intake_guard（只有 rc=2 才真拦）。
+# PREFLIGHT_SKIP_INTAKE=1 是显式逃生阀（审计复核等场景用），用了要在回执里写明。
+if [ "${PREFLIGHT_SKIP_INTAKE:-0}" != "1" ]; then
+  _PR="$(cd "$REPO" 2>/dev/null && pwd || echo "$REPO")"
+  # 调用方可能只传 plan+item（仓根取默认值 docs/…/..）；此时向上找 git 根兜底。
+  if [ ! -f "$_PR/protocol/bin/sync_guard.py" ]; then
+    _g="$(git -C "$_PR" rev-parse --show-toplevel 2>/dev/null || true)"
+    [ -n "$_g" ] && _PR="$_g"
+  fi
+  if [ -f "$_PR/protocol/bin/sync_guard.py" ]; then
+    echo "[preflight] [入口 1/2] sync_guard --fetch（无网/STALE 只告警，不阻断）"
+    python3 "$_PR/protocol/bin/sync_guard.py" --repo "$_PR" --fetch 2>&1 | tail -1 | sed 's/^/[preflight]   /' || true
+  fi
+  if [ -f "$_PR/verify/instr_intake_guard.py" ]; then
+    echo "[preflight] [入口 2/2] instr_intake_guard（超期未响应判 BLOCK）"
+    _io="$(python3 "$_PR/verify/instr_intake_guard.py" --repo "$_PR" --hours "${INTAKE_MAX_HOURS:-24}" 2>&1)"
+    _irc=$?
+    printf '%s\n' "$_io" | sed 's/^/[preflight]   /'
+    if [ "$_irc" -eq 2 ]; then
+      echo "[preflight] ⛔ 令龄闸 BLOCK：docs/入单/ 有超期未响应令——先落 responds_to 回执再开工" >&2
+      exit 2
+    elif [ "$_irc" -eq 3 ]; then
+      echo "[preflight] ⚠ 令龄闸 UNKNOWN（rc=3）——按 B-02 不判通过，手工复核后再开工" >&2
+    fi
+  fi
+fi
+
 eval "$(python3 - "$PLAN" "$ITEM" <<'PY'
 import json,sys
 p,i=sys.argv[1],sys.argv[2]

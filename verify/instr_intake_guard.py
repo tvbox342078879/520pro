@@ -98,12 +98,18 @@ def main():
         else:
             detail.append(f'{iid}:pending:{age_h:.1f}h')
 
+    # BLOCK 优先于 UNKNOWN（B-02 三态不折叠，取更严的一档）：
+    # 只要有一条令超期未响应就必须拦住开工；同一批里 ts 解析不了的令作为 unknown= 附注
+    # 一并报出，但不许拿它们把整批判成 UNKNOWN 而放行超期令（2026-12-12 实测：
+    # docs/入单 有 4 条旧格式令 ts 不可解析，导致新造的超期令被掩盖、入口闸不拦）。
+    if stale:
+        _u = (' unknown=' + ','.join(unknown)) if unknown else ''
+        print(f'INTAKE verdict=BLOCK stale={len(stale)} max_age_h={a.hours} detail='
+              + '|'.join(detail) + _u)
+        return 2
     if unknown:
         print('INTAKE verdict=UNKNOWN detail=ts_unparsable=' + ','.join(unknown))
         return 3
-    if stale:
-        print(f'INTAKE verdict=BLOCK stale={len(stale)} max_age_h={a.hours} detail=' + '|'.join(detail))
-        return 2
     print(f'INTAKE verdict=PASS stale=0 max_age_h={a.hours} detail=' + ('|'.join(detail) if detail else 'no_instr'))
     return 0
 

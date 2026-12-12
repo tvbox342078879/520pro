@@ -36,7 +36,7 @@ bash "$(git rev-parse --show-toplevel)/protocol/bin/preflight.sh" \
   "$(git rev-parse --show-toplevel)/docs/交付/PROGRESS.json" <项ID> "$(git rev-parse --show-toplevel)"
 ```
 
-preflight 已版本化进仓（`protocol/bin/preflight.sh`），不再从外部 hub 取。`cmd:` 判据真跑一次并打 `改前 rc`；`file:line` 判据直接打印那行代码；evidence 为空打 `NO_EVIDENCE`；该项已 PASS 劝你别开。**此刻还不许改代码。**
+preflight 已版本化进仓（`protocol/bin/preflight.sh`），不再从外部 hub 取。**它同时是开工入口闸**（INSTR-092 重做版）：先 `sync_guard --fetch`（无网/STALE 只告警）再 `instr_intake_guard`（超期未响应令判 BLOCK，rc=2 直接停手）；`PREFLIGHT_SKIP_INTAKE=1` 仅供审计复核显式逃生，用了要写进回执。`cmd:` 判据真跑一次并打 `改前 rc`；`file:line` 判据直接打印那行代码；evidence 为空打 `NO_EVIDENCE`；该项已 PASS 劝你别开。**此刻还不许改代码。**
 
 ## 三 三行复述（019 §三 · 每次开工都发，三十秒）
 
