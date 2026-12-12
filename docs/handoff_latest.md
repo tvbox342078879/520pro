@@ -6,9 +6,9 @@
 
 ## 1. 当前主线（三句：现状 / 下一步 / 卡点）
 
-**现状**（快照 2026-12-12；身份 env_id=520pro-main，据 ENV_ID.json）：VERSION=0.8.92-dev（release=false）；092 六项已推并归档（DLV-092R / node W5FNQGrYUyj28HPUZX341y）、093 四条已推并归档（DLV-093 / node ZNisg14DOUMOKEcTsJUk6O）；本轮 INSTR-094 D4 状态枚举统一已落地——全生态只认中文四值 进行中/待验收/已交付/已阻塞，英文作废不留别名。单一真源 verify/progress_schema.json，写入侧 scripts/report_progress.sh、判据 verify/gate_report.py、钩子 stop_guard.py:judge_exp_landing 三处同读；修 verify.sh 不传 --text 的空默认假绿；非枚举一律 UNKNOWN rc=2 不被云端卡吞；一次性迁移 scripts/migrate_progress_status.py（已把本地卡 COMPLETE→待验收）。四项验收全实跑（进行中 rc=0 / IN_PROGRESS 写入侧 rc=2 / 不传 --text rc=2+传 --text 缺卡 rc=1 / 乱值 UNKNOWN rc=2），回归 verify/tests/test_gate_report_094.py 全项通过（含反变异）。全量机检 **fails=0/unknowns=2/verdict=COND-PASS**（debts=0）。DLV-094 归档 node y1KkDqNg9oTb510b57MDkT，方法论 node U4OeN5jUAhWkqIpnBEhxH4。
+**现状**（快照 2026-12-12；身份 env_id=520pro-main，据 ENV_ID.json）：VERSION=0.8.92-dev（release=false）；092/093/094 均已推并归档（DLV-092R node W5FNQGrYUyj28HPUZX341y / 093 node ZNisg14DOUMOKEcTsJUk6O / 094 node y1KkDqNg9oTb510b57MDkT）；本轮 INSTR-094R 替代 094（094 作废）：判据侧收 520 一家（三家仓实证 iAn/AppV2 无 verify.sh、只有 boot/judge 单向镜像）；写入侧/判据侧沿用 094 单一真源 verify/progress_schema.json，本轮逐条复验五项全过（进行中 rc=0 / IN_PROGRESS 写侧 rc=2 拒 / 不传 --text rc=2 不判绿 / 乱值 UNKNOWN rc=2）；新增 §1.3 镜像上游 sync：PRO520_ROOT 指向真源跑 zhiyuan-app/scripts/judge_sync.sh，把 520pro HEAD 盖进 boot/judge/.SOURCE_STAMP.git_head；AppV2 的 a4588426 在 520pro 真源实测可达（审计称不可达系查 AppV2 仓），下次 sync 自然重盖。全量机检 **fails=0/unknowns=2/verdict=COND-PASS**（2 unknown 为用户级模式未装，不冒充绿）。
 
-**下一步**：094 两笔已提交（e9ee126 主体 + cda12a2 回填），推闸推送中/待确认 → 交审计复核；完成判据：远端 main=HEAD 且 A/B=0/0（按 §2 命令现查，不写死 sha）。新令若到，先 git fetch 看 docs/入单/ 再开工。
+**下一步**：094R 交付单写好、推闸推送 → 归档 03-520Pro → 交审计复核；完成判据：远端 main=HEAD 且 A/B=0/0、同步戳 .SOURCE_STAMP.git_head==本令最终提交 sha（按 §2 命令现查，不写死 sha）。新令若到，先 git fetch 看 docs/入单/ 再开工。
 
 **卡点**：fresh-clone 端到端未实跑（记 UNKNOWN，不冒充通过）；`protocol/bin/push.sh` 对账 `git fetch` 无超时（既有行为，待办、不阻断）；090/092/089 原令 T 编号与裁定口述有错位，已在 DLV-092 §零-2 逐条如实校正。
 
@@ -43,7 +43,7 @@
 
 | 级别 | 事项 | owner | next | due |
 |---|---|---|---|---|
-| P0 | INSTR-093 四条 + 092 入口重做 + 094 D4 枚举统一：均已落地、全量机检绿、已推已归档 | 我 | 交审计复核；094 推送 A/B 回读确认 | 2026-12-15 12:00 |
+| P0 | 092/093/094/094R：判据侧收 520 一家 + 镜像上游 sync 盖戳，均已落地、全量机检绿、DLV 归档 | 我 | 094R 推送 A/B 回读 + 交审计复核 | 2026-12-15 12:00 |
 | ~~P0（已完成 2026-12-12）~~ | 090/092/089 六项（治理件入仓 / 令龄双接 / 推闸加固 / 稀疏清单 / quotepath / 收令口）：已推 main=d96ad3d，DLV-092 归档 node g3GUmMpKYPnJvxfnw7kwiD | 我 | 已收口 | ✅ 2026-12-12 |
 | P1 | INSTR-085~088 审计整改：085 已完成并推送；086 worker 观察缺日志/账本；087/088 缺 718 仓 | 我 | 向审计取得四张令正文、718 仓路径与 worker 运行账本后补证 | 2026-12-13 12:00 |
 | P1 | 全生态统一入口/唯一真源收敛：审计已判 BLOCK，见 DLV-520-20261212-086 | 我 | 等审计拍板收敛顺序后，先消除开工令双入口，再版本化推闸、修稀疏清单与进度 schema | 审计侧拍板后 |
