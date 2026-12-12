@@ -3888,6 +3888,17 @@
    "result": "ok",
    "event_ref": "commit a5c3b9f",
    "note": "形态：污染态0红假绿；修法：干净树复现并逐条对账；实例：DLV-084 §八，a5c3b9f"
+  },
+  {
+   "ts": "2026-12-12T13:01:56",
+   "round": "archive DLV-520-20261212-085.md @2ea74ae",
+   "artifact": "DLV-520-20261212-085.md",
+   "target": "🧬 520进化论/01-方法论",
+   "node_id": "O029ga94eiozAsWv29Ho5U",
+   "idx_row": "",
+   "result": "ok",
+   "event_ref": "commit 2ea74ae",
+   "note": "形态：外部hub令道造成换机硬依赖；修法：令随仓分发+推送闸本地模式；实例：DLV-085，2ea74ae"
   }
  ]
 }
