@@ -3943,6 +3943,28 @@
    "result": "ok",
    "event_ref": "commit 0330530",
    "note": "形态：旧卡点未随推送闭环回写；修法：远端独立对账后同步交接与交单，缺证仍UNKNOWN；实例：0330530"
+  },
+  {
+   "ts": "2026-12-12T14:16:05",
+   "round": "archive DLV-520-20261212-086.md @23393ad",
+   "artifact": "DLV-520-20261212-086.md",
+   "target": "03-520Pro/01-交付单",
+   "node_id": "6OdQ7o9ZcHPjqlcGmPsK27",
+   "idx_row": "",
+   "result": "ok",
+   "event_ref": "commit 23393ad",
+   "note": "总体BLOCK；开工令双入口、推闸仓外真源、稀疏清单缺件、进度schema相反、钩子双模型、head语义冲突；提交23393ad"
+  },
+  {
+   "ts": "2026-12-12T14:16:22",
+   "round": "archive INSTR-086-生态入口方法论.md @23393ad",
+   "artifact": "INSTR-086-生态入口方法论.md",
+   "target": "🧬 520进化论/01-方法论",
+   "node_id": "JddFj7yjQrh6WW4lHfgBEQ",
+   "idx_row": "",
+   "result": "ok",
+   "event_ref": "commit 23393ad",
+   "note": "形态：局部绿整体链不唯一；修法：唯一真源+薄路由+共享schema+新机端到端；实例：DLV-086，23393ad"
   }
  ]
 }
