@@ -29,4 +29,14 @@ drc=$?
 echo "discipline_gate rc=$drc"
 [ "$drc" -ne 0 ] && RC=1
 
+echo
+echo "=== [T-4] instr_intake_guard（令道静默躺平闸 · B-520-002） ==="
+python3 "$ROOT/verify/instr_intake_guard.py" \
+  --repo "$ROOT" \
+  --hours "${INTAKE_MAX_HOURS:-24}" 2>&1
+irc=$?
+echo "instr_intake_guard rc=$irc"
+[ "$irc" -eq 2 ] && RC=1
+# rc=3 UNKNOWN 如实打印、不冒充绿，也不置红（三态诚实）
+
 exit "$RC"
