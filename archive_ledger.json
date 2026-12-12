@@ -3965,6 +3965,28 @@
    "result": "ok",
    "event_ref": "commit 23393ad",
    "note": "形态：局部绿整体链不唯一；修法：唯一真源+薄路由+共享schema+新机端到端；实例：DLV-086，23393ad"
+  },
+  {
+   "ts": "2026-12-12T14:28:22",
+   "round": "archive DLV-520-20261212-086.md @51ff2c7",
+   "artifact": "DLV-520-20261212-086.md",
+   "target": "03-520Pro/01-交付单",
+   "node_id": "pSV09czeWWXFXMFqxHpY84",
+   "idx_row": "",
+   "result": "ok",
+   "event_ref": "commit 51ff2c7",
+   "note": "补记push.sh探活码拼接缺陷：HTTP200+失败占位被拼为200000误报NET-1；提交51ff2c7"
+  },
+  {
+   "ts": "2026-12-12T14:28:53",
+   "round": "archive INSTR-086-生态入口方法论.md @51ff2c7",
+   "artifact": "INSTR-086-生态入口方法论.md",
+   "target": "🧬 520进化论/01-方法论",
+   "node_id": "v9A4cEi9eJxyMzvLlVKh8H",
+   "idx_row": "",
+   "result": "ok",
+   "event_ref": "commit 51ff2c7",
+   "note": "新增实例：HTTP码与失败占位拼接导致假NET-1；修法：分离rc与code；实例51ff2c7"
   }
  ]
 }
