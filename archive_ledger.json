@@ -3987,6 +3987,28 @@
    "result": "ok",
    "event_ref": "commit 51ff2c7",
    "note": "新增实例：HTTP码与失败占位拼接导致假NET-1；修法：分离rc与code；实例51ff2c7"
+  },
+  {
+   "ts": "2026-12-12T15:18:19",
+   "round": "archive RCA-520-20261212-004.md @452ad04",
+   "artifact": "RCA-520-20261212-004.md",
+   "target": "03-520Pro/01-交付单",
+   "node_id": "s73oA6IEobbHGnNdhQuQQH",
+   "idx_row": "",
+   "result": "ok",
+   "event_ref": "commit 452ad04",
+   "note": "actor=520亲笔RCA；cid B-520-002；六问逐条；instr_intake_guard三态绿0/红2/UNKNOWN3；judge_all挂第3项；提交452ad04"
+  },
+  {
+   "ts": "2026-12-12T15:21:49",
+   "round": "archive INSTR-091-令道intake方法论.md @452ad04",
+   "artifact": "INSTR-091-令道intake方法论.md",
+   "target": "🧬 520进化论/01-方法论",
+   "node_id": "uZhh3vvPMKZK0M2NqfTApN",
+   "idx_row": "",
+   "result": "ok",
+   "event_ref": "commit 452ad04",
+   "note": "形态：令静默躺平全闸绿；修法：扫INSTR ts对照回执的三态闸挂judge_all；缺口：judge_all无调用者待089T3接；实例452ad04"
   }
  ]
 }
