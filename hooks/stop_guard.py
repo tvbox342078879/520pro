@@ -534,14 +534,24 @@ def judge_exp_landing(text, rec_path=None, draft_path=None, session_ts=None,
                 card = cards.get(k)
                 if card and '待补' in (card.get('fix') or ''):
                     return True, '本轮拦截 %s 对应卡 fix 待补' % k
-    # c) 交付型需进展草稿卡（四枚举）
+    # c) 交付型需进展草稿卡（四枚举）——INSTR-094 §1.3：路径与枚举读单一真源
+    #    progress_schema.json，与写入侧 report_progress.sh / 判据 gate_report.py 同源。
     if '交付' in text or 'commit' in text.lower() or '出包' in text:
-        dp = draft_path or _o.path.join(_o.path.expanduser('~'),
-                                        '.codebuddy', 'progress_draft.json')
+        sp = _o.path.join(_o.path.dirname(_o.path.dirname(_o.path.abspath(__file__))),
+                          'verify', 'progress_schema.json')
+        try:
+            _s = _j.load(open(sp, encoding='utf-8'))
+            _statuses = tuple(_s['statuses'])
+            _rel = _s['state_rel']
+        except Exception:
+            # schema 不可读 → fail-open（钩子原则），但用与写入侧一致的路径兜底，不再写死第二套
+            _statuses = ('进行中', '待验收', '已交付', '已阻塞')
+            _rel = _o.path.join('.codebuddy', '.520_state', 'last_report.json')
+        dp = draft_path or _o.path.join(_o.path.expanduser('~'), _rel)
         try:
             draft = _j.load(open(dp, encoding='utf-8'))
             st = draft.get('status')
-            if st not in ('进行中', '待验收', '已交付', '已阻塞'):
+            if st not in _statuses:
                 return True, '交付型会话进展卡 status 非四枚举：%s' % st
         except Exception:
             return True, '交付型会话缺进展草稿卡'

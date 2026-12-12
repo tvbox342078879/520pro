@@ -3958,6 +3958,24 @@
    "note": "机器核销：ledger 回执已现"
   },
   {
+   "id": "D-648ddc8-F02",
+   "flow": "F02",
+   "folder": "🧬 520进化论/01-方法论",
+   "commit": "648ddc8",
+   "commit_date": "2026-12-12",
+   "parent": "df2e513",
+   "target_version": "",
+   "title": "Fix: 092 入口接线重做——落到 preflight.sh（审计打回：dlv.sh 从未入仓）",
+   "expect": "方法论条目（形态+修法+实例坐标）",
+   "evidence": "Lesson: 「本地有」不等于「仓里有」——.gitignore 白名单下改一个未跟踪文件，本地能全绿实测却交付不了；引用本仓落点前必须先 git cat-file -e H",
+   "status": "closed",
+   "age_commits": 0,
+   "first_seen": "2026-12-12",
+   "closed_by": "archive 520方法论-20261212-本地有不等于仓里有.md @648ddc8 @ 2026-12-12",
+   "waived_until": "",
+   "note": "机器核销：ledger 回执已现"
+  },
+  {
    "id": "D-833d9a3-F02",
    "flow": "F02",
    "folder": "🧬 520进化论/01-方法论",

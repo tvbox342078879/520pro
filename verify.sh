@@ -1153,11 +1153,12 @@ else
 fi
 
 # ★ v4 S4-G3（2026-12-07）：汇报闭环——交付会话有卡/status 四枚举/7天黄。
-#   红如实打印（暴露线上自由文本状态卡），提醒级不阻断：线上历史卡不该让施工过不了闸。
+#   INSTR-094 D4：必须显式传 --text——旧版不传导致 is_delivery=False，交付会话跳过
+#   缺卡判定（空默认假绿）。红如实打印（暴露线上自由文本状态卡），提醒级不阻断。
 echo
 echo "[汇报闭环（v4 S4-G3：有卡/四枚举/7天黄）]"
 if [ -f "$TARGET/verify/gate_report.py" ]; then
-  rep_out="$(python3 "$TARGET/verify/gate_report.py" 2>&1)"
+  rep_out="$(python3 "$TARGET/verify/gate_report.py" --text "verify 全量自检 交付会话" 2>&1)"
   rep_rc=$?
   if [ "$rep_rc" -eq 2 ]; then
     warn "汇报闭环无法判定：$(printf '%s' "$rep_out" | head -2 | tr '\n' ' ')"
