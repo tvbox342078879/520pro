@@ -4053,6 +4053,17 @@
    "result": "ok",
    "event_ref": "commit e9ee126",
    "note": "空默认假绿=判据出口吞UNKNOWN；单一真源消歧；核销 D-e9ee126-F02；commit e9ee126"
+  },
+  {
+   "ts": "2026-12-12T19:19:31",
+   "round": "archive 520方法论-20261212-判据真源与镜像副本单向覆盖.md @68ce9bd",
+   "artifact": "520方法论-20261212-判据真源与镜像副本单向覆盖.md",
+   "target": "🧬 520进化论/01-方法论",
+   "node_id": "5op0eQ3kkklobj6gZQPvTP",
+   "idx_row": "",
+   "result": "ok",
+   "event_ref": "commit 68ce9bd",
+   "note": "判据真源vs镜像副本单向覆盖；核销 D-68ce9bd-F02；commit 68ce9bd"
   }
  ]
 }

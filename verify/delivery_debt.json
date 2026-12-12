@@ -3976,6 +3976,24 @@
    "note": "机器核销：ledger 回执已现"
   },
   {
+   "id": "D-68ce9bd-F02",
+   "flow": "F02",
+   "folder": "🧬 520进化论/01-方法论",
+   "commit": "68ce9bd",
+   "commit_date": "2026-12-12",
+   "parent": "1323cb3",
+   "target_version": "",
+   "title": "Docs: INSTR-094R 交付——判据侧收 520 一家 + 镜像上游 sync 盖戳",
+   "expect": "方法论条目（形态+修法+实例坐标）",
+   "evidence": "Lesson: 判据真源与 boot/judge 单向镜像要分清——改判据先确认谁持有 verify.sh，别把副本当真源、别让三方各改；.SOURCE_STAMP.git_h",
+   "status": "closed",
+   "age_commits": 0,
+   "first_seen": "2026-12-12",
+   "closed_by": "archive 520方法论-20261212-判据真源与镜像副本单向覆盖.md @68ce9bd @ 2026-12-12",
+   "waived_until": "",
+   "note": "机器核销：ledger 回执已现"
+  },
+  {
    "id": "D-833d9a3-F02",
    "flow": "F02",
    "folder": "🧬 520进化论/01-方法论",
