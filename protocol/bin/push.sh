@@ -104,7 +104,20 @@ while [ "$attempt" -le "$RETRIES" ]; do
 
   if [ -z "$(echo "$err" | grep -E '^fatal|^error')" ]; then
     # 用 FETCH_HEAD 取远端值：兼容 remote 是名字(origin) 与 URL/路径 两种写法
-    git fetch --quiet "$REMOTE" "$BRANCH" 2>/dev/null || { say "终验 fetch 失败，无法判定"; err="Could not connect during verify"; attempt=$((attempt+1)); continue; }
+    if ! git fetch --quiet "$REMOTE" "$BRANCH" 2>/dev/null; then
+      # 终验通道 1（fetch）抖动：改用 ls-remote 直查远端 ref。
+      # 2026-12-12 实测（DLV-092R）：push rc=0 已成功，但 fetch 通道反复 TLS 中断 →
+      # 旧逻辑 continue 重推，3 次后判 NET-3 FAIL——把"成功但验不了"写成"失败"，
+      # 既误导又白推三遍。现改为：ls-remote 能确认就 PASS，两通道都失败记 UNKNOWN
+      # 并**停止重推**（push 已 rc=0，重推不会改变结论）。
+      _lr=$(timeout 20 git ls-remote "$REMOTE" "refs/heads/$BRANCH" 2>/dev/null | awk '{print $1}')
+      _lh=$(git rev-parse "refs/heads/$BRANCH" 2>/dev/null)
+      if [ -n "$_lr" ] && [ -n "$_lh" ] && [ "$_lr" = "$_lh" ]; then
+        verdict PASS OK "远端已确认 ${BRANCH}=$(echo "$_lh" | cut -c1-8)（ls-remote 终验；fetch 通道抖动，第 $attempt 次）"
+      fi
+      say "终验 fetch 与 ls-remote 均未确认远端——push 已 rc=0，记 UNKNOWN 不重推"
+      verdict UNKNOWN NET-4 "push rc=0 但终验两通道均失败：远端是否已更新无法判定，手工 ls-remote 复核（不重推）"
+    fi
     L=$(git rev-parse "refs/heads/$BRANCH" 2>/dev/null); R=$(git rev-parse FETCH_HEAD 2>/dev/null)
     if [ -n "$L" ] && [ "$L" = "$R" ]; then
       verdict PASS OK "远端已确认 ${BRANCH}=$(echo "$L" | cut -c1-8)（第 $attempt 次尝试，自检仅 1 次）"
