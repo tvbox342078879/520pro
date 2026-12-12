@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+# push.sh —— 统一推闸（520 与 iAn 共用同一份，禁各自改）
+# 三段式：① 探活+对象+自检（各只做一次） → ② 重试推送（--no-verify，不再跑自检） → ③ 终验三态
+# 用法: bash push.sh [remote] [branch]      # 默认 origin / 当前分支
+#       bash push.sh --status               # 查最近一次结论（不发起推送）
+# 环境变量:
+#   GIT_PUSH_RETRIES=4              重试次数
+#   GIT_PUSH_ATTEMPT_TIMEOUT=180    单次推送限时（秒）
+#   SELFCHECK_CMD="bash verify.sh --repo-only"   推前自检命令（必填；空=拒绝推送 GATE-0，090-T1）
+#   GIT_PROBE_URL=https://github.com             网络探活目标（测试可覆盖）
+# 退出码: 0=PASS(远端已确认) 1=FAIL(有明确原因) 2=UNKNOWN(无法判定)
+# 输出末行固定格式: PUSH VERDICT=PASS|FAIL|UNKNOWN CATEGORY=<类> DETAIL=<一句话>
+set -uo pipefail
+
+LOG="${HOME}/.codebuddy/push-last.log"; mkdir -p "$(dirname "$LOG")"
+say() { echo "[push] $*" | tee -a "$LOG" >&2; }
+verdict() { # verdict <PASS|FAIL|UNKNOWN> <CATEGORY> <detail>
+  say "结论：VERDICT=$1 CATEGORY=$2 DETAIL=$3"
+  echo "PUSH VERDICT=$1 CATEGORY=$2 DETAIL=$3"
+  case "$1" in PASS) exit 0;; UNKNOWN) exit 2;; *) exit 1;; esac
+}
+
+if [ "${1:-}" = "--status" ]; then
+  [ -f "$LOG" ] || { echo "PUSH VERDICT=UNKNOWN CATEGORY=NO-RECORD DETAIL=尚无推送记录"; exit 2; }
+  tail -3 "$LOG"; exit 0
+fi
+
+REMOTE="${1:-origin}"
+BRANCH="${2:-$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo '')}"
+RETRIES="${GIT_PUSH_RETRIES:-4}"
+TIMEOUT="${GIT_PUSH_ATTEMPT_TIMEOUT:-180}"
+BRANCH_GUARD="${BRANCH_GUARD:-}"
+if [ -n "$BRANCH_GUARD" ]; then
+  case "$BRANCH" in
+    $BRANCH_GUARD) say "分支守卫 OK（$BRANCH 允许）" ;;
+    *) verdict FAIL CONF-1 "分支越界：$BRANCH 不在自己的白名单（$BRANCH_GUARD）。一人一分支是结构隔离，越界即违规" ;;
+  esac
+fi
+PROBE_URL="${GIT_PROBE_URL:-https://github.com}"
+PROBE_TIMEOUT="${GIT_PROBE_TIMEOUT:-8}"
+SELFCHECK_CMD="${SELFCHECK_CMD:-}"
+: >"$LOG"
+
+# ── ① 探活 / 对象 / 自检（各一次，失败即停，绝不进重试循环）────────────
+git rev-parse --git-dir >/dev/null 2>&1 || verdict FAIL ENV-1 "不是 git 仓"
+
+[ "$BRANCH" = "HEAD" ] && verdict FAIL OBJ-4 "detached HEAD：先切到真实分支再推"
+
+# 090-T1 修 curl 200000 拼接：分开保存 curl rc 与 HTTP code。
+# 旧写法 `code=$(curl ... || echo 000)` 在 curl 已输出 200 但退出非零时得到 200000，
+# 误判 NET-1。新写法：rc≠0 直接判失败，只有 rc=0 才采信 2xx/3xx。
+probe_out=$(curl -sS -o /dev/null -w '%{http_code}' --max-time "$PROBE_TIMEOUT" "$PROBE_URL" 2>/dev/null)
+probe_rc=$?
+code="${probe_out:-000}"
+if [ "$probe_rc" -ne 0 ]; then
+  verdict FAIL NET-1 "探测 $PROBE_URL 失败(curl rc=$probe_rc，HTTP=$code，限时 ${PROBE_TIMEOUT}s)：先查 DNS/hosts/证书，禁硬重试（rc≠0 不采信 HTTP 码，防 200000 拼接误判）"
+fi
+case "$code" in
+  2??|3??) say "探活 OK（$PROBE_URL HTTP=$code，curl rc=0，限时 ${PROBE_TIMEOUT}s）" ;;
+  *)       verdict FAIL NET-1 "探测 $PROBE_URL 失败(HTTP=$code，curl rc=0，限时 ${PROBE_TIMEOUT}s)：非 2xx/3xx，先查 DNS/hosts/证书" ;;
+esac
+
+shallow=$(git rev-parse --is-shallow-repository 2>/dev/null)
+[ "$shallow" = "true" ] && verdict FAIL OBJ-1 "shallow 仓：先 git fetch --unshallow，否则推送/计数不可信"
+say "对象 OK（非 shallow）"
+
+if [ "${SKIP_PREFLIGHT:-0}" = "1" ]; then
+  say "对账 SKIP（SKIP_PREFLIGHT=1）"
+elif git fetch --quiet "$REMOTE" "$BRANCH" 2>/dev/null; then
+  A=$(git rev-list --count "$REMOTE/$BRANCH"..HEAD 2>/dev/null || echo '?')
+  B=$(git rev-list --count "HEAD..$REMOTE/$BRANCH" 2>/dev/null || echo '?')
+  say "对账：领先=$A 落后=$B"
+  if [ "$B" != "0" ] && [ "$B" != "?" ]; then verdict FAIL OBJ-2 "落后 $B 个提交：先 merge，禁直接推"; fi
+else
+  say "对账 SKIP（拉不到远端，推送阶段再判）"
+fi
+
+# 090-T1：SELFCHECK_CMD 为空禁止推（原静默 SKIP 是 A-02 的静默过闸）。
+# 必须显式设置推前自检命令，且不得以 --no-verify 绕过提交闸。
+if [ -z "$SELFCHECK_CMD" ]; then
+  verdict FAIL GATE-0 "推前自检未配置（SELFCHECK_CMD 为空）——禁止静默 SKIP 推送；请显式设置 SELFCHECK_CMD=\"bash verify.sh --repo-only\" 后重试"
+fi
+say "自检（本次仅跑一次）：$SELFCHECK_CMD"
+if ! eval "$SELFCHECK_CMD" >>"$LOG" 2>&1; then
+  verdict FAIL GATE-1 "推前自检未通过：见日志 $LOG 中 ✗ 行（改代码或改判据，禁 --no-verify 硬推）"
+fi
+say "自检 OK（SELFCHECK_ONCE=ok，后续重试不再跑）"
+
+# ── ② 重试推送：只推，不跑自检，不看退出码下结论 ───────────────────────
+adhoc() { echo "$1" | grep -qiE 'non-fast-forward|fetch first|rejected|behind its remote'; }
+autherr() { echo "$1" | grep -qiE 'authentication failed|permission denied|403|invalid username|terminal prompts disabled|support for password'; }
+transient() { echo "$1" | grep -qiE 'Could not (resolve|connect)|Connection (reset|timed out|refused)|port 443|SSL_|GnuTLS|RPC failed|early EOF|index-pack|hung up|HTTP (429|503)|rate limit|i/o timeout|Empty reply|connection closed'; }
+
+attempt=1; delay=2; err=""
+while [ "$attempt" -le "$RETRIES" ]; do
+  [ "$attempt" -gt 1 ] && { j=$(python3 -c 'import random;print(round(random.uniform(0,1.5),2))'); say "第 $attempt 次前等待 ${delay}s+jitter ${j}s"; sleep "$delay"; sleep "$j"; delay=$((delay*2)); }
+  err=$(env GIT_HTTP_LOW_SPEED_LIMIT=0 timeout "$TIMEOUT" \
+        git -c http.version=HTTP/1.1 push --no-verify "$REMOTE" "$BRANCH" 2>&1); rc=$?
+  [ "$rc" -eq 124 ] && err="$err ${err}Exit code 124(attempt timeout)"
+  say "第 $attempt 次：rc=$rc"
+
+  if adhoc "$err"; then verdict FAIL OBJ-3 "非快进被拒：远端已前进，先 fetch+merge 再推"; fi
+  if autherr "$err"; then say "认证类错误，不重试"; verdict FAIL AUTH-1 "认证/权限类失败：查 token 与 credential.helper（下列原文）$(echo "$err" | grep -im1 'fatal')"; fi
+
+  if [ -z "$(echo "$err" | grep -E '^fatal|^error')" ]; then
+    # 用 FETCH_HEAD 取远端值：兼容 remote 是名字(origin) 与 URL/路径 两种写法
+    git fetch --quiet "$REMOTE" "$BRANCH" 2>/dev/null || { say "终验 fetch 失败，无法判定"; err="Could not connect during verify"; attempt=$((attempt+1)); continue; }
+    L=$(git rev-parse "refs/heads/$BRANCH" 2>/dev/null); R=$(git rev-parse FETCH_HEAD 2>/dev/null)
+    if [ -n "$L" ] && [ "$L" = "$R" ]; then
+      verdict PASS OK "远端已确认 ${BRANCH}=$(echo "$L" | cut -c1-8)（第 $attempt 次尝试，自检仅 1 次）"
+    fi
+    say "推送无报错但远端未确认，按瞬时处理"; err="remote mismatch after silent push"
+  fi
+
+  if ! transient "$err"; then
+    verdict FAIL NET-2 "非瞬时错误且无匹配分类：原文 → $(echo "$err" | grep -E '^fatal|^error' | head -2 | tr '\n' ' ')"
+  fi
+  attempt=$((attempt+1))
+done
+
+verdict FAIL NET-3 "重试 $RETRIES 次仍失败（末次原文 → $(echo "$err" | grep -E '^fatal|^error' | head -1)）"

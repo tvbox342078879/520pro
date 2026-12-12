@@ -160,9 +160,9 @@ scrub_remote() {
 # 回退清单须与 MANIFEST.json 的 sync_shape 对齐（2026-11-16 修）：
 # 旧 full 仅 9 项、lite 仅 8 项，缺 verify/ / secret_scan.py / hooks/ 等检出闸必需件——
 # MANIFEST 不可读时回退清单缺治理文件 → 步骤4 的 verify.sh --repo-only 必崩（假失败）。
-# 现按 sync_shape.full 17 项 / lite 13 项逐项对齐；改 MANIFEST 时两处同步（M5 变更连带）。
-FALLBACK_FULL=( "MANIFEST.json" "install.sh" "bootstrap.sh" "verify.sh" "VERSION" "secret_scan.py" "export_skill_cards.py" "README.md" "TEST.md" "手机指令.md" "通用层/" "能力层/" "docs/" "verify/" "hooks/git_push_safe.sh" "hooks/pre-commit" ".github/workflows/verify.yml" )
-FALLBACK_LITE=( "MANIFEST.json" "install.sh" "bootstrap.sh" "verify.sh" "VERSION" "secret_scan.py" "通用层/rules/" "通用层/skills/" "能力层/tvbox/skills/probe-hub/" "能力层/tvbox/skills/tvbox-core/" "能力层/tvbox/scripts/" "verify/" "hooks/git_push_safe.sh" )
+# 090-T3（审计 A-03）：补身份/令道/推闸/判据入口治理件后，按 sync_shape.full 25 项 / lite 18 项对齐；改 MANIFEST 时两处同步（M5 变更连带）。
+FALLBACK_FULL=( "MANIFEST.json" "install.sh" "bootstrap.sh" "verify.sh" "VERSION" "secret_scan.py" "export_skill_cards.py" "README.md" "TEST.md" "手机指令.md" "通用层/" "能力层/" "docs/" "verify/" "hooks/git_push_safe.sh" "hooks/pre-commit" ".github/workflows/verify.yml" "ENV_ID.json" "sync.sh" "protocol/" "scripts/" "hooks/commit-msg" "hooks/pre-push" "hooks/next_anchor.py" "hooks/stop_guard.py" )
+FALLBACK_LITE=( "MANIFEST.json" "install.sh" "bootstrap.sh" "verify.sh" "VERSION" "secret_scan.py" "通用层/rules/" "通用层/skills/" "能力层/tvbox/skills/probe-hub/" "能力层/tvbox/skills/tvbox-core/" "能力层/tvbox/scripts/" "verify/" "hooks/git_push_safe.sh" "ENV_ID.json" "sync.sh" "protocol/" "scripts/" "hooks/pre-push" )
 
 apply_sparse() {
   local -a sets=() raw=()

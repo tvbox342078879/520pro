@@ -1,39 +1,41 @@
 # 520 常驻入口 · 开工契约
 
-> 依据：INSTR-520-20261209-017 §三（首命令=拉令）、D-32.7 附（v1.17 开工词/查词表）、INSTR-520-20261210-019 §一/三/四/五（判据前置）。
+> 依据：INSTR-085~091（令道收归本仓 `docs/入单/`）、D-32.7 附（v1.17 开工词/查词表）、INSTR-520-20261210-019 §一/三/四/五（判据前置）。
 > 落点：`AGENTS.md`（本仓根，随仓持久，不依赖沙箱家目录）。
-> 路径用占位符 `<hub仓根>` / `<仓库根>`：运行时替换为本机实际仓根（可用 `git rev-parse --show-toplevel` 定位）。**不写死个人绝对路径**——`secret_scan --strict` 拒个人绝对路径入版本库（换机断链防护），与"命令写死绝对路径"冲突已登记在交付回执，不私自绕闸。
+> **唯一令道 = 本仓 `docs/入单/`**（090-T2 收敛 A-01 双入口）：施工令随仓检出，不读外部 hub；外部 `delivery-hub` 不是开工前置。路径用 `<仓库根>` 占位，运行时以 `git rev-parse --show-toplevel` 定位，**不写死个人绝对路径**（`secret_scan --strict` 拒个人绝对路径入版本库）。
 
 ## 一 开工词（开工 / 施工 / 继续 / 接着干 / 开始）
 
-**第一条命令就是拉令**——不思考、不读旧锚点、不建任务分工、不说"没有待办"：
+**第一条命令就是读本仓令**——不思考、不读旧锚点、不建任务分工、不说"没有待办"：
 
 ```bash
-HUB="<hub仓根>"   # 本机 hub 仓根，运行时替换
-bash <(git -C "$HUB" show origin/main:protocol/bin/bootstrap.sh) 520
+REPO="$(git rev-parse --show-toplevel)"
+cat "$REPO/docs/入单/README.md"          # 令单入口（本仓唯一）
+cat "$REPO/docs/handoff_latest.md"       # 当前主线 + 机检实数
 ```
 
-无仓时先按 D-35 clone，再跑上面这条。
+无仓时先 clone 本仓，再跑上面这条。**不再 fetch/show 外部 hub 的 `origin/inbox/520`。**
 
-拉令后**一行报三数**，不许写叙述：
+读令后**一行报三数**，不许写叙述：
 
 ```
-hub main=<sha> ｜ 最新令=<INSTR-ID 或 DLV-ID> ｜ 自仓 HEAD=<sha>
+令入口=docs/入单 ｜ 最新令=<INSTR-ID 或 DLV-ID> ｜ 自仓 HEAD=<sha>
 ```
 
-**拉令失败处理顺序**（不许跳步，不许直接回"无可施工待办"）：
+**读令失败处理顺序**（不许跳步，不许直接回"无可施工待办"）：
 
-1. `git rev-parse` fatal → 判"无仓"，按 D-35 走 clone；
-2. clone 成功但仍 fetch 失败 → 贴**错误原文**，最多重试 2 次；
-3. 两次都失败 → 写 `UNKNOWN` 并停，不许猜待办。
+1. `git rev-parse` fatal → 判"无仓"，先 clone 本仓；
+2. `docs/入单/` 只有 README 无令单 → 读 handoff 当前主线，确认无新令后停；
+3. 令单 ts 不可解析 → 写 `UNKNOWN` 并停，不许猜待办。
 
 ## 二 开工第二条命令（019 §一 · 判据前置）
 
 ```bash
-bash "$HUB"/protocol/bin/preflight.sh "<仓库根>/docs/交付/PROGRESS.json" <项ID> "<仓库根>"
+bash "$(git rev-parse --show-toplevel)/protocol/bin/preflight.sh" \
+  "$(git rev-parse --show-toplevel)/docs/交付/PROGRESS.json" <项ID> "$(git rev-parse --show-toplevel)"
 ```
 
-preflight 会做：`cmd:` 判据真跑一次并打 `改前 rc`；`file:line` 判据直接打印那行代码；evidence 为空打 `NO_EVIDENCE`；该项已 PASS 劝你别开。**此刻还不许改代码。**
+preflight 已版本化进仓（`protocol/bin/preflight.sh`），不再从外部 hub 取。`cmd:` 判据真跑一次并打 `改前 rc`；`file:line` 判据直接打印那行代码；evidence 为空打 `NO_EVIDENCE`；该项已 PASS 劝你别开。**此刻还不许改代码。**
 
 ## 三 三行复述（019 §三 · 每次开工都发，三十秒）
 

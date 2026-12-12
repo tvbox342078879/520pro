@@ -352,6 +352,40 @@ def judge_takeover(text, ledger_path=None):
     return False, ''
 
 
+# impl: INSTR-092 S1   ← 出口令龄闸：sync_guard 先跑（只告警），instr_intake_guard BLOCK 才拽回
+# 裁定 092：两处都接才有牙——入口 dlv.sh enter 防"无人开工"，出口 stop_guard 防
+# "开工没做完就收工，令照样躺着"。sync_guard 失败（无网/无凭据/STALE）只告警不堵；
+# 只有 instr_intake_guard 判 BLOCK（rc=2）才拽回。判据坏/读不到 fail-open。
+def judge_intake(repo=None, cred_path=None):
+    """返回 (deny_bool, why)。真阳=BLOCK 拽回；sync_guard 告警不拦。"""
+    import subprocess as _sp
+    home = os.path.expanduser('~')
+    repo = repo or os.environ.get('STOP_GUARD_REPO') or os.getcwd()
+    vp = os.path.join(repo, 'verify')
+    intake = os.path.join(vp, 'instr_intake_guard.py')
+    sync = os.path.join(vp, 'sync_guard.py')
+    if not os.path.isfile(intake):
+        return False, ''                     # 判据不在 → fail-open
+    # sync_guard 先跑，只打印告警，绝不影响后续判定（裁定硬约束）
+    if os.path.isfile(sync):
+        try:
+            _sp.run(['python3', sync, '--repo', repo, '--fetch'],
+                    stdout=_sp.PIPE, stderr=_sp.PIPE, timeout=40, text=True)
+        except Exception:
+            pass                             # 无网/无凭据/超时 → 告警不堵
+    try:
+        p = _sp.run(['python3', intake, '--repo', repo,
+                     '--hours', os.environ.get('INTAKE_MAX_HOURS', '24')],
+                    stdout=_sp.PIPE, stderr=_sp.PIPE, timeout=30, text=True)
+        rc = p.returncode
+        out = (p.stdout or '').strip()
+    except Exception:
+        return False, ''                     # 判据异常 → fail-open
+    if rc == 2:
+        return True, 'INTAKE_BLOCK|' + out[:200]
+    return False, ''                         # PASS/UNKNOWN 都不拽回（B-02 不折叠）
+
+
 # impl: B-19 X1   ← 声称复用经验但账本无 hit 记录（脚本执行事实缺失）→ Stop 拽回
 def judge_exp(text, rec_path=None):
     """B-19 经验前置闸：判「声称用了经验」有无脚本执行事实佐证。
@@ -434,6 +468,12 @@ MSG_DISCIPLINE = ('⛔ 施工纪律：上一条声称做了跨源/全量查证�
                   '请补上会话取证标记或中文约束后重发；'
                   '若本条并非查证结论或派单正文，去掉相应断言口吻。'
                   '这条拦的是「规则写了但没进执行信号」——判的是标记在不在，不判取证真不真。')
+
+# INSTR-092 出口令龄闸拽回文案（单行——踩过多行字段被注入截断的坑）
+MSG_INTAKE = ('⛔ INSTR-092 令龄闸：docs/入单/ 有令超期未响应（instr_intake_guard BLOCK）。'
+              '这是出口接线——只接入口，开工没做完就收工令照样躺着；必须先响应超期令'
+              '（在 docs/交付/ 落回执）或确认令已处理，再收工。'
+              'sync_guard 同步告警不构成拦截，只有本闸 BLOCK 才拽回。')
 
 # S-12/B-20 收工闸拽回文案（单行）
 MSG_S_REPORT = ('⛔ S-12 施工节点必报：本轮有交付动作（出包/推码/刷COS/跨模型交接），'
@@ -579,20 +619,23 @@ def main():
                                                 and not deny_d and not deny_p) else (False, '')
     deny_r, why_r = judge_s_report(text) if (not deny and not deny_t and not deny_d
                                             and not deny_p and not deny_s) else (None, '')
+    deny_i, why_i = judge_intake() if (not deny and not deny_t and not deny_d
+                                       and not deny_p and not deny_s and not deny_r) else (None, '')
     deny_e, why_e = judge_exp(text) if (not deny and not deny_t
                                        and not deny_d and not deny_p and not deny_s
-                                       and not deny_r) else (False, '')
+                                       and not deny_r and not deny_i) else (False, '')
     deny_x, why_x = judge_exp_landing(text) if (not deny and not deny_t
                                                and not deny_d and not deny_p and not deny_s
-                                               and not deny_r and not deny_e) else (None, '')
+                                               and not deny_r and not deny_i and not deny_e) else (None, '')
     deny_g, why_g = judge_rollback(text) if (not deny and not deny_t and not deny_d
                                             and not deny_p and not deny_s and not deny_r
-                                            and not deny_e and not deny_x) else (False, '')
+                                            and not deny_i and not deny_e and not deny_x) else (False, '')
     deny_k, why_k = judge_takeover(text) if (not deny and not deny_t and not deny_d
                                             and not deny_p and not deny_s and not deny_r
-                                            and not deny_e and not deny_x and not deny_g) else (False, '')
-    if not (deny or deny_t or deny_d or deny_p or deny_s or deny_r or deny_e or deny_x
-            or deny_g or deny_k):
+                                            and not deny_i and not deny_e and not deny_x
+                                            and not deny_g) else (False, '')
+    if not (deny or deny_t or deny_d or deny_p or deny_s or deny_r or deny_i or deny_e
+            or deny_x or deny_g or deny_k):
         return 0
 
     if deny:
@@ -608,6 +651,8 @@ def main():
         reason, why_log = MSG_DISCIPLINE, '施工纪律缺执行标记:' + why_s
     elif deny_r:
         reason, why_log = MSG_S_REPORT, '收工未报进度:' + why_r
+    elif deny_i:
+        reason, why_log = MSG_INTAKE, why_i
     elif deny_x:
         reason, why_log = MSG_EXP_LANDING, '经验未落地:' + why_x
     elif deny_g:

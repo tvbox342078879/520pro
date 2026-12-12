@@ -75,6 +75,10 @@ protocol/bin/*
 # 081 口径修正：install_hooks.py 装器入库白名单（core.hooksPath=hooks 分发正门）
 # 同 070/076：脚本入库白名单，非审计豁免表；内容来自 hub main protocol/bin/，sha256 锁定不改。
 !protocol/bin/install_hooks.py
+# 090-T2 治理件入仓白名单：推闸本体 + 判据前置正本（收敛 A-02 仓外真源 / A-01 外部 preflight）
+# 同 070/076/081：脚本入库白名单，非审计豁免表；新机 clone 即可复现推闸版本，install 分发到 ~/.codebuddy/push.sh。
+!protocol/bin/push.sh
+!protocol/bin/preflight.sh
 plan/*
 !plan/*.json
 !plan/progress.py

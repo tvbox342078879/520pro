@@ -12,4 +12,5 @@
 
 - 不再 fetch、show 或读取外部 `delivery-hub` 的 `origin/inbox/520` 作为开工前置条件。
 - 外部 hub 不是新机器开工的硬依赖；缺外部 clone 不得阻塞读取本仓令单。
-- 本目录只登记施工令。令单正文由对应责任方写入本仓并提交，不把历史会话或口头记忆当令单真源。
+- **这里只放收到的令**（089-T1 收令口）：本目录只放 `INSTR-*.md` 施工令（供 `verify/instr_intake_guard.py` 扫 `ts` 判令龄）；交付单/回执放 `docs/交付/`，不混放。令单正文由对应责任方写入本仓并提交，不把历史会话或口头记忆当令单真源。
+- 令到即响应：收到令后在 `docs/交付/` 落带 `responds_to: <INSTR-ID>` 的回执，否则超 `--hours`（默认 24h）未响应由 `instr_intake_guard` 判 BLOCK。入口（`protocol/bin/dlv.sh enter`）与出口（`hooks/stop_guard.py`）两处都接了该闸令龄会自己喊。

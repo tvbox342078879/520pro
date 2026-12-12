@@ -69,7 +69,8 @@ def main():
     hp, _ = sh('git config core.hooksPath', a.repo)
     if hp != "hooks":
         fails.append("core.hooksPath=%r（应为 hooks）" % hp)
-    tracked, rc = sh('git ls-files hooks/pre-push', a.repo)
+    # 089-T2：git 路径命令统一 quotepath=false（中文路径转义会让按名匹配永不命中，病15 第11例）
+    tracked, rc = sh('git -c core.quotepath=false ls-files hooks/pre-push', a.repo)
     in_repo = bool(tracked.strip())
 
     print("[CHECK] 钩子路径   %s" % dst)
