@@ -3899,6 +3899,28 @@
    "result": "ok",
    "event_ref": "commit 2ea74ae",
    "note": "形态：外部hub令道造成换机硬依赖；修法：令随仓分发+推送闸本地模式；实例：DLV-085，2ea74ae"
+  },
+  {
+   "ts": "2026-12-12T13:21:08",
+   "round": "archive DLV-520-20261212-085-088.md @4bc6afc",
+   "artifact": "DLV-520-20261212-085-088.md",
+   "target": "03-520Pro/01-交付单",
+   "node_id": "KoPtWRirsRlF9mJsPRcngP",
+   "idx_row": "",
+   "result": "ok",
+   "event_ref": "commit 4bc6afc",
+   "note": "085四条既有红入baseline；086/088缺worker账本与718仓记UNKNOWN；087本仓hooksPath=hooks；提交4bc6afc"
+  },
+  {
+   "ts": "2026-12-12T13:22:25",
+   "round": "archive DLV-520-20261212-085-088-方法论.md @4bc6afc",
+   "artifact": "DLV-520-20261212-085-088-方法论.md",
+   "target": "🧬 520进化论/01-方法论",
+   "node_id": "XXeXfdq3G8ZFkrywuffdHX",
+   "idx_row": "",
+   "result": "ok",
+   "event_ref": "commit 4bc6afc",
+   "note": "形态：环境红与真源状态混账；修法：精确match待命基线+strict全量阻断+缺证UNKNOWN；实例：DLV-085-088，4bc6afc"
   }
  ]
 }
