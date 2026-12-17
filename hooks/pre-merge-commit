@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# C3 / GAP-MERGE-MSG-01 封口（INSTR-520-20261217-126 C3 甲方案）
+# 纪律真源：NOTICE-...110112-RULING-2 §2「B>0 一律 rebase，不许 merge 绕四字段」。
+# 触发时机：git merge 非快进（真分叉 / --no-ff）生成提交前；快进与 rebase 不触发。
+# 判据：本钩被触发即意味着非 ff 合并；再从 GIT_REFLOG_ACTION 解析被并 ref，
+#       算 behind=HEAD..<other> > 0 → 拒并打印原因行。
+# 不误伤：快进（不触发）、rebase（不触发）、普通 commit（无 GIT_REFLOG_ACTION=merge）。
+# 无法判定（被并 ref 解析不出）→ 放行并打印 UNKNOWN，不误伤、不冒充拦下（B-02）。
+# 纯 git 命令，不硬编码机器路径（守 126 §5.3）。
+set -uo pipefail
+
+_act="${GIT_REFLOG_ACTION:-}"
+case "$_act" in
+  merge\ *) _other="${_act#merge }" ;;
+  *) echo "✓ pre-merge-commit 放行：非 merge 动作（$_act）"; exit 0 ;;
+esac
+
+# 被并对象须可解析为 commit；解析不出记无法判定，放行不误伤
+if ! _other_sha="$(git rev-parse -q --verify "$_other^{commit}" 2>/dev/null)"; then
+  echo "· pre-merge-commit 无法判定：被并 ref「$_other」解析不出，放行（B-02 不误伤）"
+  exit 0
+fi
+
+_behind="$(git rev-list --count HEAD.."$_other_sha" 2>/dev/null || echo 0)"
+_ahead="$(git rev-list --count "$_other_sha"..HEAD 2>/dev/null || echo 0)"
+
+if [ "$_behind" -gt 0 ]; then
+  echo "✗ 拒 merge（GAP-MERGE-MSG-01 / C3 甲）：本地落后 $_behind 笔（分叉 $_ahead 笔）。" >&2
+  echo "  按 RULING-2 补正二：B>0 一律 git rebase origin/main → 解冲突 → 重跑自检 → ff 推送。" >&2
+  echo "  merge commit 会绕过 commit-msg 四字段（Verify/Lesson/Next/Reuse），故拦下。" >&2
+  exit 1
+fi
+
+echo "✓ pre-merge-commit 通过：本地不落后（behind=$_behind ahead=$_ahead）"
+exit 0
