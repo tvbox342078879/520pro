@@ -214,6 +214,9 @@ deploy_generic_user() {
   cp_bak "$ROOT/通用层/rules/core-8.md" "$USER_DIR/rules/core-8.md"
   cp_bak "$ROOT/通用层/rules/施工纪律.md" "$USER_DIR/rules/施工纪律.md"
   cp_bak "$ROOT/通用层/rules/判定真源.md" "$USER_DIR/rules/判定真源.md"
+  # 身份认领表分发（INSTR-520-20261217-111 C2）：真源唯一在 protocol/bin/actor_map.json，
+  # 安装副本由本行产生；防历史手工散落副本漂移（真源改了副本没跟，回传口配错没人看见）。
+  cp_bak "$ROOT/protocol/bin/actor_map.json" "$USER_DIR/protocol/bin/actor_map.json"
   for d in "$ROOT"/通用层/skills/*/; do
     [ -d "$d" ] || continue
     cp_bak "$d" "$USER_DIR/skills/$(basename "$d")"

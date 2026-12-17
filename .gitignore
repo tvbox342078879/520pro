@@ -68,6 +68,9 @@ protocol/bin/*
 # 这是「脚本入库白名单」，不是审计豁免表：只放行这两个受判据约束的 py，改判据仍走 verify/tests 正反 fixture。
 !protocol/bin/dlv_attrib_gate.py
 !protocol/bin/order_probe.py
+# 身份认领门检查器（INSTR-520-20261217-111 C3）：必须在干净 clone 可复现——
+# 其首屏 HUB_BRANCH 是回传口配置的活判据（读同目录 actor_map.json），不能只在本机存在。
+!protocol/bin/dlv_whoami.py
 # 076 CI-003 landing_gate 三件入库白名单（install_prepush.sh 装器 + landing_gate.py 四件事闸）
 # 同 070：脚本入库白名单，非审计豁免表；landing_gate.py 内容来自 hub main audit/，sha256 锁定不改。
 !protocol/bin/landing_gate.py

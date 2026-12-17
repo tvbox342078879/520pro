@@ -5,10 +5,10 @@
     "520": {
       "label": "520 模型（施工）",
       "own_repos": ["tvbox342078879/520pro"],
-      "hub_branch": "inbox/520",
+      "hub_branch": "outbox/520",
       "author": "520",
       "may_read": ["全部"],
-      "may_write": ["own_repos", "hub:inbox/520"]
+      "may_write": ["own_repos", "hub:outbox/520"]
     },
     "iAn": {
       "label": "i安 模型（施工）",
