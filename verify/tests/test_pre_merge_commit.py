@@ -4,14 +4,18 @@
 
 判据对象：真 git 仓 + 真 bare 远端（做 upstream）跑真 pre-merge-commit 钩子（独立子进程）。
 判据从 GIT_REFLOG_ACTION=merge* 改为 behind=HEAD..@{upstream}——堵住 git pull --no-rebase。
-六向：
+八向：
   ① 分叉 + behind>0，git merge origin/main → 被拒（rc 非 0）+ 原因行（拒 merge/本地落后）
   ② 快进合并（本地不落后）→ 不误伤（ff 不触发钩子，rc=0）
   ③ 普通 commit（无 merge 动作）→ 放行 rc=0
   ④ 元变异：钩子永远 exit 0 → ①的分叉 merge 溜过（证明判据真在守，非永远 deny）
   ⑤〔审计新增·主路径〕git pull --no-rebase 分叉 → 必被拒 + 打印原因行（旧钩子在此穿透）
   ⑥〔审计新增·不误伤〕git merge --no-ff <behind=0> → 放行（证明 behind=0 不误拦）
-①⑤ 必红、②⑥ 必绿、④ 证明非假绿；红绿同时成立才算有效。
+  ⑦〔先红对照〕旧钩子（GIT_REFLOG_ACTION 版）跑 pull --no-rebase → 穿透（证明新判据真在守）
+  ⑧〔C3-RETURN 新增·提示语一致〕拒绝后按提示三步（merge --abort → pull --rebase → push）
+    → 能恢复到 behind=0 且 merge 数不增；且提示语含 merge --abort / 切勿 git commit
+    （锁住"提示语与真实恢复路径一致"，防止文案改错把人引向 git commit 绕过）
+①⑤ 必红、②⑥ 必绿、④ 证明非假绿、⑦先红对照、⑧提示语可恢复；红绿同时成立才算有效。
 """
 import os
 import subprocess
@@ -162,6 +166,38 @@ with tempfile.TemporaryDirectory() as td:
     log = git(work, 'log', '-1', '--format=%s').stdout.strip()
     ck('⑦ 旧钩子下 pull 分叉穿透（生成 merge commit，先红成立）',
        r.returncode == 0 and log.startswith('Merge '), 'rc=%d log=%s' % (r.returncode, log))
+
+print('── ⑧〔C3-RETURN 新增·提示语一致〕拒绝后按提示三步 → behind=0 且 merge 数不增 ──')
+with tempfile.TemporaryDirectory() as td:
+    work = mkrepo(td)
+    commit(work, 'a.txt', 'base')
+    git(work, 'push', '-q', '-u', 'origin', 'main')
+    diverge(work, td)
+    merges_before = int(git(work, 'rev-list', '--merges', '--count', 'HEAD').stdout.strip())
+    r = git(work, 'pull', '--no-rebase', check=False)
+    combined = r.stdout + r.stderr
+    ck('⑧a pull --no-rebase 分叉被拒（rc 非 0）', r.returncode != 0, 'rc=%d' % r.returncode)
+    ck('⑧b 提示语含 git merge --abort 打头（第一步退半成品）',
+       'git merge --abort' in combined, combined[:400])
+    ck('⑧c 提示语含 切勿 git commit（压住 git 自带绕过提示）',
+       '切勿' in combined and 'git commit' in combined, combined[:400])
+    # 拒绝后 git 不会回滚：MERGE_HEAD 残留、索引已暂存合并结果（中间态真实存在）
+    mh = os.path.join(work, '.git', 'MERGE_HEAD')
+    ck('⑧d 拒绝后 MERGE_HEAD 残留（确有半成品 merge 需 abort）',
+       os.path.exists(mh), mh)
+    # 照提示三步执行：abort → rebase → push
+    a = git(work, 'merge', '--abort', check=False)
+    ck('⑧e 第1步 git merge --abort 成功', a.returncode == 0, a.stderr[:300])
+    b = git(work, 'pull', '--rebase', check=False)
+    ck('⑧f 第2步 git pull --rebase 成功（提示路径走得通，非死路）',
+       b.returncode == 0, b.stderr[:300])
+    c = git(work, 'push', check=False)
+    ck('⑧g 第3步 git push 成功（ff 推送）', c.returncode == 0, c.stderr[:300])
+    behind = git(work, 'rev-list', '--count', 'HEAD..@{upstream}').stdout.strip()
+    ck('⑧h 恢复后 behind=0', behind == '0', 'behind=%s' % behind)
+    merges_after = int(git(work, 'rev-list', '--merges', '--count', 'HEAD').stdout.strip())
+    ck('⑧i merge 数未增（三步走完未生成 merge commit）',
+       merges_after == merges_before, 'before=%d after=%d' % (merges_before, merges_after))
 
 print('\n结果：%s' % ('全部通过' if not fails else str(len(fails)) + ' 项失败：' + ','.join(fails)))
 sys.exit(0 if not fails else 2)

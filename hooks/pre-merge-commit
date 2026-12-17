@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# GAP-MERGE-MSG-01 封口（C3 返工 · NOTICE-520-20261218-126-C3-REVIEW）
+# GAP-MERGE-MSG-01 封口（C3 返工 · NOTICE-520-20261218-126-C3-REVIEW / C3-RETURN 提示语修正）
 # 纪律真源：NOTICE-...110112-RULING-2 §2「B>0 一律 rebase，不许 merge 绕四字段」。
 # 触发时机：git 生成 merge commit 前调本钩子（快进/rebase 不触发此钩）。
 #
@@ -24,8 +24,12 @@ _behind="$(git rev-list --count HEAD.."$_up" 2>/dev/null || echo 0)"
 _ahead="$(git rev-list --count "$_up"..HEAD 2>/dev/null || echo 0)"
 
 if [ "${_behind:-0}" -gt 0 ]; then
-  echo "✗ 拒 merge（GAP-MERGE-MSG-01 / C3 返工）：本地落后上游 $_behind 笔（分叉 $_ahead 笔）。" >&2
-  echo "  先 git pull --rebase 对齐 → 解冲突 → 重跑自检 → ff 推送；merge commit 会绕过四字段。" >&2
+  echo "✗ 拒 merge（GAP-MERGE-MSG-01 / C3）：本地落后上游 $_behind 笔（分叉 $_ahead 笔）。" >&2
+  echo "  当前仓已进入「merge 待提交」中间态（MERGE_HEAD 存在），按顺序执行：" >&2
+  echo "    1) git merge --abort          # 先退掉这次的半成品 merge" >&2
+  echo "    2) git pull --rebase          # 与上游对齐" >&2
+  echo "    3) git push                   # ff 推送" >&2
+  echo "  切勿 git commit —— 那正好生成要禁的 merge commit，四字段会被绕过。" >&2
   exit 1
 fi
 
