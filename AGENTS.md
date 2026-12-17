@@ -60,5 +60,5 @@ preflight 已版本化进仓（`protocol/bin/preflight.sh`），不再从外部 
 
 1. 回执落 `docs/交付/DLV-520-<日期>-<号>.md`，front-matter 必带 `responds_to: <INSTR-ID>`（多令合并写全）。
 2. 每条以 **命令 + 真实 rc + 原样输出（≤20 行）+ 结论** 形式记账；没有实跑的不许写 PASS（B-02/B-13）。
-3. 推闸唯一正门 `bash protocol/bin/push.sh origin main`（`SELFCHECK_CMD` 必填），不裸 push、不用 `--no-verify`。
+3. 推闸唯一正门 `bash protocol/bin/push.sh origin main`，`SELFCHECK_CMD` 必填且**必须指带豁免入口** `bash verify/selfcheck_push.sh`（内部 = `precommit_baseline.py --check`，与 commit 闸同一把尺；INSTR-110 C1）。禁填裸 `bash verify.sh --repo-only`（那是另一把尺：baseline.json 7 条不含存量红，会把存量红判"基线外新增"→rc=2 误锁推送，造成 commit 能过、push 被同一批红拦住）。不裸 push、不用 `--no-verify`。
 4. 交付单同步归档到资料库 03-520Pro，回执带 `node_id`；推码与归档两头都做完才算交付。

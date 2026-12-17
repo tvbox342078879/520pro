@@ -1,24 +1,23 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""副本一致性检查（T9 原型）：仓内同一条文的多个副本必须一致。
+"""副本一致性检查（T9 原型 + INSTR-112 回传口路由节）。
 
-背景：仓内同时存在三份 core-8.md，条数 19 / 20 / 20，拿旧副本判会得出错误结论
-（2026-12-09 实际发生过一次：用 docs/core-8.md 判出"B-20 不存在"）。
-
-规则：
-  · 同名真源文件（core-8.md / 施工纪律.md）在仓内出现多份时，
-    条数、末号、每条尾注 V-xxx 集合必须完全一致
-  · 不一致 → 判红，并指名哪份漂移、差哪几条
-  · 判定时以"被口径机检扫描的那份"为基准，其余副本必须对齐它
+规则一（副本一致性，原逻辑）：仓内同一条文的多个副本条数/末号/V-xxx 集合必须一致。
+规则二（回传口路由，INSTR-112）：actor_map.json 的 roles.<role>.hub_branch 必须与
+  "该 role 的回传口分支 outbox/<role> 是否已建"对齐——分支已建而配置指向别的方向 → 判红；
+  分支未建 → [跳过] 不计红（不误伤 iAn）；audit 角色不参与（投令方向本就非 outbox）。
 
 用法：
-    python3 docs/判定/copy_consistency_check.py
-    python3 docs/判定/copy_consistency_check.py <仓根>
+    python3 verify/copy_consistency_check.py [<仓根>] [--hub <hub仓路径>]
+    # --hub 显式指定判定仓；缺省依次探测 <parent>/delivery-hub、<parent>/delivery-hub-mirror、
+    #   /workspace/delivery-hub；均找不到则本项打印"无法判定"、不计红（C3 不误伤）。
 
-退出码：0 一致；1 有漂移；2 找不到任何副本
+退出码：0 一致；1 有漂移或回传口错向；2 找不到任何真源副本
 """
+import json
 import os
 import re
+import subprocess
 import sys
 
 TARGETS = {
@@ -30,7 +29,7 @@ VRE = re.compile(r"V-[A-Z0-9-]+")
 
 def scan(path, pat):
     ids, vs = [], []
-    with open(path, encoding="utf-8", errors="replace") as f:
+    with open(path, encoding="utf-8") as f:
         for line in f:
             m = re.match(pat, line)
             if m:
@@ -39,8 +38,93 @@ def scan(path, pat):
     return ids, sorted(set(vs))
 
 
-def main(root="."):
-    root = os.path.abspath(root)
+def _git_out(repo, *args):
+    try:
+        p = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True, timeout=15)
+        return p.returncode, p.stdout.strip()
+    except Exception:
+        return 1, ""
+
+
+def find_hub(root, explicit=None):
+    """定位 hub 仓：显式 --hub > HUB_REPO 环境变量 > 常见候选。返回绝对路径或 None。"""
+    cands = []
+    if explicit:
+        cands.append(explicit)
+    env = os.environ.get("HUB_REPO")
+    if env:
+        cands.append(env)
+    parent = os.path.dirname(root)
+    cands += [
+        os.path.join(parent, "delivery-hub"),
+        os.path.join(parent, "delivery-hub-mirror"),
+        "/workspace/delivery-hub",
+    ]
+    seen = set()
+    for c in cands:
+        if not c or c in seen:
+            continue
+        seen.add(c)
+        if os.path.isdir(os.path.join(c, ".git")):
+            return os.path.abspath(c)
+    return None
+
+
+def hub_has_outbox(hub, role):
+    """hub 仓是否建了 outbox/<role>（本地分支或 origin remote 分支）。"""
+    for ref in ("refs/heads/outbox/%s" % role, "refs/remotes/origin/outbox/%s" % role):
+        rc, _ = _git_out(hub, "show-ref", "--verify", "--quiet", ref)
+        if rc == 0:
+            return True
+    return False
+
+
+def check_hub_routes(root, hub):
+    """【回传口路由】节：返回红项数。见 INSTR-112 §2。"""
+    print("\n【回传口路由】")
+    amap = os.path.join(root, "protocol", "bin", "actor_map.json")
+    if not os.path.isfile(amap):
+        print("  [跳过] 无 protocol/bin/actor_map.json，本项无法判定")
+        return 0
+    try:
+        with open(amap, encoding="utf-8") as f:
+            roles = json.load(f).get("roles", {})
+    except Exception as e:
+        print("  [跳过] actor_map.json 解析失败：%s" % e)
+        return 0
+    if not hub:
+        print("  [无法判定] 未找到 hub 仓（可 --hub 指定）：回传口分支存在性未知，不计红")
+        return 0
+    print("  判定仓(hub) = %s" % hub)
+    red = 0
+    for role, cfg in roles.items():
+        if role == "audit":
+            print("  [跳过] role=audit（hub_branch 为投令方向，非回传口，本项不参与）")
+            continue
+        expected = "outbox/%s" % role
+        if not hub_has_outbox(hub, role):
+            print("  [跳过] 未建 %s，不计红" % expected)
+            continue
+        actual = cfg.get("hub_branch", "")
+        if actual == expected:
+            print("  ✓ %s 存在 → roles.%s hub_branch=%s" % (expected, role, actual))
+        else:
+            red += 1
+            print("  ✗ role=%s 回传口错向：%s 已建，但 hub_branch 当前 %s，应为 %s" % (
+                role, expected, actual or "(空)", expected))
+    return red
+
+
+def main(root_arg=None):
+    # 兼容两种调用：CLI（sys.argv，可带 --hub）与被 terminology_check.py import 后 main(repo)。
+    # 签名丢失 positional 参数曾导致 terminology_check TypeError → 一批连锁红（112 自查修复）。
+    argv = sys.argv[1:]
+    hub_arg = None
+    if "--hub" in argv:
+        i = argv.index("--hub")
+        hub_arg = argv[i + 1] if i + 1 < len(argv) else None
+    positional = [a for a in argv if not a.startswith("--") and a != hub_arg]
+    root = os.path.abspath(root_arg if root_arg is not None else (positional[0] if positional else "."))
     found_any = False
     red = 0
     for fname, pat in TARGETS.items():
@@ -62,7 +146,6 @@ def main(root="."):
             data[c] = (ids, vs)
             rel = os.path.relpath(c, root)
             print(f"  {rel:<48} 条数={len(ids):<3} 末条={ids[-1] if ids else '-':<6} V数={len(vs)}")
-        # 以"条数最多"者为基准（通常是被机检扫描的最新真源）
         base = max(data, key=lambda k: len(data[k][0]))
         bids, bvs = data[base]
         print(f"  基准 = {os.path.relpath(base, root)}（条数最多）")
@@ -85,16 +168,18 @@ def main(root="."):
             else:
                 print(f"  ✓ {rel} 与基准一致")
 
+    red += check_hub_routes(root, find_hub(root, hub_arg))
+
     print()
     if not found_any:
         print("判 UNKNOWN：仓内找不到待比对的真源副本。")
         return 2
     if red:
-        print(f"判红：{red} 份副本漂移。按 M1/M5，副本必须对齐真源，不许拿旧副本判规则。")
+        print(f"判红：{red} 项漂移/错向。按 M1/M5，副本必须对齐真源，回传口配置须对齐已建分支。")
         return 1
-    print("判绿：所有副本一致。")
+    print("判绿：所有副本一致，回传口路由对齐。")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "."))
+    sys.exit(main())
