@@ -375,10 +375,17 @@ def list_promotable(rec_data=None, repo=None):
     """
     import json as _json
     if rec_data is None:
+        # ★ INSTR-125 REF §3（真红修法·来源不可信）：--list 达标清单绝不在「用户级账本不存在」
+        #   时回退读仓内种子（count=16）假装达标——那会把种子里的病15 误报成「可晋升」。
+        #   判定对象=用户级真账本（与 exp_probe._live_path 同真源）；没装就是没装，诚实报 empty，
+        #   不回退、不伪造。rec_data 显式传入（selftest/调用方自带账本）不受此闸约束。
+        _seed = os.path.join(repo or REPO, 'experience_recurrence.json')
+        _live = os.path.join(_EXP_HOME, os.path.basename(_seed))
+        if not os.path.isfile(_live):
+            return {'state': 'empty', 'items': [], 'block': '',
+                    'reason': f'用户级账本不存在（{_live}），不回退仓内种子充数（INSTR-125 REF §3）'}
         try:
-            rec_data = _json.load(open(_live_rec(os.path.join(repo or REPO,
-                                                              'experience_recurrence.json')),
-                                       encoding='utf-8'))
+            rec_data = _json.load(open(_live, encoding='utf-8'))
         except Exception as e:
             return {'state': 'unknown', 'items': [], 'block': '',
                     'reason': f'账本不可读（无法判定）：{e}'}
@@ -532,8 +539,23 @@ def _list_selftest():
         r4 = list_promotable(repo=tmp)  # seed=tmp/experience_recurrence.json 与 live 同名→live 优先
         if r4['state'] != 'ready' or [x['id'] for x in r4['items']] != ['病真实']:
             fails.append(f'⑥ 应读用户级真账本：{r4["state"]}/{r4["items"]}')
+        # ⑦（INSTR-125 REF §3·真红修法反例）：用户级账本不存在（_EXP_HOME 指向空目录），
+        #    即使 repo 有仓内种子（病15 count=16=假绿源），也必须报 empty，绝不回退种子充数。
+        _empty_home = tempfile.mkdtemp(prefix='listp_empty_')
+        _seed_repo = tempfile.mkdtemp(prefix='listp_seed_')
+        try:
+            _j.dump({'counters': {'病15': {'count': 16, 'status': 'active'}}},
+                    open(os.path.join(_seed_repo, 'experience_recurrence.json'), 'w', encoding='utf-8'),
+                    ensure_ascii=False)
+            globals()['_EXP_HOME'] = _empty_home
+            r5 = list_promotable(repo=_seed_repo)
+            if r5['state'] != 'empty' or r5['items']:
+                fails.append(f'⑦ 无用户级账本不得回退种子：{r5["state"]}/{r5["items"]}')
+        finally:
+            shutil.rmtree(_empty_home, ignore_errors=True)
+            shutil.rmtree(_seed_repo, ignore_errors=True)
         print(f'  selftest[list]: 三态={r["state"]}/{r2["state"]}/{r3["state"]} '
-              f'达标={ids} 粘贴块=✓ 用户级优先=✓')
+              f'达标={ids} 粘贴块=✓ 用户级优先=✓ 无账本不回退种子=✓')
     finally:
         globals()['_EXP_HOME'] = old_home
         shutil.rmtree(tmp, ignore_errors=True)
