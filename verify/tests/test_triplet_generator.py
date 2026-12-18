@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""INSTR-125 C4 正反例：三元组生成器来源可信 + 一致性机检。
+"""INSTR-125 C4 + NOTICE-125-RETURN P1 正反例：三元组机检生成 + 环境指纹 + 来源可信。
 
 四向：
   ① 真值生成：喂合法机检真值 → 输出规范三元组，数字全对。
@@ -81,6 +81,25 @@ with tempfile.TemporaryDirectory() as td:
         return f == t['fails'] and u == t['unknowns'] and v == t['verdict']
     ck('⑤a 生成值填 handoff→⑨判绿', handoff_agrees('现状 %s' % line), line)
     ck('⑤b 篡改数字→⑨判红', not handoff_agrees('现状 fails=0/unknowns=0/verdict=PASS'))
+
+# ⑥ P1 环境指纹：render 带 context → 自动附 env/snap/host，不靠人手补。
+ctx_a = {'env': '520pro-main', 'snap': '2026-12-18T07:48:44+08:00', 'host': 'box-a'}
+line6, err6 = gt.render({'fails': 2, 'unknowns': 2, 'verdict': 'FAIL'}, ctx_a)
+ck('⑥ 指纹自动生成', err6 is None and all(
+    ('%s=%s' % (k, v)) in line6 for k, v in ctx_a.items()), 'line=%s' % line6)
+
+# ⑦ 跨机不可比（NOTICE-125-RETURN §2）：同真值、不同机器 → 三元组段相同、指纹段不同。
+ctx_b = {'env': '520pro-main', 'snap': '2026-12-19T01:00:00+08:00', 'host': 'box-b'}
+line7b, _ = gt.render({'fails': 2, 'unknowns': 2, 'verdict': 'FAIL'}, ctx_b)
+tri_a = line6.split(' env=')[0]
+tri_b = line7b.split(' env=')[0]
+ck('⑦ 跨机三元组同/指纹异', tri_a == tri_b and line6 != line7b,
+   'tri_a=%s tri_b=%s' % (tri_a, tri_b))
+
+# ⑧ 三态：指纹缺字段写 unknown，不编造机器标识（B-02）。
+line8, _ = gt.render({'fails': 2, 'unknowns': 2, 'verdict': 'FAIL'},
+                     {'env': '', 'snap': '', 'host': ''})
+ck('⑧ 指纹缺失→unknown不编造', 'env=unknown snap=unknown host=unknown' in line8, line8)
 
 print('结果：%s' % ('全部通过' if not fails else '%d 项失败：%s' % (len(fails), ','.join(fails))))
 sys.exit(0 if not fails else 1)
