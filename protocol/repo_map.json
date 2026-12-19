@@ -1,0 +1,27 @@
+{
+  "_doc": "CI-006 单头 repo 字段的合法值域（键表）。交付单 front-matter 的 repo: 只许填下列五个键之一，禁全称（如 delivery-hub 解析不了，须写 hub）。本文件键表以审计侧 delivery-hub 仓 protocol/repo_map.json 为准（2026-12-20 实取），仓增减时同步维护。",
+  "_rules": "解析优先级：1) 环境变量 ZHIYUAN_REPO_<KEY> 指向该仓工作副本；2) 仓根 repo_map.local.json（每台机自写，不进仓）；3) 本文件 path（中性占位，仅作键表声明，需本机覆盖）。repo 与 commit 须对得上：声明 repo=hub 但 sha 实际在 520pro 的属错标不合格。",
+  "keys": ["520", "hub", "iAn", "AppV2", "ai520"],
+  "520": {
+    "name": "520pro",
+    "refs": ["main"]
+  },
+  "hub": {
+    "name": "delivery-hub",
+    "refs": ["main", "inbox/520", "inbox/iAn", "inbox/AppV2", "inbox/ai520", "outbox/520"],
+    "_note": "CI-006：规则/派单/回执类交付的 commit 落 hub 仓，单头 repo: hub"
+  },
+  "iAn": {
+    "name": "zhiyuan-app (zy4)",
+    "refs": ["main"]
+  },
+  "AppV2": {
+    "name": "v2n",
+    "refs": ["main"],
+    "_note": "已退役（2026-12-17 转 VOID），仅历史单可见"
+  },
+  "ai520": {
+    "name": "ai520",
+    "refs": ["ai520", "main"]
+  }
+}
