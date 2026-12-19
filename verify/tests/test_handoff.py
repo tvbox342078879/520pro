@@ -21,11 +21,15 @@ import re
 import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# P1-1：复用生成器的唯一正则 + machine_context + snap_age_hours，禁止另写一套。
+sys.path.insert(0, os.path.join(REPO, 'verify'))
+from gen_handoff_triplet import TRIPLET_FP_RE, machine_context, snap_age_hours  # noqa: E402
+
 # HANDOFF_PATH 仅用于 selftest 造假样本（正反例），默认仍走真源
 H = os.environ.get('HANDOFF_PATH') or os.path.join(REPO, 'docs', 'handoff_latest.md')
 # 入单目录也可指向临时样本，供缺目录/缺入口两类反例使用；默认只认本仓真源。
 INBOX = os.environ.get('INBOX_PATH') or os.path.join(REPO, 'docs', '入单')
-FAIL, PASS = [], []
+FAIL, PASS, SKIP, UNKNOWN = [], [], [], []
 
 # ⑦ 允许出现的仓身份只认 ENV_ID.json 的 env_id；其它仓身份串位即红（INSTR-083 §6.1）
 FOREIGN_IDS = ('netdisk-app-dev', 'zhiyuan-app-main', 'appv2-main', 'netdisk-app')
@@ -42,6 +46,18 @@ def _env_id():
 def check(name, cond, detail=''):
     (PASS if cond else FAIL).append(name)
     print(('  ✓ ' if cond else '  ✗ ') + name + ('' if cond else '  ← ' + detail))
+
+
+def check_skip(name, detail=''):
+    """P1-2：跨机快照不计红也不计绿，单列 SKIP，结果行必须出现。"""
+    SKIP.append(name)
+    print('  · SKIP ' + name + ('  ← ' + detail if detail else ''))
+
+
+def check_unknown(name, detail=''):
+    """P1-1：无指纹字段/快照缺失→UNKNOWN，算 unknowns，不算绿也不算红。"""
+    UNKNOWN.append(name)
+    print('  · UNKNOWN ' + name + ('  ← ' + detail if detail else ''))
 
 
 LEDGER_HEAD = '## 4. 待办账目'
@@ -126,7 +142,7 @@ def check_ledger(body):
 def main():
     if not os.path.exists(H):
         check('docs/handoff_latest.md 存在', False, H)
-        print('结果：0 ✓ / 1 ✗')
+        print('结果：0 ✓ / 1 ✗ / 0 SKIP')
         return 1
     body = open(H, encoding='utf-8').read()
     check('文件存在', True)
@@ -193,17 +209,44 @@ def main():
     check('⑧ handoff 现状快照日期在 7 天内', fresh,
           f'快照标记={snap.group(1) if snap else "缺失"}：开局地图过期或缺失')
 
-    # ⑨（INSTR-083 §6.1）：fails 数须机检写入、verdict 自洽；手写 PASS=红
-    tri = re.search(r'fails=(\d+)\s*/\s*unknowns=(\d+)\s*/\s*verdict=(PASS|COND-PASS|FAIL)', seg1)
+    # ⑨（INSTR-083 §6.1）：fails 数须机检写入、verdict 自洽；手写 PASS=红。
+    # P1-1（NOTICE-125-P1-RETURN §2）：⑨/⑨b 先看指纹再决定比不比——同机硬比 /
+    # 跨机 SKIP / 无指纹 UNKNOWN / snap 超 24h 的 SKIP 降级 FAIL。判定表见下。
+    tri = TRIPLET_FP_RE.search(seg1)
     if tri:
         f_n, u_n, v = int(tri.group(1)), int(tri.group(2)), tri.group(3)
+        h_env, h_snap, h_host = tri.group(4), tri.group(5), tri.group(6)
         expect = 'FAIL' if f_n > 0 else ('COND-PASS' if u_n > 0 else 'PASS')
         check(f'⑨ handoff verdict 自洽（写 {v} / 应 {expect}）', v == expect,
               f'fails={f_n}/unknowns={u_n} 时 verdict 应为 {expect}，手写假绿=红')
-        # 与机检真值快照比对（verify.sh --summary-json 落 .git/verify_summary.json）。
-        # 快照缺失（干净检出未跑 summary）=无法判定，不冒充通过也不置红（B-02）。
-        snap_path = os.path.join(REPO, '.git', 'verify_summary.json')
-        if os.path.exists(snap_path):
+
+        # VERIFY_SNAPSHOT_PATH 仅测试隔离用；生产读真源 .git/verify_summary.json。
+        snap_path = os.environ.get('VERIFY_SNAPSHOT_PATH') or os.path.join(REPO, '.git', 'verify_summary.json')
+        ctx = machine_context(snap_path)
+        # 判定表：无指纹→UNKNOWN；任一指纹不一致→SKIP；一致+snap超24h→FAIL；一致+未超→硬比。
+        # 注意 UNKNOWN 优先于 SKIP：连指纹都没有，谈不跨机也谈不了一致。
+        missing_fp = [k for k, val in (('env', h_env), ('host', h_host)) if not val]
+        if missing_fp:
+            check_unknown('⑨/⑨b handoff 无 env/host 指纹字段',
+                          f'缺 {missing_fp}：无法判定是否同机，须在本机重跑 verify --summary-json 后重新生成 handoff')
+        elif h_env != ctx['env'] or h_host != ctx['host']:
+            # 跨机：先看 snap 时效（P1-3 防「永远 SKIP」）
+            age = snap_age_hours(h_snap)
+            detail = (f'handoff host={h_host} / 本机 host={ctx["host"]}'
+                      f'（snap={h_snap}，距本机 {age:.1f}h）' if age is not None else
+                      f'handoff host={h_host} / 本机 host={ctx["host"]}（snap 时效无法判定）')
+            if age is not None and age > 24:
+                check('⑨ 交接文档已过期，接手方未在本机重跑（R-14 / CI-023）', False,
+                      f'SKIP 降级 FAIL：snap 距本机 {age:.1f}h > 24h。' + detail)
+                check('⑨b 同上（snap 超 24h 降级）', False, detail)
+            else:
+                check_skip('⑨ 跨机快照——需在本机重跑 verify.sh --summary-json 后重新生成', detail)
+                check_skip('⑨b 跨机快照——同上', detail)
+        elif not os.path.exists(snap_path):
+            check_unknown('⑨ 机检真值快照缺失（.git/verify_summary.json）',
+                          '指纹一致但无真值快照——无法判定，先跑 verify --summary-json')
+        else:
+            # 同机（env+host 一致）且指纹齐全 → 走硬比（红就是红，放水即假绿）
             try:
                 truth = json.load(open(snap_path, encoding='utf-8'))
                 same = (f_n == truth['fails'] and u_n == truth['unknowns'] and v == truth['verdict'])
@@ -211,17 +254,15 @@ def main():
                       f'{truth["fails"]}/{truth["unknowns"]}/{truth["verdict"]}）', same,
                       'handoff 手写数与 verify --summary-json 机检实数不符（R-14）')
                 # ⑨b（INSTR-084 §D）：handoff fails=N 须 == summary-json 的 len(fail_items)。
-                # 快照缺该字段（旧版）=无法判定，不冒充通过也不置红（B-02）。
                 if 'fail_items_len' in truth:
                     check(f'⑨b handoff fails={f_n} == len(fail_items)={truth["fail_items_len"]}',
                           f_n == truth['fail_items_len'],
                           'fails 数与实际红项条数脱钩：R-14 禁手写 0✗')
                 else:
-                    print('  · ⑨b 快照缺 fail_items_len 字段——无法判定，先重跑 verify --summary-json')
+                    check_unknown('⑨b 快照缺 fail_items_len 字段',
+                                  '先重跑 verify --summary-json；缺字段不冒充通过也不置红')
             except Exception as ex:
                 check('⑨ 机检真值快照可读', False, f'snapshot 损坏：{type(ex).__name__}')
-        else:
-            print('  · ⑨ 机检真值快照缺失（.git/verify_summary.json）——无法判定，先跑 verify --summary-json')
     else:
         check('⑨ handoff §1 有 fails/unknowns/verdict 三元组', False,
               '缺机检三元组：R-14 禁手写 0✗')
@@ -245,8 +286,14 @@ def main():
     check('含"先跑自检"的提醒', 'verify.sh' in body)
     check_handoff_pointers()
     check_ledger(body)
-    print('结果：%d ✓ / %d ✗' % (len(PASS), len(FAIL)))
-    return 0 if not FAIL else 1
+    # P1-2：结果行固定三格（✓/✗/SKIP），SKIP 不许吞；UNKNOWN 单列但不进三格。
+    print('结果：%d ✓ / %d ✗ / %d SKIP' % (len(PASS), len(FAIL), len(SKIP)))
+    if UNKNOWN:
+        print('  （另 %d UNKNOWN：无指纹/快照缺失，不算绿也不算红）' % len(UNKNOWN))
+    # rc 语义：任一 FAIL→1；无 FAIL 有 UNKNOWN→1（不确定不是通过）；无 FAIL 有 SKIP→0；全绿→0。
+    if FAIL or UNKNOWN:
+        return 1
+    return 0
 
 
 if __name__ == '__main__':

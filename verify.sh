@@ -1037,6 +1037,18 @@ else
   sed 's/^/     /' /tmp/_arch_ledger.out | head -9
 fi
 
+# ★ CI-005（RCA-520-20261219-CI005）：提交路径写仓副作用防复发机检。
+#   判据单一真源 verify/commit_stat_guard.py（hook ②c 转调）；此处跑它的 selftest
+#   证明"红样本能 BLOCK"（恒绿机检=没做）。--selftest 只跑测试、不读暂存态。
+echo
+echo "[CI-005 提交路径只读写（commit_stat_guard selftest·红样本必 BLOCK）]"
+if python3 "$TARGET/verify/commit_stat_guard.py" --selftest > /tmp/_commit_guard.out 2>&1; then
+  ok "CI-005 账本夹带闸：selftest 全过（含红样本 BLOCK）"
+else
+  no "CI-005 账本夹带闸 selftest 失败——详情: python3 verify/commit_stat_guard.py --selftest"
+  sed 's/^/     /' /tmp/_commit_guard.out | head -8
+fi
+
 # ★ v0.8.66（批1-①）：M12 经验门接电——chk_contentflow 四判据（断流/账实脱节/复发超限/效果指标）
 #   此前只在巡检 run（模型自愿发起）时跑，闸建了没接电；接进 verify.sh 必经链路后每轮必检。
 #   黄（断路夹/复发超限）=账面提醒不阻断，红（过期账实脱节/无源内容）才拦。
@@ -1277,8 +1289,13 @@ if [ "$SUMMARY_JSON" = "1" ]; then
       esac
     done
     _ext_v="$(_verdict_of "$_ext_n" "$UNKNOWNS")"
-    printf '{"verdict":"%s","fails":%d,"unknowns":%d,"fail_items_len":%d,"debts":%d,"selfref_excluded":%d}\n' \
-      "$_ext_v" "$_ext_n" "$UNKNOWNS" "$_ext_n" "$DEBTS" "$((FAILS - _ext_n))" \
+    # P1-4（NOTICE-125-P1-RETURN §2）：落 ts 真时间锚（ISO8601 带时区）。
+    # 此前快照无 ts，gen_handoff_triplet 的 raw.get('ts') 分支永远走不到、100% 靠 mtime；
+    # mtime 会被 cp/touch/git 改写，snap 只是"文件被动过的时间"不是"哪次机检"。
+    # 落 ts 后 snap 能对上"哪一次机检"；SNAPSHOT_OFF=1 的 selftest 不覆盖真源快照。
+    _sum_ts="$(date -Iseconds 2>/dev/null || date '+%Y-%m-%dT%H:%M:%S%z')"
+    printf '{"verdict":"%s","fails":%d,"unknowns":%d,"fail_items_len":%d,"debts":%d,"selfref_excluded":%d,"ts":"%s"}\n' \
+      "$_ext_v" "$_ext_n" "$UNKNOWNS" "$_ext_n" "$DEBTS" "$((FAILS - _ext_n))" "$_sum_ts" \
       >"$(git rev-parse --git-dir)/verify_summary.json" 2>/dev/null || true
   fi
   printf '{"gate":"verify","verdict":"%s","fails":%d,"unknowns":%d,"fail_items":[' "$_v" "$FAILS" "$UNKNOWNS"

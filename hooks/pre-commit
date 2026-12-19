@@ -50,21 +50,13 @@ if [ "$crc" -ne 0 ]; then
   echo "    （仅提示，不阻断提交；手动同步：python3 sync_phone_directive.py --repo）"
 fi
 
-echo "[pre-commit] ②c 账本白名单（INSTR-099 R1 任务2：账本不得与业务改动同笔夹带）"
-# 三个计数/账本文件属机器写产物：单独提交放行；与其它文件同批暂存 → BLOCK。
-# 显式豁免：ALLOW_LEDGER_MIX=1（须在提交信息写明原因，留审计痕）。
-_LEDGER_RE='^(archive_ledger\.json|verify/delivery_debt\.json|verify/病号映射表\.json)$'
-_LEDGER_STAGED="$(git -c core.quotepath=false diff --cached --name-only | grep -E "$_LEDGER_RE" || true)"
-if [ -n "$_LEDGER_STAGED" ]; then
-  _OTHER_STAGED="$(git -c core.quotepath=false diff --cached --name-only | grep -vE "$_LEDGER_RE" || true)"
-  if [ -n "$_OTHER_STAGED" ] && [ "${ALLOW_LEDGER_MIX:-}" != "1" ]; then
-    echo "✗ 提交被拒：账本文件与业务改动同批暂存（CI-005 夹带）"
-    printf '%s\n' "$_LEDGER_STAGED" | sed 's/^/   账本：/'
-    printf '%s\n' "$_OTHER_STAGED" | head -5 | sed 's/^/   同批：/'
-    echo "   处置：① 分两笔（先账本、后业务）；② 确需同批，用 ALLOW_LEDGER_MIX=1 并在提交信息写明原因"
-    exit 1
-  fi
-  echo "  ✓ 账本文件已识别（单独提交或显式豁免），未夹带业务改动"
+echo "[pre-commit] ②c 账本白名单（CI-005：判据单一真源 verify/commit_stat_guard.py）"
+# 原内联判据（099 R1）搬进 commit_stat_guard.py：账本（机器写产物）与业务同批→BLOCK，
+# 单独提交放行，ALLOW_LEDGER_MIX=1 显式豁免（须在提交信息写明原因）。hook 不重写判据（M1）。
+if ! python3 "$ROOT/verify/commit_stat_guard.py" >>"$LOG" 2>&1; then
+  echo "✗ 提交被拒：账本文件与业务改动同批暂存（CI-005 夹带）"
+  grep -E '账本：|同批：|处置：' "$LOG" | tail -10 | sed 's/^/   /'
+  exit 1
 fi
 
 echo "[pre-commit] ③ 真源联动提醒（G6 轻量版·v0.8.28，advisory 不阻断）"

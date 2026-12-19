@@ -25,12 +25,39 @@ import argparse
 import datetime
 import json
 import os
+import re
 import socket
 import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_SNAP = os.path.join(REPO, '.git', 'verify_summary.json')
 ENV_ID = os.path.join(REPO, 'ENV_ID.json')
+
+# P1-1（NOTICE-125-P1-RETURN §2）：三元组 + 三个环境指纹的**唯一正则**。
+# test_handoff ⑨/⑨b 指纹门控从这里 import，禁止另写一套（否则两套正则漂移=新坑）。
+# 指纹段全部可选：无指纹的旧 handoff 也能解析出前三组，由门控判 UNKNOWN。
+# 指纹字符集收紧：env/host 只取 hostname 合法字符，snap 只取 ISO8601 字符。
+# 用 \S+ 会把 handoff 原文里紧跟的 markdown 加粗符 `**（真值由...` 吞进指纹（实测 bug），
+# 导致跨机比对永远不成立、SKIP 判定失效。
+TRIPLET_FP_RE = re.compile(
+    r'fails=(\d+)\s*/\s*unknowns=(\d+)\s*/\s*verdict=(PASS|COND-PASS|FAIL)'
+    r'(?:\s+env=([A-Za-z0-9._-]+))?'
+    r'(?:\s+snap=([0-9T:+\-.]+))?'
+    r'(?:\s+host=([A-Za-z0-9._-]+))?'
+)
+
+
+def snap_age_hours(snap):
+    """P1-3：snap 距本机当前时间的小时数；无法解析返回 None（不编造时效）。"""
+    if not snap or snap == 'unknown':
+        return None
+    try:
+        t = datetime.datetime.fromisoformat(snap)
+        if t.tzinfo is None:
+            t = t.astimezone()
+        return (datetime.datetime.now(t.tzinfo) - t).total_seconds() / 3600.0
+    except Exception:
+        return None
 
 
 def verdict_of(fails, unknowns):
@@ -42,8 +69,13 @@ def verdict_of(fails, unknowns):
     return 'PASS'
 
 
-def machine_context(snap_path=DEFAULT_SNAP):
-    """P1：从本机取三个环境指纹；取不到写 unknown（B-02 不编造）。"""
+def machine_context(snap_path=None):
+    """P1：从本机取三个环境指纹；取不到写 unknown（B-02 不编造）。
+
+    snap_path=None 时读环境变量 VERIFY_SNAPSHOT_PATH（测试隔离用），否则读真源 .git/verify_summary.json。
+    """
+    if snap_path is None:
+        snap_path = os.environ.get('VERIFY_SNAPSHOT_PATH') or DEFAULT_SNAP
     env = 'unknown'
     try:
         env = str(json.load(open(ENV_ID, encoding='utf-8')).get('env_id') or 'unknown')

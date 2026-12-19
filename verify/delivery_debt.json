@@ -7,7 +7,7 @@
   "waived_until": "豁免期限 YYYY-MM-DD，到期自动转 open"
  },
  "version": "1.0.0",
- "updated": "2026-12-14",
+ "updated": "2026-12-18",
  "thresholds": {
   "red_age_commits": 3,
   "waive_max_days": 90
@@ -3694,12 +3694,12 @@
    "title": "feat(520): INSTR-004 五件落地——撤B-22解T4/五态/T-1入口闸/T-4两闸/交公钥",
    "expect": "方法论条目（形态+修法+实例坐标）",
    "evidence": "Lesson: 病78（第1次）— T4 预算红先查「基线 vs 工作区」双向对账定位元凶，别急着退役审计认可旧条或改 BUDGET；本轮根因是工作区未提交的 B-22 越界增",
-   "status": "waived",
+   "status": "open",
    "age_commits": 0,
    "first_seen": "2026-12-09",
    "closed_by": "",
    "waived_until": "2026-12-16",
-   "note": "豁免至 2026-12-16：审计令 INSTR-004 指定交付出口为 hub inbox/520 代收（D-24.R），资料库 F02/F06 通道本轮未授权；暂缓至审计侧代收后统一按 S-19 归位，到期未落自动转 open",
+   "note": "豁免至 2026-12-16：审计令 INSTR-004 指定交付出口为 hub inbox/520 代收（D-24.R），资料库 F02/F06 通道本轮未授权；暂缓至审计侧代收后统一按 S-19 归位，到期未落自动转 open｜豁免 2026-12-16 到期自动转 open",
    "waived_by": "agent",
    "waived_ts": "2026-12-09T21:30:10"
   },
@@ -3714,12 +3714,12 @@
    "title": "feat(520): INSTR-004 五件落地——撤B-22解T4/五态/T-1入口闸/T-4两闸/交公钥",
    "expect": "判例文档（含事件指针 event_ref）",
    "evidence": "改动文件: docs/通病台账.md",
-   "status": "waived",
+   "status": "open",
    "age_commits": 0,
    "first_seen": "2026-12-09",
    "closed_by": "",
    "waived_until": "2026-12-16",
-   "note": "豁免至 2026-12-16：审计令 INSTR-004 指定交付出口为 hub inbox/520 代收（D-24.R），资料库 F02/F06 通道本轮未授权；暂缓至审计侧代收后统一按 S-19 归位，到期未落自动转 open",
+   "note": "豁免至 2026-12-16：审计令 INSTR-004 指定交付出口为 hub inbox/520 代收（D-24.R），资料库 F02/F06 通道本轮未授权；暂缓至审计侧代收后统一按 S-19 归位，到期未落自动转 open｜豁免 2026-12-16 到期自动转 open",
    "waived_by": "agent",
    "waived_ts": "2026-12-09T21:30:10"
   },
