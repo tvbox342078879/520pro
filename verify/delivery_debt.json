@@ -7,7 +7,7 @@
   "waived_until": "豁免期限 YYYY-MM-DD，到期自动转 open"
  },
  "version": "1.0.0",
- "updated": "2026-12-18",
+ "updated": "2026-12-19",
  "thresholds": {
   "red_age_commits": 3,
   "waive_max_days": 90
@@ -3695,7 +3695,7 @@
    "expect": "方法论条目（形态+修法+实例坐标）",
    "evidence": "Lesson: 病78（第1次）— T4 预算红先查「基线 vs 工作区」双向对账定位元凶，别急着退役审计认可旧条或改 BUDGET；本轮根因是工作区未提交的 B-22 越界增",
    "status": "open",
-   "age_commits": 0,
+   "age_commits": 1,
    "first_seen": "2026-12-09",
    "closed_by": "",
    "waived_until": "2026-12-16",
@@ -3715,7 +3715,7 @@
    "expect": "判例文档（含事件指针 event_ref）",
    "evidence": "改动文件: docs/通病台账.md",
    "status": "open",
-   "age_commits": 0,
+   "age_commits": 1,
    "first_seen": "2026-12-09",
    "closed_by": "",
    "waived_until": "2026-12-16",
@@ -4514,6 +4514,24 @@
    "closed_by": "archive 520方法论-20261214-换闸连带与写单前硬调.md @9ace822 @ 2026-12-14",
    "waived_until": "",
    "note": "机器核销：ledger 回执已现"
+  },
+  {
+   "id": "D-83094dd-F02",
+   "flow": "F02",
+   "folder": "🧬 520进化论/01-方法论",
+   "commit": "83094dd",
+   "commit_date": "2026-12-19",
+   "parent": "cad3718",
+   "target_version": "",
+   "title": "INSTR-125 复判包: P1-1~P1-4指纹门控+P2-1去红项名+CI-005 RAM(同包)",
+   "expect": "方法论条目（形态+修法+实例坐标）",
+   "evidence": "Lesson: 未登记病号但踩两坑记于此——①指纹正则用 \\S+ 把 handoff 紧跟的 markdown 加粗符吞进 host，跨机比对永远不成立；收紧为 hostnam",
+   "status": "open",
+   "age_commits": 0,
+   "first_seen": "2026-12-19",
+   "closed_by": "",
+   "waived_until": "",
+   "note": ""
   }
  ]
 }

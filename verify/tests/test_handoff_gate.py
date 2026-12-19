@@ -28,7 +28,13 @@ gt = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gt)
 
 fails = []
-CTX = gt.machine_context()  # 本机真指纹（env/snap/host）
+# NOTICE-125-PASS §2.1：② 跨机场景不得依赖真源快照年龄——否则审计机快照超 24h
+# 时，② 构造的 snap 也被 ②b 超时规则接管，判成「降级 FAIL」而自红（定时炸弹）。
+# 修法：env/host 仍取真机（供同机判定），snap 固定用「当前时间」构造新鲜值，
+# 与真源 .git/verify_summary.json 的 ts/mtime 解耦。②b 另显式造 48h 前 snap。
+FRESH_SNAP = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
+CTX = gt.machine_context()  # 本机真指纹（env/host 用；snap 被 FRESH_SNAP 覆盖）
+CTX = dict(CTX, snap=FRESH_SNAP)
 
 
 def ck(name, cond, detail=''):
