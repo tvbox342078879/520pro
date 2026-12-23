@@ -82,8 +82,10 @@ if git -C "$HUB" rev-parse --verify -q origin/main >/dev/null 2>&1; then
   # 读不到就 FAIL，不许当通过。
   git -C "$HUB" fetch origin main -q 2>/dev/null || true
   remote_blob=$(git -C "$HUB" show "FETCH_HEAD:protocol/DELIVERY-RULES.md" 2>/dev/null | sha1sum | cut -d' ' -f1)
-  if [ -z "$remote_blob" ]; then
-    echo "RULES_GATE FAIL REMOTE_UNREADABLE 远端规则读不到（fetch 后仍无 blob），不许当通过"
+  # 空管道经 sha1sum 产出空文件 sha1（da39a3ee...），绕过 -z 检查会把通道故障误报为 STALE_RULES；
+  # 显式判空 blob，保证「读不到」报 REMOTE_UNREADABLE 而非规则失效（FAMILY-001 同型加固）。
+  if [ -z "$remote_blob" ] || [ "$remote_blob" = "da39a3ee5e6b4b0d3255bfef95601890afd80709" ]; then
+    echo "RULES_GATE FAIL REMOTE_UNREADABLE 远端规则读不到（fetch 失败或 FETCH_HEAD 为空；空 blob sha1 不算真值），不许当通过"
     fail=1
   elif [ "$local_blob" != "$remote_blob" ]; then
     echo "RULES_GATE FAIL STALE_RULES 本地副本($local_blob) != 远端真源($remote_blob)，先 bash protocol/bin/bootstrap.sh"

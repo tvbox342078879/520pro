@@ -2,7 +2,11 @@
   "schema": "rules-ref/v1",
   "semver": "v1.67",
   "full_sha256": "25f2269e8f33a34c774fbe61f18dc24a7d458b450eeb9801bbfb7a2882a3940d",
+  "full_sha1": "303ae09fa8ec1beedb702411353023dc95029500",
   "full_bytes": 128813,
+  "source_repo": "tvbox342078879/520pro",
+  "source_branch": "main",
+  "source_path": "protocol/DELIVERY-RULES.md",
   "private_repo": "tvbox342078879/delivery-rules-private",
   "keys_url": "https://1540733190-1ls5kvnxob.ap-guangzhou.tencentscf.com/?action=rules",
   "parts": {
@@ -15,9 +19,9 @@
       "bytes": 6383
     }
   },
-  "updated_at": "2026-12-24T00:20:00+08:00",
-  "note": "P8 翻向 S1（审计 NOTICE-520-20261224-RULES-P8-GRANT）：正文已落位 520pro/protocol/DELIVERY-RULES.md，本文件 pointer_* 与 rules_blob 改指全文自身（原为 4835B 指针页 63e0223 / 49552f0b）。full_sha256/full_bytes 保持与原文一致。",
-  "pointer_sha256": "25f2269e8f33a34c774fbe61f18dc24a7d458b450eeb9801bbfb7a2882a3940d",
-  "pointer_bytes": 128813,
+  "updated_at": "2026-12-24T01:12:47+08:00",
+  "note": "P8 翻向 S1（审计 NOTICE-520-20261224-RULES-P8-GRANT）：本仓 protocol/DELIVERY-RULES.md 为 128813B 真源全文，full_* 与 rules_blob 指真源全文；pointer_sha256/pointer_bytes 按 FT-20261224-01 §5 纠正为上批错填（上批误把全文 sha256 25f2269e 填进 pointer_*，与 full_sha256 重复且名字说反话），现填 hub 侧 4835B 指针页自身指纹 63e0223/4835，与 hub RULES.ref.json 一致。pointer_* 供无 git 自包含包兜底与 pull_rules 校验，与 full_* 语义不同，不得混填。",
+  "pointer_sha256": "63e02235989bcf3e7b0404bfe897d9237f483040f35942c9f4eb423563c52a27",
+  "pointer_bytes": 4835,
   "rules_blob": "303ae09fa8ec1beedb702411353023dc95029500"
 }
