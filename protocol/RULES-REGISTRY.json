@@ -1,7 +1,7 @@
 {
  "schema": "rules-registry/v1",
- "updated": "2026-12-20",
- "updated_by": "audit（v1.66 新增 D-42/43/44）",
+ "updated": "2026-12-24",
+ "updated_by": "FT-20261224-03",
  "note": "规则身份证台账，与 DELIVERY-RULES.md 正文双向一致（rules_audit.py 一致性检查）。新增/退役只能走 FT 票并同步本文件。detect=null = 该条无机检、只有文字，工具判 DECORATIVE。",
  "rules": {
   "D-01": {
@@ -288,7 +288,7 @@
    "evidence_event": "",
    "retired_at": null,
    "retire_reason": null,
-   "note": ""
+   "note": " ｜ v1.68（FT-20261224-03）：规则分发退役 keysrv——附四加修订块，规则分发唯一通道改为 git 真源（520pro），keysrv 的 manifest/action=rules 降历史只读；许可类（halt/whoami/task/verify）仍留云端，与规则版本解耦；D-41.6② 同步改口径。"
   },
   "D-27": {
    "title": "",
