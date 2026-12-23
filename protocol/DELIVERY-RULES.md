@@ -1,6 +1,7 @@
 # 交付纪律 v1（唯一真源）
 
-rules_version: v1.67
+rules_version: v1.68
+rules_version_note: v1.68（2026-12-24 用户批）：**规则分发退役 keysrv——git 是唯一分发通道**（FT-20261224-03）——D-26 附四加 v1.68 修订块：① 规则分发只走 git 真源（现为 520pro），keysrv 的 `manifest` 与 `action=rules` 降为历史只读；② 许可（`halt`/`whoami`/`task`/`verify`）仍留云端，与规则版本解耦。起因：P8 翻向后全文真源已在 520pro，而 keysrv 实测 manifest 无鉴权可读、报 v1.65（落后两版）、blob 仅为 author 分片指纹、本机 ADMIN_TOKEN 已 403、store.json 样例 v1.55 与线上 v1.65 本就脱节——规则强控名存实亡。同步改 D-41.6②「不一致先 `pull_rules`」为「按 `rules_gate` 自证修复，`pull_rules` 降历史兜底」。
 rules_version_note: v1.67（2026-12-20）：**编号空间隔离——规则号与决策号不得互占**——新增 D-45。起因：12-18 写的三条决策记录编号 D-41/D-42/D-43，与 12-20 新编的规则 D-42/D-43/D-44 直接撞车；`NOTICE-iAn-20261218-108109-REPLY.md` 里「已记 D-43」指决策（派单编号全局唯一），而规则 D-43 是「交付单闸的判定面」，同号两义，`trace.py verify` 按 id 匹配时把规则号当决策号校验、连报缺字段。根因＝规则与决策长期共用 `D-` 前缀，新增一方时无人核对另一方是否已占号。
 rules_version_note: v1.66（2026-12-20）：**闸本身也要被审**——新增三条。D-42 摘要四件（吸收 CI-024）：交接摘要只写 `fails/unknowns/verdict + env/snap/host`，红项名一律指机检产物 `fail_items`、不在摘要复述，生成器自动带三字段禁人手补，末尾声明「本机真值跨机不可比」；起因=520 handoff 列了两条红项名，审计机同仓同 commit 实跑零交集，接手者被引向幻影待办。D-43 交付单闸的判定面：`DLV` 纳入白名单、front-matter 解析须归一引号与行内注释（`project: "520"` ≡ `520`）、卡点段认【待拍板】与拉令认单头 `instr_sha+commit`（过渡口径，下批收紧）、身份自洽在审计侧（在册名 audit）豁免、D-41 两档自本版起真执行；起因=拿真实 DLV 单撞闸，BLOCK 4 项无一是单的问题，闸恒红被当噪音（KI-003）。D-44 闸健康度：恒红检测（≥90% 样本都报即报警）、抽样须跨全历史（取最近 N 张＝恒绿）、新机检必须附反向样本自证、降 warn 须写明原因与复查期限；起因=一天三撞同形态（dlv_check 恒红 / D-41 不可达 / CI-006 只 warn 不 BLOCK），恒红与恒绿同样等于没闸（KI-008）。
 rules_version_note: v1.65（2026-12-17 用户批）：**两处口径收口**——① D-34 附「云侧落库」中 v1.21 的「审计方操作时用 `lark-cli drive`（两者底层为同一套存储）」表述**作废**：2026-12-17 实测审计侧 lark-cli 看到的是豆包办公租户的空骨架（`01-知源App-iAn` 仅两个 zip、`02-知源App-AppV2` 与 `04-交付中枢-审计` 均空），与用户手机资料库里施工方落的 node 不互通（同 v1.22 实测）；② 五证④ 加附：doc 类 node 按 `NORMALIZED_MATCH`（去行首行尾空白+去空行后的 sha256）判、必须标注非逐字节，drive/file 类仍按逐字节。起因=DLV-AppV2-20261216-089 实测 doc 节点逐字节 7/7 MISMATCH（通道排版规范化所致、规范化后 7/7 相同），叠加删除判 BLOCKED 暴露 v1.21 与 v1.22 两条自相矛盾。
@@ -332,9 +333,15 @@ python3 protocol/bin/receipt_gate.py --project <iAn|520> --repo <施工仓> --hu
 
 **D-26 附四：钥匙上云，git 只做账本（v1.43，不新增条号）。** 钥匙（哪版算数 / 这单给不给 / 这张签不签 / 停不停）原全放 git：git 分发的是**副本**，clone 一次就有一整套，控制力只剩「事后说你不对」。App 侧之所以能停能推，是因为钥匙在云端（`?action=version`）。生态要同样强控，三样必须上云：
 
+> **v1.68 修订（FT-20261224-03，2026-12-24 用户批）：钥匙分两类，处置分开。**
+> ① **规则分发**（哪版算数）——以 git 唯一真源分发（现为 `tvbox342078879/520pro` 的 `protocol/DELIVERY-RULES.md`），配 `rules_gate.sh` 的 `SOURCE_DRIFT`/`STALE_RULES` 判据自证。keysrv 的 `manifest` 与 `action=rules` **降为历史只读，不再作为分发通道**（实测：manifest 无鉴权可读、版本标签脱节、本机 token 已 403）。
+> ② **许可**（这单给不给 / 这张签不签 / 停不停）——仍留云端 `keysrv2`：`halt` / `whoami` / `task` / `verify`，与规则版本解耦，不受本修订影响。
+> 下表「manifest」一行自此为历史留存，其「云端动作」不再作为分发依据。
+
 | 钥匙 | 云端动作 | 判据 |
 |---|---|---|
 | **manifest** | 返回 `semver+blob+expires_at`，带 HMAC 签名 | 签名不符 `KEY_TAMPER`；过期 `KEY_EXPIRED`；与本地 VERSION.json 不等 `VERSION_DRIFT` |
+| ~~manifest~~（v1.68 起） | **已降为历史只读，不再作为分发通道** | 分发以 git 真源 + `rules_gate.sh` 为准 |
 | **task** | 一单一码，取即作废 | 二次取回 `ALREADY_CONSUMED`；实例 token 错 `INSTANCE_DENIED` |
 | **verify** | 交 `dlv+sha` 指纹，回签或拒 | 无指纹 `NO_FINGERPRINT`；签只在云端产生，本地自签无效 |
 | **halt** | 一处置 true | `HALTED` rc=9，全网下次开机即停 |
@@ -1033,7 +1040,7 @@ D-36 管的是「第三次收自证权」；本条更早——**第二次就必�
 
 **D-41.6 开机自检三件（治"新环境规则失效"）。** 新机、新会话、换设备开工前必须跑完三条，任一条不过即 BLOCK 并如实报缺件名，不许以"应该没问题"开工：
 ① **头对齐**：`git fetch` 后 `rev-list --left-right --count HEAD...origin/<branch>` 必须 `0 0`（本地 origin ref 过期是高频假因，不许据过期 ref 断言"对方没交"）；
-② **规则同源**：本地规则 sha 与真源/云端分发一致，不一致报 `STALE_RULES` 并先 `pull_rules`；
+② **规则同源**：本地规则 sha 与真源（git，现 `520pro`）一致，不一致报 `STALE_RULES`/`SOURCE_DRIFT` 并按 `rules_gate.sh` 自证修复；`pull_rules` 降为历史兜底通道，不再是默认动作；
 ③ **入口在分支**：`START-HERE.md`（或等价入口）在本仓当前分支内存在。
 
 **配套机检（v1.63 起）**：`dlv_check` 增 `DOC_MISSING`（两档缺件）/ `KI_UNLOGGED`（说修了坑但台账没动）/ `HANDOVER_NOT_UPDATED`（同窗口未更）/ `STALE_HANDOVER`（超 7 天）；看板增 `HANDOVER_STALE`（超 3 天黄标）。
