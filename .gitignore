@@ -84,6 +84,16 @@ protocol/bin/*
 !protocol/bin/preflight.sh
 !protocol/bin/sync_guard.py
 !protocol/bin/pull_instr.sh
+# P8 翻向 C1~C3（审计 NOTICE-520-20261224-RULES-P8-GRANT）：五件判据 + 三件运行依赖入库白名单
+# 同 070/076/081：脚本入库白名单，非审计豁免表；内容来自 hub main protocol/bin/，sha256 锁定不改。
+!protocol/bin/rules_gate.sh
+!protocol/bin/rules_audit.py
+!protocol/bin/trace.py
+!protocol/bin/judgment_account.py
+!protocol/bin/dlv_check.py
+!protocol/bin/_gate_log.py
+!protocol/bin/dlv_verify.py
+!protocol/repo_resolve.py
 plan/*
 !plan/*.json
 !plan/progress.py

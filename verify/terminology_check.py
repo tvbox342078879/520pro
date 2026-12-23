@@ -257,6 +257,14 @@ def check_links(repo):
         # 本仓自己维护的 README.md 不在豁免内，照常受检。
         if rel_doc.startswith('docs/入单/') and name != 'README.md':
             continue
+        # M7 有意例外（P8 翻向 2026-12-24，审计 NOTICE-520-20261224-RULES-P8-GRANT）：
+        # protocol/DELIVERY-RULES.md 是从审计侧迁入的规则全文一手真源（sha256 由
+        # protocol/RULES.ref.json 锁定、正文不随本仓目录改动）。正文里的 docs/...、verify/...
+        # 路径是 iAn/ai520/审计侧仓的历史实例（如 verify/sec1_layer_check.py、
+        # docs/KNOWN_ISSUES.md），不是对本仓的引用；拿本仓目录结构审外迁真源属病15
+        # 「识别范围≠对象范围」，故整文件豁免 T3（与 docs/入单/、v4_skills 同类）。
+        if rel_doc == 'protocol/DELIVERY-RULES.md':
+            continue
         base = doc_base(repo, p)
         for ln, line in enumerate(read(p).splitlines(), 1):
             for tm in tick.finditer(line):

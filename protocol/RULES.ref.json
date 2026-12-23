@@ -1,0 +1,23 @@
+{
+  "schema": "rules-ref/v1",
+  "semver": "v1.67",
+  "full_sha256": "25f2269e8f33a34c774fbe61f18dc24a7d458b450eeb9801bbfb7a2882a3940d",
+  "full_bytes": 128813,
+  "private_repo": "tvbox342078879/delivery-rules-private",
+  "keys_url": "https://1540733190-1ls5kvnxob.ap-guangzhou.tencentscf.com/?action=rules",
+  "parts": {
+    "author": {
+      "sha256": "5d3fc18dad488f86d9fdb8063100e71c909d3332a8cd1bb5a31c568abf13d42e",
+      "bytes": 120587
+    },
+    "builder": {
+      "sha256": "17fc8ca33271be55535a89fd8e7304865443f86e6786493df3c4e6c0e0cfd13e",
+      "bytes": 6383
+    }
+  },
+  "updated_at": "2026-12-24T00:20:00+08:00",
+  "note": "P8 翻向 S1（审计 NOTICE-520-20261224-RULES-P8-GRANT）：正文已落位 520pro/protocol/DELIVERY-RULES.md，本文件 pointer_* 与 rules_blob 改指全文自身（原为 4835B 指针页 63e0223 / 49552f0b）。full_sha256/full_bytes 保持与原文一致。",
+  "pointer_sha256": "25f2269e8f33a34c774fbe61f18dc24a7d458b450eeb9801bbfb7a2882a3940d",
+  "pointer_bytes": 128813,
+  "rules_blob": "303ae09fa8ec1beedb702411353023dc95029500"
+}
