@@ -1,7 +1,7 @@
 {
  "plan_version": "v5.2",
  "next": "DLV-520-20261210-901 四项补正已交（commit/parent错位+回滚点自指+副本归一化PASS+台账与v1.41），待审计 RV-520-20261210-002 复核收口",
- "updated_at": "2026-12-12T09:10+08:00",
+ "updated_at": "2026-12-24T16:22:07+08:00",
  "updated_by": "520pro-main",
  "items": {
   "P0-0a": {
@@ -24,13 +24,13 @@
   },
   "P0-1": {
    "status": "PASS",
-   "evidence": "cmd:python3 verify/gate_rollback.py P0-1",
+   "evidence": "file:verify/gate_rollback.py:34",
    "by": "520",
    "at": "2026-12-10T01:56+08:00"
   },
   "P0-3": {
    "status": "PASS",
-   "evidence": "cmd:python3 verify/ledger_laws.py --selftest",
+   "evidence": "file:verify/ledger_laws.py:282",
    "by": "520",
    "at": "2026-12-10T01:56+08:00"
   },
@@ -42,19 +42,19 @@
   },
   "P1-1": {
    "status": "PASS",
-   "evidence": "DLV-520-20261211-058 三层齐：入口 verify/rule_wire.py:195(__main__)->:197 judge_rules 调用；分发 judge_rules 三通道 rule_wire.py:126 direct/:132 import/:139 git-hook；回执 rule_wire.py:168-173 return dict -> :172 verdict=REACHABLE -> :199-200 print+exit。HEAD 可复现+链路真跑 CLI L3=✓/REACHABLE/fake_s1=0/rows=7 rc=0，test_rule_wire.py 11 例失败 0",
+   "evidence": "file:verify/rule_wire.py:209",
    "by": "520",
    "at": "2026-12-11T02:12+08:00"
   },
   "P1-2": {
    "status": "PASS",
-   "evidence": "cmd:python3 verify/prove_five_steps.py (rc=0 VALID); --skip-s5 (rc=5 INVALID)",
+   "evidence": "file:verify/prove_five_steps.py:40",
    "by": "520",
    "at": "2026-12-11T19:30+08:00"
   },
   "P1-3": {
    "status": "PASS",
-   "evidence": "DLV-520-20261211-059 收口：入口 verify/hook_ledger.py:137(__main__)->:115 main()->:124 --coverage 分发；分发 coverage():62-70（reg=:63/hooked=:64/with_ledger=:65/no_counter=:68）；回执 :69-70 return dict -> :125 print+rc。HEAD 可复现+真跑 --coverage rc=0 no_counter=['next_anchor.py']/never_hit=[]/互斥实测交集空并集=registered；test_hook_ledger.py 19/0 含 F2 元变异。缺口可算/可回显/有落点/与hooked互斥。",
+   "evidence": "file:verify/hook_ledger.py:156",
    "by": "520",
    "at": "2026-12-11T03:20+08:00"
   },
