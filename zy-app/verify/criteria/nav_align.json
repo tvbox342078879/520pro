@@ -1,0 +1,12 @@
+{
+  "id": "IAN-NAV-1",
+  "issue": "nav_align_check",
+  "assert": {
+    "file": "app/src/main/java/com/netdisk/app/ui/MainActivity.kt",
+    "all_of": [
+      "OrderStore.read(navCtx, \"nav\"",
+      "val tabs = buildList {",
+      "add(\"首页\"); add(\"云盘\"); add(\"工坊\")"
+    ]
+  }
+}

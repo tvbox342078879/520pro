@@ -1,0 +1,13 @@
+{
+  "id": "IAN-VER-1",
+  "issue": "release_check",
+  "assert": {
+    "file": "app/build.gradle.kts",
+    "all_of": [
+      "version.properties",
+      "versionProps",
+      "versionCode = versionProps[\"versionCode\"]",
+      "versionName = versionProps[\"versionName\"]"
+    ]
+  }
+}

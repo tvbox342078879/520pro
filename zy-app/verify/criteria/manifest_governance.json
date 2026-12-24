@@ -1,0 +1,12 @@
+{
+  "id": "IAN-MAN-1",
+  "issue": "manifest_complete",
+  "assert": {
+    "file": "verify/manifest_governance.json",
+    "all_of": [
+      "\"schema\": \"governance-manifest/v1\"",
+      "\"files\": [",
+      "\"AGENTS.md\""
+    ]
+  }
+}

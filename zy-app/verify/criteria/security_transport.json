@@ -1,0 +1,12 @@
+{
+  "id": "IAN-SEC-1",
+  "issue": "sec1_layer_check",
+  "assert": {
+    "file": "app/src/main/res/xml/network_security_config.xml",
+    "all_of": [
+      "<base-config cleartextTrafficPermitted=\"false\" />",
+      "<domain-config cleartextTrafficPermitted=\"true\">",
+      "a.kuwo.cn"
+    ]
+  }
+}

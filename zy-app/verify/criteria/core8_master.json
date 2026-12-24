@@ -1,0 +1,12 @@
+{
+  "id": "IAN-CORE8-1",
+  "issue": "core8_sync_check",
+  "assert": {
+    "file": "boot/rules/core-8.md",
+    "all_of": [
+      "条目已扩到 B-20",
+      "M1 真源登记",
+      "M2 引用不复制"
+    ]
+  }
+}

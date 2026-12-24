@@ -1,0 +1,11 @@
+{
+  "id": "IAN-CORE8-2",
+  "issue": "core8_sync_check",
+  "assert": {
+    "file": "docs/core-8.md",
+    "all_of": [
+      "> [自动生成] 本文件由主本 boot/rules/core-8.md 派生",
+      "禁止手改"
+    ]
+  }
+}

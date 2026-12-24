@@ -1,0 +1,11 @@
+{
+  "id": "IAN-PROBE-1",
+  "issue": "probe_align_check",
+  "assert": {
+    "file": "app/src/main/java/com/netdisk/app/control/LedgerStore.kt",
+    "all_of": [
+      "PythonBridge.call(\"probe_alive\", \"batch_judge\"",
+      "chunked(30)"
+    ]
+  }
+}
