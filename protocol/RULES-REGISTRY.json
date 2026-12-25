@@ -1,8 +1,8 @@
 {
  "schema": "rules-registry/v1",
  "updated": "2026-12-26",
- "updated_by": "NOTICE-520-20261225-C1-RULING（用户 2026-12-26 同意 C1 落地）",
- "note": "规则身份证台账，与 DELIVERY-RULES.md 正文双向一致（rules_audit.py 一致性检查）。新增/退役只能走 FT 票并同步本文件。detect=null = 该条无机检、只有文字，工具判 DECORATIVE。 C1 落地：A 迁 4 + C 迁 subagent_gate.py，B 退役 6；state 由人显式改并留痕，禁由 rules_audit.py 健康度自动派生（裁决 §4）。",
+ "updated_by": "FT-520-20261226-D46-CONCLUSION-FOUR / NOTICE-520-20261226-D46-APPROVED",
+ "note": "规则身份证台账，与 DELIVERY-RULES.md 正文双向一致（rules_audit.py 一致性检查）。新增/退役只能走 FT 票并同步本文件。detect=null = 该条无机检、只有文字，工具判 DECORATIVE。 C1 落地：A 迁 4 + C 迁 subagent_gate.py，B 退役 6；state 由人显式改并留痕，禁由 rules_audit.py 健康度自动派生（裁决 §4）。 v1.69：新增 D-46 结论取证四要素（state=active，detect=protocol/bin/conclusion_gate.py，forward 按单号 YYYYMMDD 判）。",
  "rules": {
   "D-01": {
    "title": "",
@@ -492,6 +492,16 @@
    "added_by": "audit（2026-12-20）",
    "detect": "protocol/bin/trace.py",
    "evidence_event": "12-18 决策 D-41/42/43 与 12-20 规则 D-42/43/44 撞号；NOTICE-iAn-20261218-108109-REPLY 的「已记 D-43」指决策而规则 D-43 是交付单闸判定面",
+   "retire": null
+  },
+  "D-46": {
+   "ticket_ref": "FT-520-20261226-D46-CONCLUSION-FOUR",
+   "title": "结论取证四要素：治「结论无锚」模式（v1.69，NOTICE-520-20261226-D46-APPROVED）",
+   "state": "active",
+   "since": "v1.69",
+   "added_by": "520（2026-12-26 用户批）",
+   "detect": "protocol/bin/conclusion_gate.py",
+   "evidence_event": "审计只看600字符断言repo_map无ai520(实有:38-44)；520按过期4a7e8f0判P1未落笔(实为fb97ca6已落)；四要素要求未入真源致审计无从落闸",
    "retire": null
   }
  }

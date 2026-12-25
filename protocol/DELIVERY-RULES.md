@@ -1,6 +1,7 @@
 # 交付纪律 v1（唯一真源）
 
-rules_version: v1.68
+rules_version: v1.69
+rules_version_note: v1.69（2026-12-26 用户批）：**结论取证四要素——治「结论无锚」模式**——新增 D-46（FT-520-20261226-D46-CONCLUSION-FOUR，审计 `NOTICE-520-20261226-D46-APPROVED`）；四字段 `source_head`/`commands[]`/`observed_output[]`/`minimal_repro`、12 个红标签与 `forward: true` 全部按批准稿原文入真源，并补明 `forward` 边界按单号日期 `YYYYMMDD` 判定（DLV front-matter 无 `ts` 字段）；判据 `protocol/bin/conclusion_gate.py` 原样迁 hub，不得改字段名与红标签口径。
 rules_version_note: v1.68（2026-12-24 用户批）：**规则分发退役 keysrv——git 是唯一分发通道**（FT-20261224-03）——D-26 附四加 v1.68 修订块：① 规则分发只走 git 真源（现为 520pro），keysrv 的 `manifest` 与 `action=rules` 降为历史只读；② 许可（`halt`/`whoami`/`task`/`verify`）仍留云端，与规则版本解耦。起因：P8 翻向后全文真源已在 520pro，而 keysrv 实测 manifest 无鉴权可读、报 v1.65（落后两版）、blob 仅为 author 分片指纹、本机 ADMIN_TOKEN 已 403、store.json 样例 v1.55 与线上 v1.65 本就脱节——规则强控名存实亡。同步改 D-41.6②「不一致先 `pull_rules`」为「按 `rules_gate` 自证修复，`pull_rules` 降历史兜底」。
 rules_version_note: v1.67（2026-12-20）：**编号空间隔离——规则号与决策号不得互占**——新增 D-45。起因：12-18 写的三条决策记录编号 D-41/D-42/D-43，与 12-20 新编的规则 D-42/D-43/D-44 直接撞车；`NOTICE-iAn-20261218-108109-REPLY.md` 里「已记 D-43」指决策（派单编号全局唯一），而规则 D-43 是「交付单闸的判定面」，同号两义，`trace.py verify` 按 id 匹配时把规则号当决策号校验、连报缺字段。根因＝规则与决策长期共用 `D-` 前缀，新增一方时无人核对另一方是否已占号。
 rules_version_note: v1.66（2026-12-20）：**闸本身也要被审**——新增三条。D-42 摘要四件（吸收 CI-024）：交接摘要只写 `fails/unknowns/verdict + env/snap/host`，红项名一律指机检产物 `fail_items`、不在摘要复述，生成器自动带三字段禁人手补，末尾声明「本机真值跨机不可比」；起因=520 handoff 列了两条红项名，审计机同仓同 commit 实跑零交集，接手者被引向幻影待办。D-43 交付单闸的判定面：`DLV` 纳入白名单、front-matter 解析须归一引号与行内注释（`project: "520"` ≡ `520`）、卡点段认【待拍板】与拉令认单头 `instr_sha+commit`（过渡口径，下批收紧）、身份自洽在审计侧（在册名 audit）豁免、D-41 两档自本版起真执行；起因=拿真实 DLV 单撞闸，BLOCK 4 项无一是单的问题，闸恒红被当噪音（KI-003）。D-44 闸健康度：恒红检测（≥90% 样本都报即报警）、抽样须跨全历史（取最近 N 张＝恒绿）、新机检必须附反向样本自证、降 warn 须写明原因与复查期限；起因=一天三撞同形态（dlv_check 恒红 / D-41 不可达 / CI-006 只 warn 不 BLOCK），恒红与恒绿同样等于没闸（KI-008）。
@@ -1122,3 +1123,28 @@ fails=N/unknowns=M/verdict=V  env=<ENV_ID>  snap=<快照ts>  host=<机器标识>
 **D-45.4 撞号不得靠改历史单据解决。** 已发出的 INSTR / NOTICE / DLV 里对编号的字面引用一律不改——改历史等于篡改记录。改名方在自己的记录里留 `former_id` 字段供追溯（如 `DEC-20261218-01` 的 `former_id: D-42`），旧号在历史单据里的含义由该字段锚定。
 
 **配套机检（v1.67 起）**：`protocol/bin/trace.py` —— `cmd_decide` 正则为 `^(D|DEC)-\d{8}-\d{2}$`；`verify` 第 4b 段校验账本内编号格式。
+
+## D-46 结论取证四要素：治「结论无锚」模式（v1.69 新增，FT-520-20261226-D46-CONCLUSION-FOUR）
+
+**起因**：同型「结论无锚」反复出现——① 审计侧「只看 600 字符就断言 `repo_map.json` 没有 ai520」，实查 `:38-44` 一直有；② 520 按本地过期 `origin/main=4a7e8f0` 判「P1 未落笔、FT 票 PENDING」，实为 `fb97ca6` 已落；③ 520 提出四要素要求却从未把四字段写成规则条款，审计侧无从落闸。结论必须指回观察面，禁止凭记忆或截断取证下断言（比照 B-06 / B-18 / 判定真源 §4）。
+
+**D-46.1 适用范围。** 凡给出「判定 / 复核 / 诊断 / 审计结论」的正式单据（`NOTICE` / `DLV` / `RPT` 判定段 / `RV` / `RCA` / `CAP`）与聊天定性结论，须带齐四要素；纯派单 `INSTR`、规则提案 `FT` 票出稿（本票自身）、已声明 `UNKNOWN` 且给客观不可测理由的条目按 D-46.5 处理。**本条与 §八.2 派工四要素（批次号/前提取证/出口判据/目录白名单）是两个命名空间，不得互指或互相替代**（比照 D-45 编号空间隔离）。`forward: true`：只约束生效后的新结论，不追溯历史单；**D-46.1 的 `forward` 边界：以单据编号中的日期（`YYYYMMDD`）判定，早于 D-46 生效日的单据不适用本条**（DLV front-matter 无 `ts` 字段）。
+
+**D-46.2 四字段定义（字段名固定，禁同义改写）。**
+
+| 字段 | 人话说明 | 硬要求 |
+|---|---|---|
+| `source_head` | 结论当时看的是哪个提交 | 每个依据仓的 `ref:sha` 或裸 sha，7~40 位十六进制；多仓逗号/分号分隔；与结论发布时 HEAD 不符即 `STALE_HEAD`（观察面过期） |
+| `commands[]` | 实际跑过什么命令 | 非空数组，逐条命令原文含必要参数与路径；禁「略 / TODO / ... / <...>」占位符 |
+| `observed_output[]` | 命令真实吐出什么 | 非空数组，与 `commands[]` **逐条等长**，含 rc 或关键数值/原文；自述、记忆、他人转述不算输出 |
+| `minimal_repro` | 别人怎么最少步骤复现这个结论 | ≥8 字，写清前提、输入、预期红/绿与判据落点；用于回答「孤例还是模式」（B-15） |
+
+载体择一且唯一：front-matter、单个 ` ```conclusion ` JSON 块、或整体 JSON 对象；同时出现两种载体判 `AMBIGUOUS_CARRIER`。
+
+**D-46.3 三态诚实（与 B-02 / 判定真源 §4 对齐）。** 命令报错、超时、无输出、被拦截、远端不可达一律记 `UNKNOWN` 并附尝试命令与原始输出；**「没查到」≠「没有」**，禁止用「大体 / 基本可用 / 应该没问题 / 差不多 / 大概率」等模糊词替代定性，除非同文声明 `UNKNOWN`。声明 `UNKNOWN` 而 `commands[]` 为空判 `UNKNOWN_WITHOUT_PROOF`。
+
+**D-46.4 判据落点。** `protocol/bin/conclusion_gate.py`（520pro 已落可执行附件，自证 16/16 正反例 GREEN）：`0` 全绿 / `1` 有红 / `2` 输入不足无法判定；红标签 `MISSING_SOURCE_HEAD` / `BAD_SOURCE_HEAD` / `STALE_HEAD` / `MISSING_COMMANDS` / `MISSING_OBSERVED_OUTPUT` / `PAIR_MISMATCH` / `PLACEHOLDER` / `MISSING_MINIMAL_REPRO` / `VAGUE_CLAIM` / `UNKNOWN_WITHOUT_PROOF` / `AMBIGUOUS_CARRIER` / `NO_CARRIER`。审计侧落闸时按本脚本原样迁 hub 并接 `audit/accept.sh` ① 单格式之后、② 事实核验之前，以及判定/复核类 `NOTICE`；**不得自行改字段名与红标签口径**（M6：不在副本打补丁）。
+
+**D-46.5 收单与判定分离。** 比照 v1.59「收单与判定分离」（D-37 附五）：四要素缺失只冻结「结账 / 判定 PASS」，**绝不冻结收单 / 上报**；单照收照判，缺项判 `FAIL` 或 `UNKNOWN`（客观不可测），禁止以「四要素不全」为由拒收或让施工方停止交付。
+
+**配套机检（v1.69 起）**：`protocol/bin/conclusion_gate.py`（原样迁 hub，两仓 sha256 逐位全等）。

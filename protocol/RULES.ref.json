@@ -1,9 +1,9 @@
 {
   "schema": "rules-ref/v1",
-  "semver": "v1.68",
-  "full_sha256": "50775f9315cec8c1eb353f505272f4b7a6d421f58aa629815ac040d6ffa93d7f",
-  "full_sha1": "a6061ec683ee45473d6322b0ad22bf5a8daa2d18",
-  "full_bytes": 130601,
+  "semver": "v1.69",
+  "full_sha256": "7c24ea630e8372491266e46933a67560b60d0415df7b10370e4ee2b83fe9e118",
+  "full_sha1": "cbc046fc8377d4b09f6d2a28d81ef3f0a79c61ea",
+  "full_bytes": 135094,
   "source_repo": "tvbox342078879/520pro",
   "source_branch": "main",
   "source_path": "protocol/DELIVERY-RULES.md",
@@ -19,9 +19,9 @@
       "bytes": 6383
     }
   },
-  "updated_at": "2026-12-24T19:20:00+08:00",
-  "note": "本仓 protocol/DELIVERY-RULES.md 为 v1.68 真源全文，full_* 与 rules_blob 指真源全文。自 FT-20261224-03（v1.68）起：① 规则分发唯一通道 = git 真源（source_repo/source_branch/source_path），pull_rules 默认走它；② keys_url 降为历史兜底，仅 pull_rules --legacy-cloud 使用，keysrv 的 action=rules 与 manifest 已降历史只读；③ private_repo 语义为历史存档溯源；④ pointer_sha256/pointer_bytes 为 hub 侧指针页自身指纹，供无 git 自包含包兜底，与 full_* 是两回事，不得混填。",
-  "pointer_sha256": "eab662a94caeefc1ee5f5a9532ce5cb1eb396c5898516edf2b5e209edaddc903",
-  "pointer_bytes": 5256,
-  "rules_blob": "a6061ec683ee45473d6322b0ad22bf5a8daa2d18"
+  "updated_at": "2026-12-26T04:44:50+08:00",
+  "note": "本仓 protocol/DELIVERY-RULES.md 为 v1.68 真源全文，full_* 与 rules_blob 指真源全文。自 FT-20261224-03（v1.68）起：① 规则分发唯一通道 = git 真源（source_repo/source_branch/source_path），pull_rules 默认走它；② keys_url 降为历史兜底，仅 pull_rules --legacy-cloud 使用，keysrv 的 action=rules 与 manifest 已降历史只读；③ private_repo 语义为历史存档溯源；④ pointer_sha256/pointer_bytes 为 hub 侧指针页自身指纹，供无 git 自包含包兜底，与 full_* 是两回事，不得混填。 v1.69（D-46）：full_* 与 rules_blob 随 520pro 真源全文更新；pointer_* 同步 hub 侧指针页现指纹（844a9438），二者仍为两回事不得混填。",
+  "pointer_sha256": "6762b5c2313cb9d63ca4005e35f13e9120c445369eed3eddb0a752d7f9e4bc45",
+  "pointer_bytes": 5394,
+  "rules_blob": "cbc046fc8377d4b09f6d2a28d81ef3f0a79c61ea"
 }
