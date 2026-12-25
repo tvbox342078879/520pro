@@ -1,19 +1,19 @@
 {
  "schema": "rules-registry/v1",
- "updated": "2026-12-24",
- "updated_by": "FT-20261224-03",
- "note": "规则身份证台账，与 DELIVERY-RULES.md 正文双向一致（rules_audit.py 一致性检查）。新增/退役只能走 FT 票并同步本文件。detect=null = 该条无机检、只有文字，工具判 DECORATIVE。",
+ "updated": "2026-12-26",
+ "updated_by": "NOTICE-520-20261225-C1-RULING（用户 2026-12-26 同意 C1 落地）",
+ "note": "规则身份证台账，与 DELIVERY-RULES.md 正文双向一致（rules_audit.py 一致性检查）。新增/退役只能走 FT 票并同步本文件。detect=null = 该条无机检、只有文字，工具判 DECORATIVE。 C1 落地：A 迁 4 + C 迁 subagent_gate.py，B 退役 6；state 由人显式改并留痕，禁由 rules_audit.py 健康度自动派生（裁决 §4）。",
  "rules": {
   "D-01": {
    "title": "",
    "state": "active",
    "since": "unknown",
    "added_by": "见 git log",
-   "detect": "protocol/bin/receipt_gate.py,protocol/bin/copy_norm.py",
+   "detect": "protocol/bin/receipt_gate.py",
    "evidence_event": "",
    "retired_at": null,
    "retire_reason": null,
-   "note": "v1.41 补副本一致性判据（归一化后比 sha256，见 DELIVERY-RULES D-01 附）"
+   "note": "v1.41 补副本一致性判据（归一化后比 sha256，见 DELIVERY-RULES D-01 附）；C1 落地（NOTICE-520-20261225-C1-RULING §2 A）：520pro 为真源仓，copy_norm.py 副本一致性无比对对象，detect 仅列 receipt_gate.py"
   },
   "D-02": {
    "title": "",
@@ -171,13 +171,13 @@
   },
   "D-16": {
    "title": "",
-   "state": "active",
+   "state": "retired",
    "since": "unknown",
    "added_by": "见 git log",
    "detect": "protocol/bin/identity-gate.sh",
    "evidence_event": "",
-   "retired_at": null,
-   "retire_reason": null,
+   "retired_at": "2026-12-26",
+   "retire_reason": "审计侧专属，520pro 无施工开工场景：identity-gate.sh 校验开工身份与交付格（D-32.7 附二①″），520pro 是规则真源仓不做施工开工。依据 NOTICE-520-20261225-C1-RULING §2 B 类。",
    "note": ""
   },
   "D-17": {
@@ -314,24 +314,24 @@
   },
   "D-29": {
    "title": "",
-   "state": "active",
+   "state": "retired",
    "since": "unknown",
    "added_by": "见 git log",
    "detect": "protocol/bin/history_gate.py",
    "evidence_event": "",
-   "retired_at": null,
-   "retire_reason": null,
+   "retired_at": "2026-12-26",
+   "retire_reason": "审计侧专属，520pro 无防 force push 改写历史场景：history_gate.py 服务审计侧历史改写巡查，520pro 由 hooks/pre-merge-commit 与正门 push.sh 自保。依据 NOTICE-520-20261225-C1-RULING §2 B 类。",
    "note": ""
   },
   "D-30": {
    "title": "",
-   "state": "active",
+   "state": "retired",
    "since": "unknown",
    "added_by": "见 git log",
    "detect": "protocol/bin/stall_check.py",
    "evidence_event": "",
-   "retired_at": null,
-   "retire_reason": null,
+   "retired_at": "2026-12-26",
+   "retire_reason": "审计侧专属，520pro 无看板卡死观测场景：stall_check.py 服务审计侧看板，520pro 不生成 audit/board.json。依据 NOTICE-520-20261225-C1-RULING §2 B 类。",
    "note": ""
   },
   "D-31": {
@@ -347,13 +347,13 @@
   },
   "D-32": {
    "title": "",
-   "state": "active",
+   "state": "retired",
    "since": "unknown",
    "added_by": "见 git log",
    "detect": "protocol/bin/board.py",
    "evidence_event": "",
-   "retired_at": null,
-   "retire_reason": null,
+   "retired_at": "2026-12-26",
+   "retire_reason": "审计侧专属，520pro 无施工看板生成场景：board.py 321 行 11 处硬引用 audit/，520pro 无 audit/ 目录与 BOARD/STATE 台账。依据 NOTICE-520-20261225-C1-RULING §2 B 类。",
    "note": ""
   },
   "D-33": {
@@ -380,13 +380,13 @@
   },
   "D-35": {
    "title": "",
-   "state": "active",
+   "state": "retired",
    "since": "unknown",
    "added_by": "见 git log",
    "detect": "protocol/bin/bootstrap.sh,protocol/bin/copy_norm.py",
    "evidence_event": "",
-   "retired_at": null,
-   "retire_reason": null,
+   "retired_at": "2026-12-26",
+   "retire_reason": "审计侧专属，520pro 无冷启动拉 hub 与副本比对场景：bootstrap.sh 硬编 delivery-hub.git，copy_norm.py 比副本真伪源（520pro 自身即真源，无比对对象）。依据 NOTICE-520-20261225-C1-RULING §2 B 类。",
    "note": "v1.41 补占位符字典判据（PLACEHOLDER-DICT.json，见 DELIVERY-RULES D-35 附三）"
   },
   "D-36": {
@@ -402,13 +402,13 @@
   },
   "D-37": {
    "title": "共性排查与卡点两次法：同根因第二次即停开工，须交 RAM 五段",
-   "state": "active",
+   "state": "retired",
    "since": "v1.58",
    "added_by": "audit（台账补登 2026-12-16，v1.56~v1.60 漏登）",
    "detect": "protocol/bin/common_gate.py,protocol/bin/common_watch.py",
    "evidence_event": "",
-   "retired_at": null,
-   "retire_reason": null,
+   "retired_at": "2026-12-26",
+   "retire_reason": "审计侧专属，520pro 无共性问题台账场景：common_gate.py/common_watch.py 读 audit/COMMON-ISSUES.jsonl（common_watch 22 处硬引用），520pro 无该台账。依据 NOTICE-520-20261225-C1-RULING §2 B 类。",
    "note": "补登：正文已有、台账漏登，属 v1.38 台账双向一致欠账"
   },
   "D-38": {

@@ -94,6 +94,17 @@ protocol/bin/*
 !protocol/bin/_gate_log.py
 !protocol/bin/dlv_verify.py
 !protocol/repo_resolve.py
+# C1 落地白名单（NOTICE-520-20261225-C1-RULING §2 A/C + 用户「用子代理」）：
+# A 迁 4 + C 迁 subagent_gate.py，均原样取自 hub main protocol/bin/；
+# canon 两件按 520pro 真源 core-8.md:21 生成（D-07d 同源口径，非 hub 旧 parent 口径）。
+!protocol/bin/canon_check.py
+!protocol/bin/instr_lint.py
+!protocol/bin/gate_health.py
+!protocol/bin/receipt_gate.py
+!protocol/bin/subagent_gate.py
+!protocol/canon/
+!protocol/canon/M3.md
+!protocol/canon/values.json
 plan/*
 !plan/*.json
 !plan/progress.py

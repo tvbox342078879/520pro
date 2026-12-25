@@ -196,5 +196,7 @@
    "updated_at": "2026-12-11T00:42+08:00",
    "next": "P1-1三层可达性检查待完成;真开新会话确认🪪;预计完成日待审计侧定"
   }
- ]
+ ],
+ "subagent": [],
+ "no_subagent_reason": "本轮 C1 判据迁移为 RULES-REGISTRY.json 与 protocol/bin/ 的互斥串行改动（B-04 共享资源串行），无真并行分支；对账真源见 docs/交付/RPT-520-20261224-PLAN-ALIGN-C1-LIST.md:47 与 NOTICE-520-20261225-C1-RULING.md §2。"
 }
