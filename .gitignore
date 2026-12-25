@@ -105,6 +105,9 @@ protocol/bin/*
 !protocol/canon/
 !protocol/canon/M3.md
 !protocol/canon/values.json
+# D-46 结论取证四要素判据附件（FT-520-20261226-D46-CONCLUSION-FOUR 出稿）：
+# 脚本入库白名单，非审计豁免表；520 出稿，审批入真源升版后原样迁 hub，不自行改口径。
+!protocol/bin/conclusion_gate.py
 plan/*
 !plan/*.json
 !plan/progress.py
