@@ -26,9 +26,110 @@ AUTHZ_FIELDS = ["authz_quote", "authz_scope", "authz_until", "authz_by"]
 LINE_VERDICTS = {"PASS", "PARTIAL", "BLOCK", "FAIL", "SKIP", "UNKNOWN"}  # v1.56 修：PARTIAL 在 verdict 合法，在 criteria 同样合法（"这条判据部分完成"是正常语义）
 SECTIONS = ["【一 取证】", "【二 判据】", "【三 改动】", "【四 未做与UNKNOWN】", "【五 回滚】", "【六 待拍板】"]
 BANNED = ["基本可用", "大体", "应该没问题", "差不多", "大概率", "已基本完成", "应该可以", "问题不大"]
+# 2026-12-26 模式级预防（与 delivery-hub origin/main protocol/bin/dlv_check.py:116 同口径）：
+# 语义代号单号（GEO/GEOFIX/N1/CLOSE/DIAGLIFE/B15）与数字单号双轨并存；
+# 数字尾字母（101R/077A）表示修订交付，仍回落数字段。禁硬编码枚举。
+DLV_ID_RE = re.compile(r"^DLV-[A-Za-z0-9]+-\d{8}-(?:\d{3}[A-Za-z]?|[A-Z][A-Z0-9]{0,9})$")
+
+
+SELFTEST_BASE = """---
+type: DLV
+project: "520"
+dlv_id: {dlv_id}
+phase: DELIVERY
+instr_id: INSTR-X
+responds_to: INSTR-X
+actor: 520
+repo: 520
+commit: 03dce1a
+instr_sha: ef37588
+parent: c0446fd
+progress_ref: "docs/交付/PROGRESS.json:commit:03dce1a"
+rollback_ref: rollback/x
+verdict: PASS
+unknown: 0
+author: 520
+rules_version: v1.65
+ts: 2026-12-23T09:00+08:00
+---
+
+## 【一 取证】
+
+$ echo ok
+ok    rc=0
+
+## 【二 判据】
+
+$ echo ok
+ok    rc=0
+
+## 【三 改动】
+
+无。
+
+## 【四 未做与UNKNOWN】
+
+无。
+
+## 【五 回滚】
+
+rollback/x。
+
+## 【六 待拍板】
+
+无。卡点：无。
+
+## 【七 入池经验】
+
+入池条目：0
+"""
+
+SELFTEST_CASES = [
+    # (dlv_id, 是否应报 dlv_id 格式错)
+    ("DLV-520-20261220-901", False),
+    ("DLV-520-20261220-901R", False),
+    ("DLV-ai520-20261225-GEO", False),
+    ("DLV-ai520-20261225-GEOFIX", False),
+    ("DLV-ai520-20261225-N1", False),
+    ("DLV-ai520-20261225-DIAGLIFE", False),
+    ("DLV-ai520-20261225-B15", False),
+    ("DLV-520-20261220-12", True),
+    ("DLV-520-20261220-geo", True),
+    ("DLV-520-20261220-GEO!", True),
+    ("DLV-520-20261220-GEO-EXTRA", True),
+    ("DLV-ai520-20261225-", True),
+]
+
+
+def _selftest():
+    """dlv_id 单号正反例自证：真起子进程跑本脚本，只定向检查 dlv_id 规则（D-44 正反样本）。
+
+    不依赖仓内 HANDOVER 时效或锚点状态，故不看总 rc，只看是否命中「dlv_id 格式错」。
+    """
+    import tempfile
+    import subprocess
+    me = pathlib.Path(__file__).resolve()
+    fails = []
+    with tempfile.TemporaryDirectory() as td:
+        p = pathlib.Path(td) / "t.md"
+        for did, want_bad in SELFTEST_CASES:
+            p.write_text(SELFTEST_BASE.format(dlv_id=did), encoding="utf-8")
+            r = subprocess.run([sys.executable, str(me), str(p)],
+                               capture_output=True, text=True, timeout=60)
+            got_bad = "dlv_id 格式错" in (r.stdout or "")
+            ok = got_bad == want_bad
+            print("  %s %-32s 期望%s 实得%s rc=%d"
+                  % ("✓" if ok else "✗", did, "红" if want_bad else "绿",
+                     "红" if got_bad else "绿", r.returncode))
+            if not ok:
+                fails.append(did)
+    print("结果：%d/%d 通过" % (len(SELFTEST_CASES) - len(fails), len(SELFTEST_CASES)))
+    return 0 if not fails else 1
 
 
 def main():
+    if "--selftest" in sys.argv:
+        return _selftest()
     if len(sys.argv) < 2:
         print("BLOCK 未给文件")
         return 1
@@ -113,8 +214,8 @@ def main():
         for k in AUTHZ_FIELDS:
             if not fm.get(k) or fm.get(k, "").startswith("<"):
                 errs.append("AUTHZ 票缺 %s（四件齐才受理；模型不得互授，只有用户能授权）" % k)
-    if not re.match(r"^DLV-[A-Za-z0-9]+-\d{8}-\d{3}$", fm.get("dlv_id", "")):
-        errs.append("dlv_id 格式错：%s（应 DLV-<工程>-<YYYYMMDD>-<3位序号>）" % fm.get("dlv_id"))
+    if not DLV_ID_RE.match(fm.get("dlv_id", "")):
+        errs.append("dlv_id 格式错：%s（应 DLV-<工程>-<YYYYMMDD>-<3位序号或语义代号 GEO/N1/DIAGLIFE>）" % fm.get("dlv_id"))
     # ── D-17 身份认领校验：actor 必须在 actor_map 里，且与 project 一致 ──
     try:
         amap = json.loads((pathlib.Path(__file__).resolve().parent / "actor_map.json").read_text(encoding="utf-8"))
