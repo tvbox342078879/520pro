@@ -37,6 +37,19 @@ responds_to: 用户 2026-12-27「再深入取证，关于交付这个问题，�
 
 **用户三条裁定（2026-12-27 明文）**：① V2 自己落 `02-知源App-AppV2`（设计侧）；② 审计侧的单，**谁的单谁代落**（接该单的施工方代落进 `04-交付中枢-审计`，标「代落人 + 原单号」）；③ 施工方单各自落自己夹，不互代。
 
+### 补证 A · 四家逐家落地方案（7 列 + 失败后果）
+
+凭据前提（四家通用，实测）：宿主运行时注入 `CODEBUDDY_SESSION_ID`（`~/.codebuddy/skills/library/_common.py:22`），不存明文 token（B-05）；`space_api.py` 读 `~/.codebuddy/skills/library/api-manifest.json`（71 API）；目标空间 `dPQlQDHy2BUBWH2Zecy8Kd`（我的资料，role=owner，`list-user-spaces` 实查）。换机第一步一律 `python3 ~/.codebuddy/skills/library/space_api.py space.workspace.list-user-spaces` 确认空间可见，否则记 UNKNOWN 不冒充成功。
+
+| 家 | 接哪类单 | 落哪个夹（node_id） | 谁执行 | 换机怎么复现（命令+依赖前提） | 怎么自证（命令+输出） | 谁验、何时验 |
+|---|---|---|---|---|---|---|
+| 520 | 520 施工单（DLV/RPT/FT/回执） | `03-520Pro` 下 `01-交付单`(`PCUm8Qz3jH99uXxqcn8GvP`)/`02-日志`(`Tup539pz9hL2pSZPOzD1K1`)/`03-报告`(`g3EW1TiMXSSHlZHB10fqtU`)/`04-大件`(`r3ZnhkkkhUCPOOP7TxsJJF`) | 520 本人 | `sh.SPACE='dPQlQDHy2BUBWH2Zecy8Kd'` 后 `space_hub._upload_any(<文件>, <类别夹id>)`；依赖宿主 session + 已装 library 技能 | `python3 protocol/bin/cloud_delivery_gate.py --verify-cloud <DLV单>` → `PASS CLOUD_VERIFIED`（含 node 父级/标题/导出 sha256） | 520 交付前自验；审计侧验收时独立复跑 |
+| iAn | iAn 施工单 | `01-知源App-iAn`(`SBGVKPwjb0KY0kVFJFzJcN`) 下同类 01-04 夹（现 0 子夹，须先建） | iAn 本人（与 520 同一 WorkBuddy 账号/同一空间） | 同上，先 `space_api.py space.workspace.node-info --nodeId=SBGVKPwjb0KY0kVFJFzJcN` 实查夹；依赖同 520 | 同上（文本 16/16 已含 iAn 自落正例；真查待 iAn 首份落库后跑） | iAn 交付前自验；用户抽查 |
+| AppV2 / V2 | 设计侧单 | `02-知源App-AppV2`(`UZ0XzA2OX0guOKo4HCE7Y7`) 下 01-04 夹（现 0 子夹，须先建） | V2 本人落 | V2 自己账号 `list-user-spaces` 确认可写空间后建 01-04 夹再 `_upload_any`；依赖 V2 侧宿主 session | 同上（文本 16/16 已含 V2 自落正例；真查待 V2 落库后跑） | V2 交付前自验；用户抽查 |
+| audit（审计侧单） | INSTR / FT / NOTICE / 批复 / 裁定 | `04-交付中枢-审计`(`iJnVEZOudNni4OJuZY0KPU`) 下 01-04 夹（现 0 子夹，须先建） | **接该单的施工方代落**（唯一允许代落） | 接单方在自己空间按 `node-info` 实查 `04-交付中枢-审计` 后上传；依赖同接单方；回执标「代落人 + 原单号」 | `cloud_delivery_gate.py --verify-cloud` 且 `owner != audit`、`delegate_from` 非空（文本 16/16 已含正/反例） | 接单方交付前自验；审计侧验收 |
+
+**失败可见后果（当前全部「无牙」）**：`cloud_delivery_gate.py` 按令 §4 本轮**未挂**进 `rules_gate.sh`/`verify.sh`，故四家漏落库当前只记 warn、不阻断出包——明确标为**无牙**。补齐计划：C2 获准后挂 `rules_gate.sh` 与 `verify.sh` 交付前必跑，缺七证或 `--verify-cloud` 不过即 `BLOCK` 出包；同时 `gate_archive_ledger.py` 覆盖范围从 8 个技能 bump 扩到交付单并停止只 warn。
+
 ## 2 拟入真源口径（不新增条号，旧/新对照）
 
 | 位置 | 旧 | 新（拟 v1.70） |
@@ -73,6 +86,7 @@ responds_to: 用户 2026-12-27「再深入取证，关于交付这个问题，�
 - 载体：交付单内单个 ` ```cloud ` JSON 块（与 `conclusion_gate.py` 风格一致，载体唯一）。
 - 自证：`python3 protocol/bin/cloud_delivery_gate.py --selftest` → **16/16 GREEN rc=0**（正例 6：520/iAn/V2 自落、审计单接单方代落、规则进 05、二进制逐字节；反例 10：缺 node_id、空路径、只写已落库、死 ID、未归类、跨家落错夹、审计单缺代落凭据、审计侧自落、parent_id 错、doc 冒充逐字节）。
 - 红标签：`NO_CLOUD_PROOF` / `CLOUD_PATH_NOT_REPORTED` / `WRONG_CLOUD_PATH` / `DEAD_CLOUD_ID` / `DEFAULT_UNCLASSIFIED` / `WRONG_OWNER` / `DELEGATE_PROOF_MISSING` / `AUDIT_SELF_PUBLISH` / `WRONG_PARENT_ID` / `FAKE_PROOF` / `AMBIGUOUS_CARRIER` / `BAD_CLOUD_JSON`。
+- **补证 B 真查模式**（审计 `INSTR-520-20261227-FT-DELIVERY-VERIFY` 后新增）：`--verify-cloud` 调 `~/.codebuddy/skills/library/space_api.py`，真查 `node-info` 存在性/`parentId`/`spaceId`/`title`/`size`、父夹真实标题、并对 `doc` 类用 `export-node` + 下载导出正文算实际 sha256 比对；四条自证与 API 边界（`drive` 类不支持 export-node → `CONTENT_PROBE_UNAVAILABLE` UNKNOWN；当前导出服务 19901 锁导致 1/4 GREEN + 3 项 UNKNOWN）详见 `docs/交付/RPT-520-20261227-FT-DELIVERY-VERIFY.md` §2。
 - `forward: true`：只约束批准后新交付单，历史单不追溯。
 
 ## 5 本票不做
