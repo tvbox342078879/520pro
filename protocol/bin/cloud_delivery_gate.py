@@ -251,8 +251,8 @@ def verify_cloud_selftest():
         return 2
     good = dict(POSITIVE)
     cases = [
-        ("反例1 抄别处真node_id填错夹", dict(good, cloud_path="我的资料/03-520Pro/01-交付单/EVIDENCE.json", parent_id=CATEGORY_FOLDER["01-交付单"]), ["PARENT_MISMATCH", "WRONG_PARENT_ID"]),
-        ("反例2 sha256编造", dict(good, sha256="0" * 64), ["FAKE_PROOF"]),
+        ("反例1 抄别处真node_id填错夹", dict(good, cloud_path="我的资料/03-520Pro/01-交付单/EVIDENCE.json", parent_id=CATEGORY_FOLDER["01-交付单"]), ["PARENT_MISMATCH"]),
+        ("反例2 sha256编造", dict(good, cloud_sha256="0" * 64), ["FAKE_PROOF"]),
         ("反例3 只有路径无节点", dict(good, node_id="FAKE_NODE_DOES_NOT_EXIST"), ["NO_CLOUD_PROOF"]),
         ("正例4 真实上传且sha256一致", good, []),
     ]

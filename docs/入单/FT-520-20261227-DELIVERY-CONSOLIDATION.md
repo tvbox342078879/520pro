@@ -24,7 +24,7 @@ responds_to: 用户 2026-12-27「再深入取证，关于交付这个问题，�
 | 编号 | 冲突/悬空（真源行号） | 实测 |
 |---|---|---|
 | C1 | `D-33.1:687`「给用户的任何文件只能由审计方交付」vs `D-34 附②:762`「施工方本人落库是唯一有效通道，审计方不代落」vs `S-19:34`「交付物一律进 03-520Pro」 | 出口权三处互斥；审计侧豆包办公租户与用户手机 Library 不互通（`:741` 实测） |
-| C2 | `core-8.md:39` B-09「默认不生成落盘交付物、不调用 present_files」vs `S-19:34`「必须进夹、否则未交付」vs `D-34 附`「双落」 | 会话按 B-09 默认走文本，落库一步被跳过 |
+| C2 | `core-8.md:39` B-09「默认不生成落盘交付物、不调用 present_files」vs `S-19:34`「必须进夹、否则未交付」vs `D-34 附`「双落」 | **更正（INSTR-520-20261227-FTDV-REWORK R1）**：B-09 与 S-19 同向不矛盾（B-09:39 后半句明确「需留档的经库务司正门归类落云端资料库并登记索引（space-hub `archive`/`products`）」）；真实断裂＝`6e56cd3`（12-13 00:53）把落库对账从阻断降为 warn + B-09 后半句被读漏，取证见 `RPT-520-20261227-FTDV-REWORK.md` §1–§2（待审计侧判，R3 三方案未定稿） |
 | C3 | `D-07b:149` 死 ID `7VFU0secUZrWXqsCtjUgqc`（i安/APK 夹）vs `core-8.md:21` M3 canon `03-520Pro` vs `dlv_check.py:145` 旧文案 | 顶层散夹 `i安/APK` 确为该 ID；三处口径不一 |
 | C4 | `space_hub.py:1568,1826,1909` `archive` 默认落 `📦 产物归档/未归类` + `hooks/next_anchor.py:655` 提示走该正门 vs `M3`/`S-19`/`D-34 附` 固定 `03-520Pro/<类别夹>` | 默认通道与交付夹不一致 |
 | C5 | `S-19:34`「规则进 05」vs 资料库顶层 `05-规则与纪律`（含 `交付格式纪律-S15-S19-v2.md`）vs `D-34 附①:758`「新分类只许 05-… 先报后建」+ `:766`「禁建与项目夹平级散目录」 | 05 与四项目夹平级，位置冲突 |
@@ -48,7 +48,13 @@ responds_to: 用户 2026-12-27「再深入取证，关于交付这个问题，�
 | AppV2 / V2 | 设计侧单 | `02-知源App-AppV2`(`UZ0XzA2OX0guOKo4HCE7Y7`) 下 01-04 夹（现 0 子夹，须先建） | V2 本人落 | V2 自己账号 `list-user-spaces` 确认可写空间后建 01-04 夹再 `_upload_any`；依赖 V2 侧宿主 session | 同上（文本 16/16 已含 V2 自落正例；真查待 V2 落库后跑） | V2 交付前自验；用户抽查 |
 | audit（审计侧单） | INSTR / FT / NOTICE / 批复 / 裁定 | `04-交付中枢-审计`(`iJnVEZOudNni4OJuZY0KPU`) 下 01-04 夹（现 0 子夹，须先建） | **接该单的施工方代落**（唯一允许代落） | 接单方在自己空间按 `node-info` 实查 `04-交付中枢-审计` 后上传；依赖同接单方；回执标「代落人 + 原单号」 | `cloud_delivery_gate.py --verify-cloud` 且 `owner != audit`、`delegate_from` 非空（文本 16/16 已含正/反例） | 接单方交付前自验；审计侧验收 |
 
-**失败可见后果（当前全部「无牙」）**：`cloud_delivery_gate.py` 按令 §4 本轮**未挂**进 `rules_gate.sh`/`verify.sh`，故四家漏落库当前只记 warn、不阻断出包——明确标为**无牙**。补齐计划：C2 获准后挂 `rules_gate.sh` 与 `verify.sh` 交付前必跑，缺七证或 `--verify-cloud` 不过即 `BLOCK` 出包；同时 `gate_archive_ledger.py` 覆盖范围从 8 个技能 bump 扩到交付单并停止只 warn。
+**失败可见后果（当前全部「无牙」）**：`cloud_delivery_gate.py` 按令 §4 本轮**未挂**进 `rules_gate.sh`/`verify.sh`，故四家漏落库当前只记 warn、不阻断出包——明确标为**无牙**。逐家 warn 行号与挂闸缺口（INSTR-520-20261227-FTDV-REWORK R5 补证，详见 `RPT-520-20261227-FTDV-REWORK.md` §5）：
+
+- 520：`verify.sh:1036` warn、`hooks/next_anchor.py:655` 提醒；缺口 `verify.sh:1027` else 分支、`rules_gate.sh` 无 `cloud_delivery_gate.py` 调用点、`dlv_check.py` 无七证检查。
+- iAn / AppV2（V2）：**无自有 warn 行**，仅共享 520 仓 `verify.sh:1036` / `hooks/next_anchor.py:655`（`next_anchor.py:648` 只读 520 仓 `archive_ledger.json`，不覆盖两家）；缺口 `DELIVERY-RULES.md:756` `WRONG_CLOUD_PATH` 正则零脚本实现。
+- audit（审计侧单）：**无自有 warn 行**，共享同上；缺口为代落单无校验入口（`cloud_delivery_gate.py:106,108` 有 `DELEGATE_PROOF_MISSING`/`AUDIT_SELF_PUBLISH` 但未挂执行路径）。
+
+补齐计划（**仅候选，未定稿**）：待用户就 `RPT-520-20261227-FTDV-REWORK.md` §3 甲/乙/丙拍板后再动；C2 获准后挂 `rules_gate.sh` 与 `verify.sh` 交付前必跑，缺七证或 `--verify-cloud` 不过即 `BLOCK` 出包；同时把 `gate_archive_ledger.py` 欠账对象从 8 个技能 bump 改为已入库 DLV 单，避免重演 6a27851 装机自锁。
 
 ## 2 拟入真源口径（不新增条号，旧/新对照）
 
