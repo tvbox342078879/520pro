@@ -1,6 +1,7 @@
 # 交付纪律 v1（唯一真源）
 
-rules_version: v1.69
+rules_version: v1.70
+rules_version_note: v1.70（2026-12-27 用户批）：**覆盖率闸——每个模块必须有判据，缺一块不许发版**——新增 D-47。起因：诊断中心规划 §8 闸2「coverage = 有判据模块数 / 全部模块数，<100% 不许发版」自 2026-12-16 定稿起一直未实现；ai520 vc28 手机端 12 项自检全绿而电脑侧 4 个判据脚本里 3 个是坏的（基线过期 / 探针编译不过 / 读已删文件直接崩），形成「假绿」。落点选在**交付闸**（`dlv_check`）而非派单闸（`instr_lint`）：规划口径是"<100% 不许发版"，不是"不许派单"；落派单闸会把未覆盖模块的施工全部卡死。同时补两条防冤案：① 模块名与判据文件名对不上时允许 `declared_modules.json` 用对象形式给显式 `criteria`（如 `core` 的判据在 `verify/base01_check.py`、`scan` 的在 `verify/qr_push_check.py`），只写字符串名会被误判为缺失；② 明确覆盖率闸只管"有没有判据"，判据是否跑得动不在本条范围（脚本崩溃/超时/抛异常一律记 FAIL，不得静默，见 D-47.7）。`forward: true`，按 `dlv_id` 的 `YYYYMMDD ≥ 20261228` 判定生效。
 rules_version_note: v1.69（2026-12-26 用户批）：**结论取证四要素——治「结论无锚」模式**——新增 D-46（FT-520-20261226-D46-CONCLUSION-FOUR，审计 `NOTICE-520-20261226-D46-APPROVED`）；四字段 `source_head`/`commands[]`/`observed_output[]`/`minimal_repro`、12 个红标签与 `forward: true` 全部按批准稿原文入真源，并补明 `forward` 边界按单号日期 `YYYYMMDD` 判定（DLV front-matter 无 `ts` 字段）；判据 `protocol/bin/conclusion_gate.py` 原样迁 hub，不得改字段名与红标签口径。
 rules_version_note: v1.68（2026-12-24 用户批）：**规则分发退役 keysrv——git 是唯一分发通道**（FT-20261224-03）——D-26 附四加 v1.68 修订块：① 规则分发只走 git 真源（现为 520pro），keysrv 的 `manifest` 与 `action=rules` 降为历史只读；② 许可（`halt`/`whoami`/`task`/`verify`）仍留云端，与规则版本解耦。起因：P8 翻向后全文真源已在 520pro，而 keysrv 实测 manifest 无鉴权可读、报 v1.65（落后两版）、blob 仅为 author 分片指纹、本机 ADMIN_TOKEN 已 403、store.json 样例 v1.55 与线上 v1.65 本就脱节——规则强控名存实亡。同步改 D-41.6②「不一致先 `pull_rules`」为「按 `rules_gate` 自证修复，`pull_rules` 降历史兜底」。
 rules_version_note: v1.67（2026-12-20）：**编号空间隔离——规则号与决策号不得互占**——新增 D-45。起因：12-18 写的三条决策记录编号 D-41/D-42/D-43，与 12-20 新编的规则 D-42/D-43/D-44 直接撞车；`NOTICE-iAn-20261218-108109-REPLY.md` 里「已记 D-43」指决策（派单编号全局唯一），而规则 D-43 是「交付单闸的判定面」，同号两义，`trace.py verify` 按 id 匹配时把规则号当决策号校验、连报缺字段。根因＝规则与决策长期共用 `D-` 前缀，新增一方时无人核对另一方是否已占号。
@@ -1148,3 +1149,29 @@ fails=N/unknowns=M/verdict=V  env=<ENV_ID>  snap=<快照ts>  host=<机器标识>
 **D-46.5 收单与判定分离。** 比照 v1.59「收单与判定分离」（D-37 附五）：四要素缺失只冻结「结账 / 判定 PASS」，**绝不冻结收单 / 上报**；单照收照判，缺项判 `FAIL` 或 `UNKNOWN`（客观不可测），禁止以「四要素不全」为由拒收或让施工方停止交付。
 
 **配套机检（v1.69 起）**：`protocol/bin/conclusion_gate.py`（原样迁 hub，两仓 sha256 逐位全等）。
+
+## D-47 覆盖率闸：每个模块必须有判据，缺一块不许发版（v1.70 新增，用户批 2026-12-27）
+
+**D-47.1 适用范围与生效域。** 凡产出 APK 或可执行产物并交付的 `DLV` 单，其业务仓须有 `verify/declared_modules.json`。`forward: true`：以 `dlv_id` 中的日期 `YYYYMMDD ≥ 20261228` 判定适用；早于此日期的单不适用，不追旧账。
+
+**D-47.2 覆盖率定义与判据形态。** `coverage = 有判据模块数 / declared 模块数`。判据"存在"的四种形态：`rule/criteria/<模块>.json`、`verify/criteria/<模块>.json`、`rule/<模块>.json`、`verify/<模块>*_check.py`。`coverage < 100%` 即 `BLOCK`，不得发版。
+
+**D-47.3 显式映射（防冤案，必读）。** 模块名与判据文件名对不上时，`declared_modules.json` 的 `modules` 可用对象形式显式给出判据路径：
+
+```json
+{"modules": ["app", "geo",
+  {"name": "scan", "criteria": ["verify/qr_push_check.py"]},
+  {"name": "core", "criteria": ["verify/base01_check.py"]}]}
+```
+
+给了 `criteria` 就**只按它判**，不再按命名猜。不给映射而只写字符串名 → 按缺失处理。实测 ai520 的 `scan` 判据在 `qr_push_check.py`、`core` 判据在 `base01_check.py`，只写名字必被判缺——**这是误伤，不是真缺**，故设此款。
+
+**D-47.4 下降即拒。** 与 `verify/coverage_history.json` 末条比，覆盖率下降即 `BLOCK`（比照规划 §8「较上版下降 → 拒」）。
+
+**D-47.5 declared 的归属权。** `declared_modules.json` 由施工方填初稿、**审计侧核定**。审计侧抽查发现漏声明的（例如把某个模块整个不列），按缺失记，不得以"少声明"凑满 100%。这条是本闸的命门：declared 若由施工方自填自认，闸即为纸。
+
+**D-47.6 落点与核不了的处理。** 本条落**交付闸** `dlv_check`，不落派单闸 `instr_lint`（理由见 v1.70 note）。缺 `declared_modules.json`、JSON 不可解析、业务仓不可达 → 记 `UNKNOWN` 并 `warn`，**不许当绿**；机检自身跑不动记 `D47_CHECK_ERROR` 并 `BLOCK`。红标签：`D47_COVERAGE` / `D47_REGRESS` / `D47_CHECK_ERROR`。
+
+**D-47.7 与判据健康严格分离。** 覆盖率闸只回答"有没有判据"，**不回答"判据跑不跑得动"**。判据脚本崩溃、超时、抛异常一律记 `FAIL`/`ERROR`，不得静默跳过、不得算 `PASS` 或 `SKIP`（与 D-24 三态诚实一致）。**覆盖率 100% 而判据全坏属"假绿"，比没有覆盖更危险**——ai520 vc28 即为此例：覆盖率 9/9=100%，而 `diag_m1` 4/5、`diag_m2` 8/13、`diag_m3`/`diag_m45` 直接崩。判据自身的健康由各仓的 `instrument_selfcheck`（逐个跑所有判据脚本、崩溃记 FAIL）承担，两条闸须同时存在。
+
+**D-47.8 派单侧的既有约束不变。** 派单侧仍由 D-40（判据随单交付）约束"本单碰到的模块必须带判据"，与本条并行不替代：D-40 管"单"，D-47 管"版"。
