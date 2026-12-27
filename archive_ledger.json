@@ -4262,6 +4262,28 @@
    "result": "ok",
    "event_ref": "commit 9ace822",
    "note": "换闸三连带+写单前硬调镜像；核销 D-1cde42d-F02 D-321a637-F02 D-8cded47-F02 D-9ace822-F02"
+  },
+  {
+   "ts": "2026-12-27T17:00:19",
+   "round": "archive 520方法论-20261227-游标静默漏账与三层分开诊断.md @442ad6b",
+   "artifact": "520方法论-20261227-游标静默漏账与三层分开诊断.md",
+   "target": "🧬 520进化论/01-方法论",
+   "node_id": "tJ6Y6BWyP3jqHjQpEPoJwN",
+   "idx_row": "",
+   "result": "ok",
+   "event_ref": "commit 442ad6b",
+   "note": "形态+修法+实例坐标；覆盖F02欠账22条(015fc2a 03dce1a 249d1ec 376c83e 3e17d56 412d99b 442ad6b 5425a1e 62f079a 782d67c 7c9f8f6 8297ffe 83094dd 9dbde14 a6ef4d4 ba682c0 c0446fd c383992 c7dc29b def40ae e7f3230 f0d1744)"
+  },
+  {
+   "ts": "2026-12-27T17:00:30",
+   "round": "archive 520判例-20261227-LEDGER-DEBT-账物冲突.md @442ad6b",
+   "artifact": "520判例-20261227-LEDGER-DEBT-账物冲突.md",
+   "target": "🧬 520进化论/05-复盘与判例",
+   "node_id": "Cwlgyj1XPirNJiWnibG94E",
+   "idx_row": "",
+   "result": "ok",
+   "event_ref": "commit 442ad6b",
+   "note": "event_ref=INSTR-520-20261227-LEDGER-DEBT;覆盖F06欠账3条(5425a1e 7c9f8f6 f0d1744)"
   }
  ]
 }
