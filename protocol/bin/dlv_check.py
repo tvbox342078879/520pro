@@ -433,18 +433,21 @@ def main():
                 if "KNOWN_ISSUES.md" not in _chg:
                     print("BLOCK KI_UNLOGGED 交付单写了已修/已整改，但本次 commit 未动 KNOWN_ISSUES.md（D-41.4：一坑一条）")
                     return 1
+            # D-41.4 附（FT-520-20261230-HANDOVER-MULTI）：交接时间允许滚动追加多条，
+            # findall 全取；任一条与交付日差 ≤1 天即同窗口通过；STALE 按最新一条算。
             _hotxt = _ho.read_text(encoding="utf-8", errors="ignore")
-            _hm = re.search(r"交接时间[：:\s]*\**\s*(20\d{2}-\d{2}-\d{2})", _hotxt)
-            if _hm:
+            _hms = re.findall(r"交接时间[：:\s]*\**\s*(20\d{2}-\d{2}-\d{2})", _hotxt)
+            if _hms:
                 import datetime as _dt
-                _hd = _dt.date.fromisoformat(_hm.group(1))
+                _hds = [_dt.date.fromisoformat(x) for x in _hms]
                 _dd = _dt.date.fromisoformat("%s-%s-%s" % (_dm.group(1)[:4], _dm.group(1)[4:6], _dm.group(1)[6:]))
-                _gap = (_dd - _hd).days
+                _latest = max(_hds)
+                _gap = (_dd - _latest).days
                 if _gap > 7:
-                    print("BLOCK STALE_HANDOVER HANDOVER 已 %d 天未更（D-41.5 超 7 天红）" % _gap)
+                    print("BLOCK STALE_HANDOVER HANDOVER 已 %d 天未更（按最新交接时间 %s，D-41.5 超 7 天红）" % (_gap, _latest))
                     return 1
-                if abs(_gap) > 1:
-                    print("BLOCK HANDOVER_NOT_UPDATED HANDOVER 交接时间=%s，交付日=%s（D-41.4 同窗口，差超一天）" % (_hm.group(1), _dd))
+                if not any(abs((_dd - d).days) <= 1 for d in _hds):
+                    print("BLOCK HANDOVER_NOT_UPDATED HANDOVER 交接时间=%s，交付日=%s（D-41.4 同窗口，无任一条差 ≤1 天）" % (",".join(_hms), _dd))
                     return 1
             else:
                 warns.append("HANDOVER 缺「交接时间」行（D-41.3 第⑧节），时效判不了")

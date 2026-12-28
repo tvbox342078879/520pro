@@ -7,10 +7,10 @@
 
 ## ① 当前状态
 
-**一句话**：520pro 主线在收 129 令三笔账（D-41 两档 + DLV-127 commit/parent + 回滚点远端化），前序 125/126/127 已审计 PASS。
+**一句话**：520pro 主线按 `FT-520-20261230-HANDOVER-MULTI` 落地 D-41.4 附（交接时间滚动追加、findall 多窗口判定），并同步 D-47 登记与 VERSION.json；前序 DLVANCHOR 已交付。
 
-- 最后交付单号：`DLV-520-20261220-129`（本批；上一张 `DLV-520-20261220-127` 审计 PASS）
-- 远端 sha：施工前基线 `main = ea56630`（A/B=0/0）；本批提交后见 `git rev-parse HEAD` 与 §3 六条验收的判据原文
+- 最后交付单号：`DLV-520-20261229-DLVANCHOR`（本轮交付 `DLV-520-20261229-HMULTI`）
+- 远端 sha：施工前基线 `main = 83e0ca9`（A=0 B=0）；本批提交后见 `git rev-parse HEAD`
 - 身份：`ENV_ID.json` env_id=520pro-main，VERSION=0.8.92-dev
 - 令道分支：`inbox/520`（审计派单正本）、`outbox/520`（520 回执）；施工令只读本仓 `docs/入单/`
 - 工作区：仓根即施工目录，用 `pwd -P` 确认，不写死绝对路径
@@ -94,6 +94,7 @@ export ALLOW_LEDGER_MIX=1               # 仅在确认账本漂移无害、要�
 
 ## ⑧ 交接时间
 
+交接时间：2026-12-27
 交接时间：2026-12-29T01:45+08:00
 
 本日交付 `DLV-520-20261229-DLVANCHOR`（INSTR-520-20261229-DLVANCHOR R2：锚点判据双轨制拆除、A5 `commit`/`landing_ref` 语义对齐并出 FT 票、LEDGER/FTDV 单头勘误、`WEAK-ANCHOR`/`SKIP-NOFILE` 独立码、推闸升级后再分发与 F1 本机安装态 SKIP；9/9 正跑 + 9/9 反例变红；主仓 `dae7dc6`/`1522c4f`/`d917419`）。

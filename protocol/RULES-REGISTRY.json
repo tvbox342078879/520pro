@@ -451,7 +451,8 @@
    "added_by": "audit（2026-12-16 用户批）",
    "detect": "protocol/bin/dlv_check.py",
    "evidence_event": "v2n HANDOFF 8天未更仍讲v0.1.8；ai520 KNOWN_ISSUES 13行1条作废；ai520 origin/ai520 无 START-HERE",
-   "retire": null
+   "retire": null,
+   "note": "D-41.4 附（FT-520-20261230-HANDOVER-MULTI）：交接时间滚动追加多条，findall 全取、任一条差≤1天即同窗口通过、STALE 按最新一条；判据 verify/handover_multi_check.py（HM-1~HM-4 正反）"
   },
   "D-42": {
    "ticket_ref": "FT-20261220-01",
@@ -502,6 +503,16 @@
    "added_by": "520（2026-12-26 用户批）",
    "detect": "protocol/bin/conclusion_gate.py",
    "evidence_event": "审计只看600字符断言repo_map无ai520(实有:38-44)；520按过期4a7e8f0判P1未落笔(实为fb97ca6已落)；四要素要求未入真源致审计无从落闸",
+   "retire": null
+  },
+  "D-47": {
+   "ticket_ref": "FT-520-20261227-DELIVERY-CONSOLIDATION / v1.70",
+   "title": "覆盖率闸：每个模块必须有判据，缺一块不许发版（v1.70，用户批 2026-12-27）",
+   "state": "active",
+   "since": "v1.70",
+   "added_by": "审计侧直投 2817e72（2026-12-27）",
+   "detect": "protocol/bin/dlv_check.py",
+   "evidence_event": "诊断中心规划 §8 闸2 覆盖率闸自 2026-12-16 定稿未实现；ai520 vc28 手机端 12 项全绿而电脑侧 4 判据 3 坏形成假绿",
    "retire": null
   }
  }
