@@ -6,7 +6,7 @@ actor: audit
 to: 520
 repo: 520
 branch: origin/main
-modules: dlv_verify, dlv_check, push_gate
+modules: dlvanchor
 ts: 2026-12-29T09:30+08:00
 ddl: 2026-12-30 18:00
 rules_version: v1.70
@@ -35,6 +35,16 @@ priority: P0
 **审计侧收回「三份全断」的结论，撤回「NO-ANCHOR>0 且 OK=0 → BLOCK」的建议。** 那张建议会把两份合法锚错杀，也会误伤历史所有正文含 `0 B` 字样的单。
 
 真正的缺陷是判据双轨制自相矛盾，本单按 A→F 修。
+
+---
+
+## §0.5 收到自证
+
+回单第一段写：本单 `instr_id`、`batch=DLVANCHOR`、本单 blob sha 与 `sha256`、当前 `HEAD` 与 `origin/main` 是否相等，并声明「已按 §7 口径执行，未做单外改动」。
+
+判据清单文件 `verify/criteria/dlvanchor.json` 已由审计侧建好并推至 `main`（commit `b94de94`），断言编号 `AI520-DLVANCHOR-1~7`，与本文 §3 一一对应；若你认为某条断言写错，先回单指出，**不得自行改这张清单**。
+
+---
 
 ## §1 缺陷定性（一句话）
 
@@ -153,13 +163,33 @@ real = git(repo, "log", "--all", "--format=%H", "--", "<p 相对 repo root 的�
 
 ## §5 交付要求
 
+**交付＝推仓三件**：代码提交（md5/sha 可核）＋ 交付单（`DLV-520-<日期>-<代号>.md`，单头 `commit`/`parent`/`landing_ref` 按本单 A 组修好后的判据填）＋ 判据 rc 原文。三件缺一不算交付，不另发推码令。
+
 1. DLV 一份，`parent` / `commit` / `landing_ref` **按本单 A 组修好后的判据**填写，落点必须是产物真实所在提交
 2. 若改动涉及 `protocol/DELIVERY-RULES.md` 或规则正文，**同时出 FT 票**（按 `DELIVERY-RULES.md:59`，FT 票 + 台账同步），不要以「判据修补」名义绕过
 3. 自证必须附：7 条判据的正跑输出 + 7 条反例逐个变红输出，原文不截断
 4. `test_fetch_timeout.py` F1 转绿的原始终端输出（含 `sha256sum` 两侧对比）
 5. 三份目标单的 `dlv_verify.py` 修复后实跑输出（原文）
 
-## §6 口径
+## §6 验收标准
+
+| # | 验收项 | 判据 | 通过条件 |
+|---|---|---|---|
+| AC1 | 双轨制拆除 | AI520-DLVANCHOR-1 | `dlv_verify.py` 源码中不再出现用 `dlv_id` 拼 `.md` 反查提交；反查路径来自单文件实际路径 |
+| AC2 | 三份单锚点归位 | AI520-DLVANCHOR-2 | FTDV-REWORK、BIDIR-RULE 判 `ANCHOR-OK`；LEDGER-DEBT 判 `WEAK-ANCHOR`，三项实跑原文一致 |
+| AC3 | 弱锚独立成码 | AI520-DLVANCHOR-3 | `WEAK-ANCHOR` 与 `NO-ANCHOR` 分开打印、分开计数；退出码语义不变（bad→1，其余→2） |
+| AC4 | 解析噪声清除 | AI520-DLVANCHOR-4 | 对三份单重跑，`NO-ANCHOR` 计数中不再含 `A=0 B=0` / `入池条目：0` 类条目 |
+| AC5 | 无文件不污名 | AI520-DLVANCHOR-5 | 无法定位文件的中性情形不进 `noa`，改走中性码 |
+| AC6 | 全局推闸可对齐 | AI520-DLVANCHOR-6 | `test_fetch_timeout.py` **5/5 全绿**，含 `sha256sum` 两侧一致的原始输出 |
+| AC7 | LEDGER 单头勘误 | AI520-DLVANCHOR-7 | `commit=86f80a8` / `parent=912d0d8` / `landing_ref=86f80a8`，正文未动（diff 仅 front-matter 三行 + 勘误记录段） |
+| AC8 | 未越界 | 本单 §4 | 七条禁止项逐条自查并附原件证明：未改 `DLV_ID_RE`、未动 FTDV/BIDIR 的 `commit`、未把 PARTIAL 改阻断、未碰 `cloud_delivery_gate.py` 的 19901 行为 |
+| AC9 | 判据文件本单落地 | `verify/criteria/dlvanchor.json` | 与 §3 七条编号一一对应，`verify/dlvanchor_check.py` 可独立跑并支持 `--neg` 逐个变红 |
+
+验收执行方：审计侧独立复跑，施工方自述不作数。AC6 需在审计侧机器上复现（本机 `~/.codebuddy/push.sh` 为 12-12 旧版，134 行，正是 F1 红的环境）。
+
+---
+
+## §7 口径
 
 - 本单是「修判据」不是「罚施工方」。§0 已写明审计侧认错，同类误判不许再犯：**判据输出的「找不到/无法判断」不得直接当结论，必须读实现确认走了哪条分支。**
 - 你复核时没人替你兜住这轮错判，这一点审计侧认。
