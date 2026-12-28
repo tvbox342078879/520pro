@@ -36,6 +36,17 @@ priority: P0
 
 真正的缺陷是判据双轨制自相矛盾，本单按 A→F 修。
 
+### 第二轮复核：再认两条（520 反馈，2026-12-29）
+
+| 520 指出的 | 审计侧复核 | 结论 |
+|---|---|---|
+| 我说「没有分发机制」不成立 | `install.sh:419-425` 确把 `protocol/bin/push.sh` 拷到 `~/.codebuddy/push.sh` 并 chmod、打印 sha | **我错**，已改 E 组定性 |
+| 我说「520 理解 commit = 令落点 = INSTR 投递提交」不成立 | `landing_gate.py:119` 原文「落点对象优先 `landing_ref`，其次 `progress_ref`，最后 `commit`（三者口径不同，别混）」；`:141` 注释「commit 字段允许写工作期提交，只要 landing_ref/progress_ref 给了真落点」 | **我错**，520 是按 `landing_gate` 口径填的，不是自创解释 |
+
+真冲突因此收窄为：**`landing_gate` 允许 `commit` 写工作期提交，`dlv_verify.py:77-106` 却把 `commit` 当「本单提交或证据提交」去核**——两闸对同一字段口径不一致。本单 A 组 A5 专修这一条。
+
+**一处仍待 520 举证**：你说账本现为 246 条 = 245 closed + 1 open（`D-33be166-F02`）。审计侧在 `origin/main`（`fd38d10`）与 `33be166` 两个时点实读，均为 **245 条全 closed、无 `33be166` 相关条目**，且 `33be166` 那次提交**没有改动** `verify/delivery_debt.json`。若确有 F02 欠账，说明 `33be166` 的扫账漏记了自己产生的方法论欠账，请在本单一并补入并说明扫描时机；若在本地未推，请推上来再判。
+
 ---
 
 ## §0.5 收到自证
@@ -79,6 +90,14 @@ real = git(repo, "log", "--all", "--format=%H", "--", "<p 相对 repo root 的�
 | `DLV-520-20261229-BIDIR-RULE.md` | `OK ... 是证据提交的直接父（自指悖论下的合法锚）` | `442ad6b^ = 13fead8` |
 | `DLV-520-20261229-LEDGER-DEBT.md` | `WEAK-ANCHOR ...`（见 C 组新码） | `86f80a8^ = 912d0d8`，`13fead8` 为更远祖先 |
 
+**A5 · `commit` 与 `landing_ref` 语义对齐（本轮新增，P0）**
+
+`landing_gate.py:119-143` 已定：落点看 `landing_ref` → `progress_ref` → `commit`，且明写「commit 字段允许写工作期提交」。但 `dlv_verify.py:77-106` 把 `commit` 当作「本单提交或证据提交」去核，两闸口径打架。
+
+- **A5-1** `dlv_verify.py` 核锚点时，**`commit` 不再承担「本单提交」语义**：锚点判定的输入改为「本单文件实际路径」＋「`landing_ref`（若有）」，`commit` 仅作可达性参考。
+- **A5-2** 在 `dlv_verify.py` 与 `landing_gate.py` 各自注释里写明同一句话：`commit` = 提交标识（允许工作期提交）；`landing_ref` = 产物真实落点；锚点判定一律按文件路径，不按字段互推。
+- **A5-3** 该语义差异属规则口径，**必须出 FT 票**（`DELIVERY-RULES.md:59`），不得只改注释了事。
+
 ### B 组（P0）· LEDGER-DEBT 单头勘误
 
 只改 `docs/交付/DLV-520-20261229-LEDGER-DEBT.md` 的 front-matter，**正文一个字不动**：
@@ -111,29 +130,29 @@ real = git(repo, "log", "--all", "--format=%H", "--", "<p 相对 repo root 的�
 
 **D3 反例必须覆盖**：`A=0 B=0`、`入池条目：0`、`6 条`、`1234 字节`（真断言，应识别）、`sha256=...`。
 
-### E 组（P1）· 全局推闸分发（NET-TIMEOUT 遗留 F1 红）
+### E 组（P1）· 全局推闸：升级后再分发 + F1 标本机安装态
 
-你 12-29 00:05 的 `33be166` 修了 fetch 超时，判据 `verify/tests/test_fetch_timeout.py` 我复跑：**F2~F5 全绿，F1 红**：
+**先更正审计侧上一版单里的错误定性。** 首版写「只在你那台机器上同步了，没有分发机制」——**这句错了。我核了 `install.sh:419-425`**：
 
 ```
-✗ F1 真源三件全部 fetch 限时且两份推闸一致
-   ← 全局 ~/.codebuddy/push.sh 与仓内 protocol/bin/push.sh 字节不一致
+cp "$ROOT/protocol/bin/push.sh" "$HOME/.codebuddy/push.sh"
+chmod +x "$HOME/.codebuddy/push.sh"
+echo " · 推闸分发：protocol/bin/push.sh → ~/.codebuddy/push.sh（sha …）"
 ```
 
-本机实测：
+**分发机制是有的，正门就在装器里。** 仓内 `protocol/bin/push.sh` 远端实测 `cf70ea6f295d…`（148 行）；审计侧那台 `~/.codebuddy/push.sh` 是 `da0de616…`（8169 B / 134 行 / 12-12 22:01），**是没跑过 `install.sh` 的旧安装态，不是机制缺失**。
 
-| 文件 | 大小 | 行数 | mtime |
-|---|---|---|---|
-| `~/.codebuddy/push.sh` | 8169 B | 134 行 | **12-12 22:01** |
-| `protocol/bin/push.sh` | — | 148 行 | 12-29 |
+真缺的是两件事：**升级后不会自动再分发**；以及 **F1 没标「本机安装态」**，同一提交在不同安装态的机器上结论相反。
 
-提交信息写「同步全局统一推闸（520/iAn 共用同一份，字节一致）」——**只在你那台机器上同步了，没有分发机制，别人机器拿不到。**
+**E1** 给出「升级后再分发」机制：`protocol/bin/push.sh` 变更后，已装机器如何被触发？至少在 `push.sh` 内置版本戳，并在 `landing_gate` 或 push 入口检测到「仓内 sha ≠ 家目录 sha」时打印明确告警 + 一行修复命令；**不得据此阻断推送**（否则老机器全锁死）。
 
-**E1** 给出可执行的分发机制：新机器/新环境 clone 后，能通过 `install.sh` 或等价入口把 `~/.codebuddy/push.sh` 更新到与仓内字节一致。
+**E2** F1 判据改造：`test_fetch_timeout.py:54` 直接硬比对本机 `$HOME/.codebuddy/push.sh`，属环境依赖型判据。二选一：
+- 甲：先检测本机是否处于「已安装态」（家目录文件存在且sha等于某个已知历史版本时判 SKIP，注明 `SKIP-NOT-INSTALLED-STALE`）；
+- 乙：F1 拆两条——`F1a` 仓内自洽（恒可跑、不依赖家目录）、`F1b` 安装态一致（环境不符输出 `SKIP` 而非 `✗`）。
 
-**E2** 分发后必须自证：在一台全局文件为旧版的机器上执行该入口，`F1` 转绿。
+无论甲或乙，**输出必须显式写「本机安装态」**，不许让环境态结论看起来像仓本身的缺陷。
 
-**E3** 若判定「全局文件不应由仓内覆盖」，则改为**校验式**：不一致时明确报错并给出对齐命令，不得静默放行。二者选一，写清理由。
+**E3** 反向自证：家目录为**新版**的机器上 `F1b` 应绿；家目录为旧版/未安装的机器上应输出 `SKIP`（或 `SKIP-NOT-INSTALLED`），**不得为红、不得为绿**。两个环境各附一次原文输出。
 
 ### F 组（P2）· FTDV-REWORK 单头 parent 笔误
 
@@ -150,6 +169,8 @@ real = git(repo, "log", "--all", "--format=%H", "--", "<p 相对 repo root 的�
 | `AI520-DLVANCHOR-5` | 无文件可定位时不计入 `noa` | 仍计入 → 红 |
 | `AI520-DLVANCHOR-6` | F1 在全局旧版环境可转绿（E 组机制生效） | 全局保持旧版 → 红 |
 | `AI520-DLVANCHOR-7` | LEDGER 单 `commit=86f80a8` / `parent=912d0d8` / `landing_ref=86f80a8` | 任一不符 → 红 |
+| `AI520-DLVANCHOR-8` | `dlv_verify.py` 不再把 `commit` 当「本单提交」核；语义注释与 `landing_gate.py:119-143` 一致 | 仍按 `commit` 找本单文件 → 红 |
+| `AI520-DLVANCHOR-9` | F1 在非安装态机器输出 `SKIP`（含「本机安装态」字样），不输出 `✗` | 旧安装态仍判红 → 红 |
 
 ## §4 禁止项
 
@@ -180,7 +201,8 @@ real = git(repo, "log", "--all", "--format=%H", "--", "<p 相对 repo root 的�
 | AC3 | 弱锚独立成码 | AI520-DLVANCHOR-3 | `WEAK-ANCHOR` 与 `NO-ANCHOR` 分开打印、分开计数；退出码语义不变（bad→1，其余→2） |
 | AC4 | 解析噪声清除 | AI520-DLVANCHOR-4 | 对三份单重跑，`NO-ANCHOR` 计数中不再含 `A=0 B=0` / `入池条目：0` 类条目 |
 | AC5 | 无文件不污名 | AI520-DLVANCHOR-5 | 无法定位文件的中性情形不进 `noa`，改走中性码 |
-| AC6 | 全局推闸可对齐 | AI520-DLVANCHOR-6 | `test_fetch_timeout.py` **5/5 全绿**，含 `sha256sum` 两侧一致的原始输出 |
+| AC6 | 推闸升级后再分发 | AI520-DLVANCHOR-6 | 家目录为旧版的机器上，入口能明确告警 + 给出一行修复命令，且**不阻断推送**；执行后两侧 sha 一致 |
+| AC10 | F1 标本机安装态 | AI520-DLVANCHOR-9 | 已安装态机器 `F1b` 绿；未安装/旧版机器输出 `SKIP` 且写明「本机安装态」，不出现 `✗` |
 | AC7 | LEDGER 单头勘误 | AI520-DLVANCHOR-7 | `commit=86f80a8` / `parent=912d0d8` / `landing_ref=86f80a8`，正文未动（diff 仅 front-matter 三行 + 勘误记录段） |
 | AC8 | 未越界 | 本单 §4 | 七条禁止项逐条自查并附原件证明：未改 `DLV_ID_RE`、未动 FTDV/BIDIR 的 `commit`、未把 PARTIAL 改阻断、未碰 `cloud_delivery_gate.py` 的 19901 行为 |
 | AC9 | 判据文件本单落地 | `verify/criteria/dlvanchor.json` | 与 §3 七条编号一一对应，`verify/dlvanchor_check.py` 可独立跑并支持 `--neg` 逐个变红 |
