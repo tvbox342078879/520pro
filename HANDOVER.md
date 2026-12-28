@@ -94,9 +94,9 @@ export ALLOW_LEDGER_MIX=1               # 仅在确认账本漂移无害、要�
 
 ## ⑧ 交接时间
 
-交接时间：2026-12-27T16:15+08:00
+交接时间：2026-12-29T01:45+08:00
 
-本日交付 `DLV-520-20261228-FTDV`（INSTR-520-20261227-FTDV-REWORK：更正补证 C 归因「闸降级 + B-09 后半句读漏」，补 R1–R5 取证与三方案；真查自证 4/4 GREEN、文本 16/16 GREEN；未改规则条文/未升版/未挂闸）。
+本日交付 `DLV-520-20261229-DLVANCHOR`（INSTR-520-20261229-DLVANCHOR R2：锚点判据双轨制拆除、A5 `commit`/`landing_ref` 语义对齐并出 FT 票、LEDGER/FTDV 单头勘误、`WEAK-ANCHOR`/`SKIP-NOFILE` 独立码、推闸升级后再分发与 F1 本机安装态 SKIP；9/9 正跑 + 9/9 反例变红；主仓 `dae7dc6`/`1522c4f`/`d917419`）。
 
 历史交付 `DLV-520-20261224-130`（INSTR-130：为 iAn 从 0 建 12 条真判据与 README，落 `zy-app/verify/criteria/`，正例 12 绿/0 红 rc=0、12 条反例 rc=1 且还原复绿）。
 
