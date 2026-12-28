@@ -18,7 +18,9 @@ OK, BAD, NOA, WEAK, SKIP = "[ANCHOR-OK]  ", "[ANCHOR-BAD] ", "[NO-ANCHOR]  ", "[
 
 
 def git(repo, *args):
-    return subprocess.run(["git", "-C", repo] + list(args),
+    # core.quotepath=false：中文路径必须原样输出，否则 git show --name-only 会把
+    # docs/交付/... 转义成字节串，导致 rel 命中失败（2026-12-29 DLVANCHOR 实测）
+    return subprocess.run(["git", "-C", repo, "-c", "core.quotepath=false"] + list(args),
                           capture_output=True, text=True)
 
 
@@ -54,6 +56,12 @@ def _refs_miss(repo, com):
     if hit:
         return None
     return ", ".join(x.strip() for x in got.splitlines() if x.strip())
+
+
+def _same_sha(a, b):
+    """7~40 位 sha 互前缀视为同一提交（支持短 sha 与全 sha 互比）。"""
+    return bool(a and b and len(a) >= 7 and len(b) >= 7
+                and (a.startswith(b[:7]) or b.startswith(a[:7])))
 
 
 def main():
@@ -117,9 +125,13 @@ def main():
                 if real:
                     top = real[0]
                     par = git(repo, "log", "-1", "--format=%H", top + "^").stdout.strip()
-                    # 短 sha 与 40 位全 sha 互前缀；既认「直接父」（甲），也认「本单所在提交本身」（乙）
-                    if (top.startswith(anchor) or anchor.startswith(top)
-                            or par.startswith(anchor) or anchor.startswith(par[:7])):
+                    # 合法锚甲：存在任一含本单的提交，其直接父即 anchor。
+                    # 后续勘误提交改写了同一文件，不应把历史合法锚退化成弱锚。
+                    legal_parent = any(
+                        _same_sha(anchor, git(repo, "log", "-1", "--format=%H", t + "^").stdout.strip())
+                        for t in real)
+                    # 既认「直接父」（甲），也认「本单所在提交本身」（乙）
+                    if _same_sha(anchor, top) or _same_sha(anchor, par) or legal_parent:
                         print(OK + "锚点 %s 是证据提交的直接父（自指悖论下的合法锚）" % anchor[:12]); okn += 1
                     elif git(repo, "merge-base", "--is-ancestor", anchor, top).returncode == 0:
                         # C3：WEAK-ANCHOR = 查到了但指向更远祖先、锚不精确；与 NO-ANCHOR（查不到）分开计数

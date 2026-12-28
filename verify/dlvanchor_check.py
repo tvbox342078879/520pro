@@ -27,6 +27,7 @@ DLV_DIR = REPO / "docs" / "交付"
 FTDV = DLV_DIR / "DLV-520-20261228-FTDV-REWORK.md"
 BIDIR = DLV_DIR / "DLV-520-20261229-BIDIR-RULE.md"
 LEDGER = DLV_DIR / "DLV-520-20261229-LEDGER-DEBT.md"
+PRE_ERRATA_REV = "29299bc"   # INSTR-520-20261229-DLVANCHOR 投递提交，三份单勘误前的基线
 SEMANTIC_LINE = "commit = 提交标识（允许工作期提交）；"
 
 IDS = [f"AI520-DLVANCHOR-{i}" for i in range(1, 10)]
@@ -113,7 +114,8 @@ def a2(ctx):
     # LEDGER 勘误前版本（HEAD 的 commit=13fead8）应判 WEAK-ANCHOR
     if ctx["src"] is None:
         clone = shared_clone(ctx["tmp"])
-        pre = sh(["git", "-C", str(REPO), "show", "HEAD:docs/交付/DLV-520-20261229-LEDGER-DEBT.md"]).stdout
+        pre = sh(["git", "-C", str(REPO), "show",
+                  f"{PRE_ERRATA_REV}:docs/交付/DLV-520-20261229-LEDGER-DEBT.md"]).stdout
         pre_p = clone / "docs" / "交付" / "DLV-520-20261229-LEDGER-DEBT.md"
         pre_p.write_text(pre, encoding="utf-8")
         script = str(VERIFY_SRC) if ctx["src"] is None else str(pathlib.Path(ctx["tmp"]) / "dlv_verify.py")
@@ -134,7 +136,8 @@ def a3(ctx):
                 and "WEAK-ANCHOR=%d" in s and "if noa or weak:" in s)
     # 勘误前 LEDGER（HEAD 版 commit=13fead8）应独立判 WEAK-ANCHOR=1 / NO-ANCHOR=0 / rc=2
     clone = shared_clone(ctx["tmp"])
-    pre = sh(["git", "-C", str(REPO), "show", "HEAD:docs/交付/DLV-520-20261229-LEDGER-DEBT.md"]).stdout
+    pre = sh(["git", "-C", str(REPO), "show",
+              f"{PRE_ERRATA_REV}:docs/交付/DLV-520-20261229-LEDGER-DEBT.md"]).stdout
     pre_p = clone / "docs" / "交付" / "DLV-520-20261229-LEDGER-DEBT.md"
     pre_p.write_text(pre, encoding="utf-8")
     script = str(VERIFY_SRC) if ctx["src"] is None else str(pathlib.Path(ctx["tmp"]) / "dlv_verify.py")
