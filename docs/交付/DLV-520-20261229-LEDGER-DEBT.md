@@ -7,10 +7,10 @@ instr_id: INSTR-520-20261227-LEDGER-DEBT
 responds_to: INSTR-520-20261227-LEDGER-DEBT
 actor: 520
 repo: 520
-commit: 13fead8
-parent: ef949b9
+commit: 86f80a8
+parent: 912d0d8
 instr_sha: f0e6cbe4f6255900697a7b8310a6934cc25ec350
-landing_ref: 13fead8
+landing_ref: 86f80a8
 progress_ref: "docs/交付/RPT-520-20261229-LEDGER-DEBT.md"
 rollback_ref: 13fead8
 verdict: PASS
@@ -20,6 +20,8 @@ rules_version: v1.69
 ts: 2026-12-27T17:05+08:00
 criteria: [{"id": "V-1 R1四条问答", "result": "PASS", "why": "RPT §一逐条附命令原文+输出原文：6e56cd3^ 复跑6条一致、max_age38 游标差异(--audit 60 得23条)、出报告前未独立跑尺子的流程错误、closed240 机制有效；见 RPT §一"}, {"id": "V-2 6e56cd3^复跑一致", "result": "PASS", "why": "worktree 6e56cd3^ 跑 gate_archive_ledger.py 得落库欠账 6 条 rc=2，与审计侧 6 条一致；见 RPT §一.1"}, {"id": "V-3 R2三层表齐全", "result": "PASS", "why": "RPT §二 L1/L2/L3 三层均填满判据/闸/红绿/条数/最老账龄五列，弃用跨层笼统表述；见 RPT §二"}, {"id": "V-4 R3清单五项齐全", "result": "PASS", "why": "CLOUD-PROOF-520-20261227.tsv 六列齐全：8 份未落库 DLV 五项标 N/A(未落库) 附仓内指纹，真查节点 node_id/parent_id/导出时间/bytes/sha256 五值齐；见 RPT §三"}, {"id": "V-5 R4欠账已清", "result": "PASS", "why": "正门落方法论+判例两件真落库写回执，gate_archive_ledger.py 从 rc=2/5条 转 rc=0 绿，delivery_probe --list open 5→0 / closed 240→245 / max_age 5→0，--audit 60 归零；见 RPT §四"}, {"id": "V-6 未越权", "result": "PASS", "why": "五禁改文件 sha256 与基线逐位一致，未挂闸进 rules_gate.sh/verify.sh，未动 detect:null，未向 iAn/AppV2 投递，未改 FT 票正文；见 RPT §五"}]
 ---
+
+> **勘误记录（2026-12-29，INSTR-520-20261229-DLVANCHOR B 组）**：仅修正 front-matter 三处锚点，`commit: 13fead8 → 86f80a8`、`parent: ef949b9 → 912d0d8`、`landing_ref: 13fead8 → 86f80a8`；正文一字未动。原值 `13fead8` 为令投递提交，不含本单；`86f80a8` 为交付物真实所在提交，`86f80a8^=912d0d8`。
 
 # DLV-520-20261229-LEDGER · 落库欠账三条复跑取证、三层诊断与清账交付
 

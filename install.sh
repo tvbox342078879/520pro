@@ -51,6 +51,17 @@ while [ $# -gt 0 ]; do
     --all)             SCOPE="all"; shift ;;
     --generic-only)    SCOPE="generic"; shift ;;
     --dry-run)         DRY=1; shift ;;
+    --sync-push)       # DLVANCHOR E 组：只同步推闸正本，不重装其它；旧版 HOME 执行后 F1 转绿
+      _root="$(cd "$(dirname "$0")" && pwd)"
+      mkdir -p "$HOME/.codebuddy" \
+        && cp "$_root/protocol/bin/push.sh" "$HOME/.codebuddy/push.sh" \
+        && chmod +x "$HOME/.codebuddy/push.sh" \
+        && _s="$(sha256sum "$_root/protocol/bin/push.sh" | cut -d' ' -f1)" \
+        && _d="$(sha256sum "$HOME/.codebuddy/push.sh" | cut -d' ' -f1)" \
+        && [ "$_s" = "$_d" ] \
+        && echo " · 推闸分发：protocol/bin/push.sh → ~/.codebuddy/push.sh（sha256=${_s}，两侧一致）" \
+        || { echo " ⚠ 推闸分发失败，对齐命令：bash $_root/install.sh --sync-push" >&2; exit 1; }
+      exit 0 ;;
     -h|--help)         usage; exit 0 ;;
     *) echo "未知参数: $1"; echo; usage; exit 1 ;;
   esac
@@ -421,8 +432,11 @@ if [ -f "$ROOT/protocol/bin/push.sh" ]; then
   mkdir -p "$HOME/.codebuddy" 2>/dev/null \
     && cp "$ROOT/protocol/bin/push.sh" "$HOME/.codebuddy/push.sh" \
     && chmod +x "$HOME/.codebuddy/push.sh" \
-    && echo " · 推闸分发：protocol/bin/push.sh → ~/.codebuddy/push.sh（sha $(sha256sum "$ROOT/protocol/bin/push.sh" | cut -d' ' -f1 | cut -c1-12)）" \
-    || echo " ⚠ 推闸分发失败（~/.codebuddy 不可写）；hooks/git_push_safe.sh 仍优先用仓内正本"
+    && _push_src_sha="$(sha256sum "$ROOT/protocol/bin/push.sh" | cut -d' ' -f1)" \
+    && _push_dst_sha="$(sha256sum "$HOME/.codebuddy/push.sh" | cut -d' ' -f1)" \
+    && [ "$_push_src_sha" = "$_push_dst_sha" ] \
+    && echo " · 推闸分发：protocol/bin/push.sh → ~/.codebuddy/push.sh（sha ${_push_src_sha:0:12}，两侧一致）" \
+    || echo " ⚠ 推闸分发失败或两侧 sha 不一致；对齐命令：bash $ROOT/install.sh --sync-push（hooks/git_push_safe.sh 仍优先用仓内正本）"
 fi
 
 # ★ v0.8.39：锚点钩子装到用户级（PreToolUse·Bash 提示 + UserPromptSubmit 注入）。

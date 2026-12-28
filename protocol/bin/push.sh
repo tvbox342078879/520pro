@@ -10,10 +10,27 @@
 #   GIT_PROBE_URL=https://github.com             网络探活目标（测试可覆盖）
 # 退出码: 0=PASS(远端已确认) 1=FAIL(有明确原因) 2=UNKNOWN(无法判定)
 # 输出末行固定格式: PUSH VERDICT=PASS|FAIL|UNKNOWN CATEGORY=<类> DETAIL=<一句话>
+# PUSH_GATE_VERSION=20261229-DLVANCHOR（版本戳，与文件字节无关，避免自指）
 set -uo pipefail
 
 LOG="${HOME}/.codebuddy/push-last.log"; mkdir -p "$(dirname "$LOG")"
 say() { echo "[push] $*" | tee -a "$LOG" >&2; }
+
+# DLVANCHOR E1：升级后再分发——仓内正本与 ~/.codebuddy/push.sh 字节不一致时明确告警
+# 并给一行修复命令；只告警不阻断推送（老机器不得被锁死）。
+push_gate_sync_warn() {
+  local _root _src _dst _s _d
+  _root="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+  _src="${_root:+$_root/protocol/bin/push.sh}"
+  _dst="$HOME/.codebuddy/push.sh"
+  [ -n "$_src" ] && [ -f "$_src" ] && [ -f "$_dst" ] || return 0
+  _s="$(sha256sum "$_src" | cut -d' ' -f1)"
+  _d="$(sha256sum "$_dst" | cut -d' ' -f1)"
+  if [ "$_s" != "$_d" ]; then
+    say "⚠ 本机安装态：推闸升级后再分发待执行（仓内 ${_s:0:12} ≠ 家目录 ${_d:0:12}）；修复命令：bash $_root/install.sh --sync-push（只告警不阻断）"
+  fi
+}
+push_gate_sync_warn
 verdict() { # verdict <PASS|FAIL|UNKNOWN> <CATEGORY> <detail>
   say "结论：VERDICT=$1 CATEGORY=$2 DETAIL=$3"
   echo "PUSH VERDICT=$1 CATEGORY=$2 DETAIL=$3"

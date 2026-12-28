@@ -117,6 +117,8 @@ def check(proj, dlv, hub, landing_repo, check_repos, against, quiet=False, dlv_f
     commit = h.get("commit", "")
     instr = h.get("instr_sha", "")
     # 落点对象优先 landing_ref，其次 progress_ref 里的 sha，最后 commit（三者口径不同，别混）
+    # 与 dlv_verify.py 头部同一句话（DLVANCHOR A5-2）：commit = 提交标识（允许工作期提交）；
+    # landing_ref = 产物真实落点；锚点判定一律按文件路径，不按字段互推。
     land_sha = h.get("landing_ref", "")
     if not land_sha:
         m = re.search(r'([0-9a-f]{7,40})', h.get("progress_ref", ""))

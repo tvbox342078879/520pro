@@ -8,7 +8,7 @@ responds_to: INSTR-520-20261227-FTDV-REWORK
 actor: 520
 repo: 520
 commit: c5fc867
-parent: 376c83e
+parent: c5fc867
 instr_sha: 6eb76b14809ebf42092ba9725671f353c119a058
 landing_ref: c5fc867
 progress_ref: "docs/交付/RPT-520-20261227-FTDV-REWORK.md"
@@ -20,6 +20,8 @@ rules_version: v1.69
 ts: 2026-12-27T16:10+08:00
 criteria: [{"id": "V-1 R1四条问答", "result": "PASS", "why": "B-09:39 后半句含落库授权，S-19:34 禁产物区并指 03-520Pro，同向；grep 无「不必落库」硬证据，已更正归因为闸降级+后半句读漏；见一"}, {"id": "V-2 R2时序链", "result": "PASS", "why": "099 R1=6e56cd3 (2026-12-13 00:53:32 +0800)，git log -S 定位唯一降warn提交；12-10~12-27 逐日表 12-15~12-26 全 0；见二"}, {"id": "V-3 R3三方案", "result": "PASS", "why": "甲/乙/丙含做法/影响面/回滚/风险，并正面回答 6a27851 自锁与可验证破法；见三"}, {"id": "V-4 R3未越权", "result": "PASS", "why": "未改条文/未升版/未挂闸/未动 detect:null 24 条；见五"}, {"id": "V-5 R4可执行", "result": "PASS", "why": "19901 判定式、复跑命令、四项 want 值、记账口径齐全；实测真查 4/4 GREEN；见四"}, {"id": "V-6 R5落行号", "result": "PASS", "why": "四家实名 + 每家 warn 行号 + 挂闸缺口调用点齐全；见四"}, {"id": "V-7 16/16不回退", "result": "PASS", "why": "cloud_delivery_gate.py --selftest RESULT 16/16 GREEN rc=0；见四"}, {"id": "V-8 命令与输出原文", "result": "PASS", "why": "R1-R5 每条附命令原文与输出原文，无「已验证/已确认」空话；见一~四与 RPT 报告"}]
 ---
+
+> **勘误记录（2026-12-29，INSTR-520-20261229-DLVANCHOR F 组）**：仅修正 front-matter `parent: 376c83e → c5fc867`（`ba682c0^=c5fc867`）；`commit: c5fc867` 为 `dlv_verify.py` 明文允许的合法锚，保持不变；正文一字未动。
 
 # DLV-520-20261228-FTDV · 补证 C 归因更正与 R1–R5 再取证
 
