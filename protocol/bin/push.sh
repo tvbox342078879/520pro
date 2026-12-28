@@ -76,7 +76,7 @@ say "对象 OK（非 shallow）"
 
 if [ "${SKIP_PREFLIGHT:-0}" = "1" ]; then
   say "对账 SKIP（SKIP_PREFLIGHT=1）"
-elif git fetch --quiet "$REMOTE" "$BRANCH" 2>/dev/null; then
+elif timeout 20 git -c http.version=HTTP/1.1 fetch --quiet "$REMOTE" "$BRANCH" 2>/dev/null; then
   A=$(git rev-list --count "$REMOTE/$BRANCH"..HEAD 2>/dev/null || echo '?')
   B=$(git rev-list --count "HEAD..$REMOTE/$BRANCH" 2>/dev/null || echo '?')
   say "对账：领先=$A 落后=$B"
@@ -118,7 +118,7 @@ while [ "$attempt" -le "$RETRIES" ]; do
 
   if [ -z "$(echo "$err" | grep -E '^fatal|^error')" ]; then
     # 用 FETCH_HEAD 取远端值：兼容 remote 是名字(origin) 与 URL/路径 两种写法
-    if ! git fetch --quiet "$REMOTE" "$BRANCH" 2>/dev/null; then
+    if ! timeout 20 git -c http.version=HTTP/1.1 fetch --quiet "$REMOTE" "$BRANCH" 2>/dev/null; then
       # 终验通道 1（fetch）抖动：改用 ls-remote 直查远端 ref。
       # 2026-12-12 实测（DLV-092R）：push rc=0 已成功，但 fetch 通道反复 TLS 中断 →
       # 旧逻辑 continue 重推，3 次后判 NET-3 FAIL——把"成功但验不了"写成"失败"，

@@ -239,7 +239,9 @@ def main():
         return selftest()
     if not a.proj:
         print("--proj 必填"); return 3
-    sh('git fetch -q origin "+refs/heads/*:refs/remotes/origin/*" --prune', a.hub)
+    _fo, _frc = sh('timeout 20 git -c http.version=HTTP/1.1 fetch -q origin "+refs/heads/*:refs/remotes/origin/*" --prune', a.hub)
+    if _frc != 0:
+        print(f"[LANDING-GATE] WARN 远端 fetch rc={_frc}（20s 限时，通道半通不卡死），降级用本地 refs 判定")
     repos = a.check_repo or CHECK_DEFAULT.get(a.proj, [a.hub])
     land = a.landing_repo or LANDING_DEFAULT.get(a.proj, a.hub)
     rc, res = check(a.proj, a.dlv, a.hub, land, repos, a.against, dlv_file=a.dlv_file)
