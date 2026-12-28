@@ -1,0 +1,29 @@
+{
+  "id": "DLV-ANCHOR",
+  "issue": "dlv_anchor_dual_track",
+  "instr": "INSTR-520-20261229-DLVANCHOR",
+  "created_by": "audit",
+  "ts": "2026-12-29T09:30+08:00",
+  "note": "锚点判据双轨制：dlv_check 的 DLV_ID_RE 禁 dlv_id 含连字符，dlv_verify 又用 dlv_id 拼文件名反查提交，只要文件名带 -REWORK/-RULE/-DEBT 就必然 NO-ANCHOR。根因是判据缺陷，不是填表错误。本文件是判据清单，逐条机检在 verify/dlvanchor_check.py。",
+  "assert": {
+    "file": "verify/dlvanchor_check.py",
+    "all_of": [
+      "AI520-DLVANCHOR-1",
+      "AI520-DLVANCHOR-2",
+      "AI520-DLVANCHOR-3",
+      "AI520-DLVANCHOR-4",
+      "AI520-DLVANCHOR-5",
+      "AI520-DLVANCHOR-6",
+      "AI520-DLVANCHOR-7"
+    ]
+  },
+  "expect": [
+    {"id": "AI520-DLVANCHOR-1", "desc": "锚点反查按单文件实际路径（os.path.relpath(p, repo)），源码中不得再用 dlv_id 拼 .md 反查", "neg": "改回 dlv_id 拼名则红"},
+    {"id": "AI520-DLVANCHOR-2", "desc": "FTDV-REWORK 与 BIDIR-RULE 判 ANCHOR-OK（父=证据提交），LEDGER-DEBT 判 WEAK-ANCHOR", "neg": "任一不符则红"},
+    {"id": "AI520-DLVANCHOR-3", "desc": "WEAK-ANCHOR 为独立码，与 NO-ANCHOR 分开计数与打印", "neg": "合并成一码则红"},
+    {"id": "AI520-DLVANCHOR-4", "desc": "字节断言不误吃 A=0 B=0、入池条目：0、6 条 等非字节文本", "neg": "注入 A=0 B=0 后 NO-ANCHOR 计数增加则红"},
+    {"id": "AI520-DLVANCHOR-5", "desc": "无法定位到文件的中性情形不计入 noa", "neg": "仍计入则红"},
+    {"id": "AI520-DLVANCHOR-6", "desc": "全局 ~/.codebuddy/push.sh 与仓内 protocol/bin/push.sh 可对齐（F1 转绿）或提供校验式报错并对齐命令", "neg": "全局保持旧版且静默放行则红"},
+    {"id": "AI520-DLVANCHOR-7", "desc": "DLV-520-20261229-LEDGER-DEBT.md 单头 commit=86f80a8 / parent=912d0d8 / landing_ref=86f80a8", "neg": "任一不符则红"}
+  ]
+}
