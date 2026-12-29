@@ -176,3 +176,24 @@ if bad:
 print('[preflight]   命名检查：plan 内交付件合规（或 plan 未声明交付件）')
 PY
 echo "[preflight] ---- 交付三件检查完毕 ----"
+
+# ---- 规则新鲜度（v1.71 · T1-0 挂点③，交付前自检，rc=5）--------------------
+# 码位 5 与 pull_rules 同义：规则不新鲜，不得交付。
+# 为什么不挂 dlv_check：那是纯离线的交付单格式校验（front-matter / 六段 / 结论词），
+# 联网查规则新鲜会让格式校验变慢，也把"单子格式对不对"和"规则新不新"搅成一件事。
+PF_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+if [ -f "$PF_ROOT/protocol/bin/pull_rules.sh" ]; then
+  if _pr_out="$(bash "$PF_ROOT/protocol/bin/pull_rules.sh" --quiet 2>&1)"; then
+    echo "[preflight] 规则新鲜度：$_pr_out"
+  else
+    _pr_rc=$?
+    echo "[preflight]   x 规则不新鲜（rc=$_pr_rc）——不得交付"
+    printf '%s\n' "$_pr_out" | sed 's/^/[preflight]     /'
+    echo "[preflight] 停手：git pull 取回最新正文与 RULES.ref.json 后重跑；不要跑 --write 把本地正文盖章成新版"
+    exit 5
+  fi
+else
+  echo "[preflight]   x 缺 protocol/bin/pull_rules.sh——开工包不完整，重取开工包"
+  exit 5
+fi
+echo "[preflight] ---- 规则新鲜度检查完毕 ----"

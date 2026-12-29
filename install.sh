@@ -253,9 +253,30 @@ deploy_generic_user() {
     fi
     echo "  ✅ BOOT_CHECK 三件规则装机一致（core-8 / 施工纪律 / 判定真源）"
   fi
+  # 规则新鲜度（v1.71 · T1-0 挂点②）：装机后必须确认本仓正文与 git 真源同版。
+  # 码位分工（D-26 附八①）：6 = BOOT_STALE（装了但内容不对，处置=重装）
+  #                          7 = 规则落后该拉新（处置=git pull 取新正文）
+  # 两者处置不同，不得混用，故各占一个码位。
+  if [ "$DRY" = 0 ] && [ -f "$ROOT/protocol/bin/pull_rules.sh" ]; then
+    if _pr_out="$(bash "$ROOT/protocol/bin/pull_rules.sh" --quiet 2>&1)"; then
+      echo "  · 规则新鲜度：$_pr_out"
+    else
+      _pr_rc=$?
+      echo "  ✗ RULES_STALE（rc=7）：本仓规则与真源不同版（pull_rules rc=$_pr_rc）" >&2
+      printf '%s\n' "$_pr_out" | sed 's/^/     /' >&2
+      echo "  ✗ 处置：git pull 取回最新正文与 RULES.ref.json 后重跑装机；不要手改 full_*，不要跑 --write 把本地正文盖章成新版" >&2
+      exit 7
+    fi
+  fi
   # 身份认领表分发（INSTR-520-20261217-111 C2）：真源唯一在 protocol/bin/actor_map.json，
   # 安装副本由本行产生；防历史手工散落副本漂移（真源改了副本没跟，回传口配错没人看见）。
   cp_bak "$ROOT/protocol/bin/actor_map.json" "$USER_DIR/protocol/bin/actor_map.json"
+  # T1-0：pull_rules 随装机下发（下的是脚本，不下全文；与 actor_map.json 同目录，不另建目录）
+  if [ -f "$ROOT/protocol/bin/pull_rules.sh" ]; then
+    cp_bak "$ROOT/protocol/bin/pull_rules.sh" "$USER_DIR/protocol/bin/pull_rules.sh"
+    chmod +x "$USER_DIR/protocol/bin/pull_rules.sh" 2>/dev/null || true
+    echo "  · 规则验真器已装：$USER_DIR/protocol/bin/pull_rules.sh"
+  fi
   for d in "$ROOT"/通用层/skills/*/; do
     [ -d "$d" ] || continue
     cp_bak "$d" "$USER_DIR/skills/$(basename "$d")"

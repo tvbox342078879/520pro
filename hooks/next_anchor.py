@@ -697,6 +697,26 @@ def main():
             msg += '\n' + env_anchor_line(_ea)
         else:
             msg += '\n⚠ 本仓无 ENV_ID.json：身份未登记，跨仓任务请先核对 env_id。'
+        # 规则新鲜度（v1.71 · T1-0 挂点①，开工前一次）：
+        # 软/硬由 enforce 决定。T1-0 阶段默认 soft——只注入提示、rc 0、不阻断开工；
+        # hard 态由 T5 转硬接入（连续 2 条 rc=1 且零误报才升），此处只留取值点，不在此现算。
+        try:
+            _pr = subprocess.run(['bash', os.path.join(root, 'protocol/bin/pull_rules.sh'), '--quiet'],
+                                 capture_output=True, text=True, timeout=25)
+            if _pr.returncode != 0:
+                _ls = ((_pr.stdout or '') + (_pr.stderr or '')).strip().splitlines()
+                _line = _ls[0] if _ls else ('RULES FAIL rc=%s' % _pr.returncode)
+                if (os.environ.get('RULES_ENFORCE') or 'soft').lower() == 'hard':
+                    print(json.dumps({'continue': False, 'hookSpecificOutput': {
+                        'hookEventName': 'SessionStart',
+                        'additionalContext':
+                            '⛔ 规则不新鲜（rc=7，enforce=hard）：' + _line +
+                            '｜处置：git pull 取回最新正文与 RULES.ref.json 后重新开工；不要跑 --write 把本地正文盖章成新版'}},
+                        ensure_ascii=False))
+                    return 7
+                msg += '\n⚠ 规则不新鲜（软态，不阻断）：' + _line + '｜处置：git pull 取回最新正文再动手'
+        except Exception:
+            pass  # 验真器缺失/异常不阻断开工；缺件由 install.sh 的 rc=7 兜住
         print(json.dumps({'continue': True,
                           'hookSpecificOutput': {'hookEventName': 'SessionStart',
                                                  'additionalContext': msg}},

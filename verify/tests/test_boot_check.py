@@ -25,6 +25,12 @@ INSTALL_SRC = open(INSTALL, encoding='utf-8').read()
 SELFCHECK = 'if bash "$ROOT/verify.sh" --target "$ROOT" >"$_vlog" 2>&1; then'
 assert SELFCHECK in INSTALL_SRC, 'verify.sh 自检段未命中'
 BASE_SRC = INSTALL_SRC.replace(SELFCHECK, 'if true; then', 1)
+# T1-0 挂点②（联网验真 pull_rules）同样与本校验块无关：网络抖动会让它 exit 7 并
+# 传导成 BOOT_CHECK 假红，进而触发 precommit_baseline 基线外新增自锁提交。
+# 该挂点由 verify/criteria/t10.json（T10-1~5）专验，本 fixture 只旁路变体脚本、不动真 install.sh。
+T10_GUARD = '  if [ "$DRY" = 0 ] && [ -f "$ROOT/protocol/bin/pull_rules.sh" ]; then'
+assert T10_GUARD in INSTALL_SRC, 'T1-0 规则新鲜度挂点未命中'
+BASE_SRC = BASE_SRC.replace(T10_GUARD, '  if false; then', 1)
 
 LINE1 = '  cp_bak "$ROOT/通用层/rules/core-8.md" "$USER_DIR/rules/core-8.md"\n'
 
