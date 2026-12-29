@@ -1,6 +1,7 @@
 # 交付纪律 v1（唯一真源）
 
-rules_version: v1.71
+rules_version: v1.72
+rules_version_note: v1.72（2026-12-30 用户批）：**版本标识即内容身份——本版为标识纠正，既有正文一字不动**——v1.71 末态正文因 D-26 附九从 144218B / sha256:9ae8cd72 变为 145472B / sha256:a813eaef，semver 却仍写 v1.71，导致同一 semver 指代两份不同正文、落后副本本地自比双绿（假绿）。本版仅升 patch 位并新增 D-26 附十立规，D-26 附九及其余既有条文原文零改动。
 rules_version_note: v1.71（2026-12-29 用户批）：**规则落后态与闸坏态分流——落后不等于闸坏，豁免不等于没人看**——新增 D-26 附八。起因：`rules_fresh.sh` 判「本机规则副本落后于真源」时返 `rc=1`，按 D-26 附三原判据「`rc≠0` 连续 3 次同脚本同日」会被误报成 `GATE_STUCK`（闸自己坏了），而它其实是健康闸在如实报告落后态——两者处置完全不同：落后该拉新，闸坏该修环境。同时 `rc`（0/1/2）与 `enforce`（soft/hard）两层语义此前混在一个字段里，「硬态开工码」无处安放。本版一并收口：① 两层语义分开、`enforce` 不落盘由 `next_anchor.py` 现算、硬态开工码 7（与 6 `BOOT_STALE` 分开）；② `rules_fresh.sh` 豁免 `GATE_STUCK`，改由 `RULES_BEHIND_STUCK` 连续 **5** 条盯（`note` 带 `behind_streak=N`）；③ 豁免的三条兜底（恒 2 由 `SOURCE_UNREACHABLE`、恒误报 1 由 `sync_ref.py --check` 反证、恒 0 由 `BOOT_STALE`/`SOURCE_DRIFT`）；④ `full_*` 是缓存不是真值，`pull_rules` 证拉取完整性、`SOURCE_DRIFT` 证 ref 是否当前真值，两闸必须都跑。同步把 `_gate_log.py` 的 docstring 口径改为「会计两条红即停」。
 rules_version_note: v1.70（2026-12-27 用户批）：**覆盖率闸——每个模块必须有判据，缺一块不许发版**——新增 D-47。起因：诊断中心规划 §8 闸2「coverage = 有判据模块数 / 全部模块数，<100% 不许发版」自 2026-12-16 定稿起一直未实现；ai520 vc28 手机端 12 项自检全绿而电脑侧 4 个判据脚本里 3 个是坏的（基线过期 / 探针编译不过 / 读已删文件直接崩），形成「假绿」。落点选在**交付闸**（`dlv_check`）而非派单闸（`instr_lint`）：规划口径是"<100% 不许发版"，不是"不许派单"；落派单闸会把未覆盖模块的施工全部卡死。同时补两条防冤案：① 模块名与判据文件名对不上时允许 `declared_modules.json` 用对象形式给显式 `criteria`（如 `core` 的判据在 `verify/base01_check.py`、`scan` 的在 `verify/qr_push_check.py`），只写字符串名会被误判为缺失；② 明确覆盖率闸只管"有没有判据"，判据是否跑得动不在本条范围（脚本崩溃/超时/抛异常一律记 FAIL，不得静默，见 D-47.7）。`forward: true`，按 `dlv_id` 的 `YYYYMMDD ≥ 20261228` 判定生效。
 rules_version_note: v1.69（2026-12-26 用户批）：**结论取证四要素——治「结论无锚」模式**——新增 D-46（FT-520-20261226-D46-CONCLUSION-FOUR，审计 `NOTICE-520-20261226-D46-APPROVED`）；四字段 `source_head`/`commands[]`/`observed_output[]`/`minimal_repro`、12 个红标签与 `forward: true` 全部按批准稿原文入真源，并补明 `forward` 边界按单号日期 `YYYYMMDD` 判定（DLV front-matter 无 `ts` 字段）；判据 `protocol/bin/conclusion_gate.py` 原样迁 hub，不得改字段名与红标签口径。
@@ -441,6 +442,16 @@ builder 现在能：`fetch/commit/push/dlv/real_device/deliver`；**不能**：`
 **③ 历史交付单零改动。** 已被验收过的历史交付单是被验收的原始凭据，不回改原文；如需补注，只能另加勘误段，不得改原文。
 
 **④ 机检只报 WARN。** `verify/bare_fingerprint_check.py` 扫描指定 docs 目录，对裸指纹输出 `WARN BARE_FINGERPRINT <文件>:<行> <值> algo=<算法>` 与总数/分布；WARN 不影响脚本退出码（恒 0），不拦正常流程。
+
+**D-26 附十：版本标识即内容身份（v1.72，只加不删，不新增条号）。** 起因：v1.71 末态因正门连带同步 `full_*` 增入 D-26 附九（144218B → 145472B）却未升号，iAn 停在旧正文、其 `rules_gate` 与 `sync_ref --check` 仍双双 PASS，形成「同一 semver 两份正文」的假绿。立四条：
+
+**① 内容变必升 semver。** 真源正文有任何内容变化（含「按正门连带同步 `full_*`」这类只增条文的改动），`semver` 必须升，至少动 patch 位；不得把内容变更留在旧 semver 名下。
+
+**② 禁止同一个 semver 承载两份不同正文。** `semver` 是内容身份，不是标签；同一版本号必须逐字对应唯一正文，副本自比全绿不能替代与真源身份比对。
+
+**③ 升号不得夹带。** 升 semver 时正文除版本标识行、新增的版本 `note` 行与当次明确授权新增的附则外，不得顺带改动任何既有条文，防止「升号」变成夹带内容的通道。
+
+**④ 与 D-26 附九的分工。** 附九管「指纹怎么写」，附十管「版本号怎么动」；`full_*` 是内容指纹，`semver` 是内容身份，二者不得互相替代。
 
 ### D-27 记忆不构成证据（认知同源）
 

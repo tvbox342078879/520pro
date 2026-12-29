@@ -1,8 +1,8 @@
 {
   "schema": "rules-version/v1",
-  "semver": "v1.71",
-  "rules_blob": "72394acf1eec15242de8d8acdcdf079754fad9ec",
-  "updated_at": "2026-12-29T22:58:49+08:00",
+  "semver": "v1.72",
+  "rules_blob": "2fd82e883cb17d96c6c249c2cf311d83f55ce10a",
+  "updated_at": "2026-12-29T23:44:49+08:00",
   "updated_by": "rules_gate.sh --write",
   "note": "版本唯一真源。semver 必须与 DELIVERY-RULES.md 头的 rules_version 相等（闸校验）；rules_blob 为文件内容 sha1，供副本一致性。人手只改一处 semver，本文件由脚本自动写，禁止手改。"
 }
