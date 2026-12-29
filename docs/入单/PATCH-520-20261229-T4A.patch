@@ -1,0 +1,126 @@
+diff --git a/protocol/bin/rules_gate.sh b/protocol/bin/rules_gate.sh
+index e8e72d8..14852d1 100755
+--- a/protocol/bin/rules_gate.sh
++++ b/protocol/bin/rules_gate.sh
+@@ -16,10 +16,10 @@ HUB="${2:-$(cd "$(dirname "$0")/../.." && pwd)}"
+ RULES="$HUB/protocol/DELIVERY-RULES.md"
+ VER="$HUB/protocol/VERSION.json"
+ 
+-if [ ! -f "$RULES" ]; then echo "RULES_GATE FAIL NO_RULES 缺 $RULES"; exit 2; fi
++if [ ! -f "$RULES" ]; then echo "RULES_GATE FAIL NO_RULES 缺 $RULES；本仓是全文仓，正文应随仓分发，缺失说明开工包不完整——重取开工包，不要手抄一份补进来"; exit 2; fi
+ 
+ head_semver=$(sed -n 's/^rules_version:[[:space:]]*//p' "$RULES" | head -1 | tr -d '\r ')
+-if [ -z "$head_semver" ]; then echo "RULES_GATE FAIL NO_SEMVER 规则头缺 rules_version 字段"; exit 2; fi
++if [ -z "$head_semver" ]; then echo "RULES_GATE FAIL NO_SEMVER 规则头缺 rules_version 字段；正文被改坏了（头行是版本唯一标识），从 git 取回原文，不要手工补一行"; exit 2; fi
+ 
+ # FAMILY-001 修复（2026-12-12）：VERSION 的 note 写明「rules_blob 为文件内容 sha1」，
+ # 但这里用 git hash-object 算的是 blob hash（sha1("blob <len>\0"+content)），两者不同值，
+@@ -54,7 +54,7 @@ PY
+   exit 0
+ fi
+ 
+-if [ ! -f "$VER" ]; then echo "RULES_GATE FAIL NO_VERSION 缺 VERSION.json，先跑 --write"; exit 5; fi
++if [ ! -f "$VER" ]; then echo "RULES_GATE FAIL NO_VERSION 缺 VERSION.json；跑 bash protocol/bin/rules_gate.sh --write 按正文重建（本仓是全文仓，--write 会按正文重算 rules_blob）"; exit 5; fi
+ 
+ vals=$(python3 -c "
+ import json
+@@ -67,12 +67,12 @@ ver_blob=$(echo "$vals" | cut -d' ' -f2)
+ fail=0
+ 
+ if [ "$head_semver" != "$ver_sem" ]; then
+-  echo "RULES_GATE FAIL VERSION_DRIFT 规则头=$head_semver 但 VERSION.json=$ver_sem（两处手抄不一致）"
++  echo "RULES_GATE FAIL VERSION_DRIFT 规则头=$head_semver 但 VERSION.json=$ver_sem（两处手抄不一致）；若正文是对的版本，跑 bash protocol/bin/rules_gate.sh --write 让 VERSION.json 跟随正文头；若正文本身旧，先按 STALE_RULES 处理，不要用 --write 固化"
+   fail=1
+ fi
+ 
+ if [ "$local_blob" != "$ver_blob" ]; then
+-  echo "RULES_GATE FAIL VERSION_STALE VERSION.json 未跟随规则文件（本地 blob=$local_blob 记录=$ver_blob），跑 --write"
++  echo "RULES_GATE FAIL VERSION_STALE VERSION.json 未跟随规则文件（本地 blob=$local_blob 记录=$ver_blob）；跑 bash protocol/bin/rules_gate.sh --write 让记录跟上正文"
+   fail=1
+ fi
+ 
+@@ -85,10 +85,10 @@ if git -C "$HUB" rev-parse --verify -q origin/main >/dev/null 2>&1; then
+   # 空管道经 sha1sum 产出空文件 sha1（da39a3ee...），绕过 -z 检查会把通道故障误报为 STALE_RULES；
+   # 显式判空 blob，保证「读不到」报 REMOTE_UNREADABLE 而非规则失效（FAMILY-001 同型加固）。
+   if [ -z "$remote_blob" ] || [ "$remote_blob" = "da39a3ee5e6b4b0d3255bfef95601890afd80709" ]; then
+-    echo "RULES_GATE FAIL REMOTE_UNREADABLE 远端规则读不到（fetch 失败或 FETCH_HEAD 为空；空 blob sha1 不算真值），不许当通过"
++    echo "RULES_GATE FAIL REMOTE_UNREADABLE 远端规则读不到（fetch 失败或 FETCH_HEAD 为空；空 blob sha1 不算真值），不许当通过；这是通道问题不是规则旧了——查网络/凭据后重跑本闸，不要跑 --write（会把离线状态固化成"已同步"）"
+     fail=1
+   elif [ "$local_blob" != "$remote_blob" ]; then
+-    echo "RULES_GATE FAIL STALE_RULES 本地副本($local_blob) != 远端真源($remote_blob)，先 bash protocol/bin/bootstrap.sh"
++    echo "RULES_GATE FAIL STALE_RULES 本地副本($local_blob) != 远端真源($remote_blob)；先 git pull 取回真源再重跑本闸。不要跑 --write——--write 只按本地正文重算 VERSION/ref 指纹，会把落后正文当成新版固化。换机/重装用 bash bootstrap.sh <repo> --install（<repo> 必填，脚本在仓根，不在 protocol/bin/）"
+     fail=1
+   fi
+ else
+@@ -97,12 +97,12 @@ else
+   want_sha=$(python3 -c "import json;print(json.load(open('$RREF')).get('pointer_sha256',''))" 2>/dev/null || echo "")
+   got_sha=$(sha256sum "$RULES" | cut -d' ' -f1)
+   if [ -n "$want_sha" ] && [ "$got_sha" != "$want_sha" ]; then
+-    echo "RULES_GATE FAIL POINTER_MISMATCH 本机规则页(${got_sha:0:12}) != RULES.ref 记录的指针页(${want_sha:0:12})，包不是官方那一版"
++    echo "RULES_GATE FAIL POINTER_MISMATCH 本机规则页(${got_sha:0:12}) != RULES.ref 记录的指针页(${want_sha:0:12})，包不是官方那一版；重下开工包，不要改 RULES.ref 的 pointer_* 去迁就手头这份"
+     fail=1
+   elif [ -n "$want_sha" ]; then
+     echo "RULES_GATE INFO POINTER_OK 无 git 仓，改用指针页 sha256 比对通过"
+   else
+-    echo "RULES_GATE WARN NO_REMOTE 无 origin/main 引用，且 RULES.ref 未记录指针页哈希 → 副本时效未验"
++    echo "RULES_GATE WARN NO_REMOTE 无 origin/main 引用，且 RULES.ref 未记录指针页哈希 → 副本时效未验；补 git remote 或改用带 ref 的开工包，不要靠 --write 把未知洗成通过"
+     RCOND=1
+   fi
+ fi
+@@ -110,7 +110,7 @@ fi
+ # ④ 规则正文与身份证台账双向一致（v1.38 · D-28 附）
+ if [ -f "$HUB/protocol/RULES-REGISTRY.json" ]; then
+   if ! python3 "$HUB/protocol/bin/rules_audit.py" --consistency >/tmp/rg_reg.txt 2>&1; then
+-    echo "RULES_GATE FAIL REGISTRY_MISMATCH 正文与 RULES-REGISTRY.json 不一致（新增/退役必须同步台账，见 D-28 附）"
++    echo "RULES_GATE FAIL REGISTRY_MISMATCH 正文与 RULES-REGISTRY.json 不一致（新增/退役必须同步台账，见 D-28 附）；改正文的条号必须与台账同批改，跑 --write 不解决这个（它只刷指纹不补条号）"
+     sed 's/^/  /' /tmp/rg_reg.txt | head -4
+     fail=1
+   fi
+diff --git a/verify/criteria/t4hint.json b/verify/criteria/t4hint.json
+new file mode 100644
+index 0000000..63da14a
+--- /dev/null
++++ b/verify/criteria/t4hint.json
+@@ -0,0 +1,42 @@
++{
++  "id": "T4HINT",
++  "issue": "rules_gate_hint_must_match_error_code",
++  "instr": "INSTR-520-20261229-T4A",
++  "created_by": "audit",
++  "ts": "2026-12-29T22:40+08:00",
++  "note": "笼统提示会把人引向错误动作。最典型：STALE_RULES（正文落后远端）时若提示「跑 --write」，--write 会按落后的本地正文重算 VERSION/ref 指纹，把错版正文固化成「已同步」。本单把 rules_gate.sh 的十条输出逐码改对：STALE_RULES 只许提 git pull、明确禁止 --write；VERSION_DRIFT/VERSION_STALE 才提 --write；REMOTE_UNREADABLE 归为通道问题不许 --write 洗白；REGISTRY_MISMATCH 说明 --write 解决不了（它不补条号）。另修一处死路径：原文提示 `bash protocol/bin/bootstrap.sh`，而该脚本在仓根，protocol/bin/ 下没有这个文件。",
++  "assert": {
++    "files": [
++      "protocol/bin/rules_gate.sh"
++    ],
++    "command": "cd <repo> && printf '\\n<!-- probe -->\\n' >> protocol/DELIVERY-RULES.md && bash protocol/bin/rules_gate.sh; git checkout -- protocol/DELIVERY-RULES.md",
++    "all_of": [
++      "T4HINT-1",
++      "T4HINT-2",
++      "T4HINT-3",
++      "T4HINT-4"
++    ]
++  },
++  "expect": [
++    {
++      "id": "T4HINT-1",
++      "desc": "STALE_RULES 提示同时含「git pull」与「不要跑 --write」，且不再出现 protocol/bin/bootstrap.sh 死路径",
++      "neg": "提示仍指向 --write 或仍写 protocol/bin/bootstrap.sh 则红"
++    },
++    {
++      "id": "T4HINT-2",
++      "desc": "VERSION_DRIFT / VERSION_STALE / NO_VERSION 提示给出 bash protocol/bin/rules_gate.sh --write；造 VERSION_STALE 后按其执行，该码消失",
++      "neg": "执行后码仍在则红"
++    },
++    {
++      "id": "T4HINT-3",
++      "desc": "提示语不出现另一仓命令（hub-main / delivery-hub / hub 的 sync_ref）；520pro 上不得提示去跑 hub 侧工具",
++      "neg": "出现跨仓命令则红"
++    },
++    {
++      "id": "T4HINT-4",
++      "desc": "正常态未被改坏：基线（隔离 HOME）仍 RULES_GATE PASS v1.71 blob=f76fb282 mode=full 四处一致",
++      "neg": "基线由 PASS 变 FAIL 则红"
++    }
++  ]
++}

@@ -1,0 +1,42 @@
+{
+  "id": "T4HINT",
+  "issue": "rules_gate_hint_must_match_error_code",
+  "instr": "INSTR-520-20261229-T4A",
+  "created_by": "audit",
+  "ts": "2026-12-29T22:40+08:00",
+  "note": "笼统提示会把人引向错误动作。最典型：STALE_RULES（正文落后远端）时若提示「跑 --write」，--write 会按落后的本地正文重算 VERSION/ref 指纹，把错版正文固化成「已同步」。本单把 rules_gate.sh 的十条输出逐码改对：STALE_RULES 只许提 git pull、明确禁止 --write；VERSION_DRIFT/VERSION_STALE 才提 --write；REMOTE_UNREADABLE 归为通道问题不许 --write 洗白；REGISTRY_MISMATCH 说明 --write 解决不了（它不补条号）。另修一处死路径：原文提示 `bash protocol/bin/bootstrap.sh`，而该脚本在仓根，protocol/bin/ 下没有这个文件。",
+  "assert": {
+    "files": [
+      "protocol/bin/rules_gate.sh"
+    ],
+    "command": "cd <repo> && printf '\\n<!-- probe -->\\n' >> protocol/DELIVERY-RULES.md && bash protocol/bin/rules_gate.sh; git checkout -- protocol/DELIVERY-RULES.md",
+    "all_of": [
+      "T4HINT-1",
+      "T4HINT-2",
+      "T4HINT-3",
+      "T4HINT-4"
+    ]
+  },
+  "expect": [
+    {
+      "id": "T4HINT-1",
+      "desc": "STALE_RULES 提示同时含「git pull」与「不要跑 --write」，且不再出现 protocol/bin/bootstrap.sh 死路径",
+      "neg": "提示仍指向 --write 或仍写 protocol/bin/bootstrap.sh 则红"
+    },
+    {
+      "id": "T4HINT-2",
+      "desc": "VERSION_DRIFT / VERSION_STALE / NO_VERSION 提示给出 bash protocol/bin/rules_gate.sh --write；造 VERSION_STALE 后按其执行，该码消失",
+      "neg": "执行后码仍在则红"
+    },
+    {
+      "id": "T4HINT-3",
+      "desc": "提示语不出现另一仓命令（hub-main / delivery-hub / hub 的 sync_ref）；520pro 上不得提示去跑 hub 侧工具",
+      "neg": "出现跨仓命令则红"
+    },
+    {
+      "id": "T4HINT-4",
+      "desc": "正常态未被改坏：基线（隔离 HOME）仍 RULES_GATE PASS v1.71 blob=f76fb282 mode=full 四处一致",
+      "neg": "基线由 PASS 变 FAIL 则红"
+    }
+  ]
+}
