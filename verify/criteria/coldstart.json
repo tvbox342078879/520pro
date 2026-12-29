@@ -1,0 +1,56 @@
+{
+  "id": "COLDSTART",
+  "issue": "coldstart_gate_proposal_evidence_check",
+  "instr": "INSTR-520-20261229-COLDSTART-EVID",
+  "created_by": "audit",
+  "ts": "2026-12-30T00:30+08:00",
+  "note": "COLD-START 生效闸提案（520 侧出）经审计侧复核，列出 5 处硬伤与 8 处盲区。本单要求 520 对每一处自行复跑取证，判断审计侧结论成立与否。禁止照抄审计侧结论当证据。",
+  "assert": {
+    "files": [
+      "docs/交付/DLV-520-20261229-COLDSTART-EVID.md"
+    ],
+    "all_of": ["E-1", "E-2", "E-3", "E-4", "E-5", "E-6", "E-7", "E-8"]
+  },
+  "expect": [
+    {
+      "id": "E-1",
+      "desc": "退出码全景表：列出 520pro/install.sh、protocol/bin/rules_gate.sh、protocol/bin/rules_fresh.sh、protocol/bin/dlv.sh、hooks/next_anchor.py、audit/accept.sh 六处现行全部 exit 码，每条给码值/语义/出处文件与行号；并列出冷启动闸若取 0/2/3/4/5/6/7/8 会与哪些撞车",
+      "neg": "只列部分脚本，或只写结论不给行号，则红"
+    },
+    {
+      "id": "E-2",
+      "desc": "install_runtime 抽取的副本账：给出 520pro/install.sh 中 deploy_generic_user + BOOT_CHECK + core.hooksPath 三段的行号边界、抽取后会移除多少行、调用点写在哪；证明抽取后全生态该逻辑只有一份实现",
+      "neg": "抽取后 520pro 原段仍保留（两份副本），或未给出删除行数，则红"
+    },
+    {
+      "id": "E-3",
+      "desc": "三份 next_anchor.py 差异实测：列出仓内真源 / 520 本机 / 审计侧本机 的行数与 sha1，并对『硬态』相关符号（hard、behind_streak、rules_fresh、返回 7）逐项给命中计数；给出审计侧 780 行版缺哪些函数（逐函数名对比）",
+      "neg": "只给行数不给 sha1，或只给总数不做符号级对比，则红"
+    },
+    {
+      "id": "E-4",
+      "desc": "pull_rules.sh 支持参数清单：grep 出全部参数解析点与用法行，逐条列参数名与作用；明确 --check-repo 是否存在",
+      "neg": "未实际 grep 就断言，则红"
+    },
+    {
+      "id": "E-5",
+      "desc": "回滚账：列出 install.sh 升唯一入口会改动的全部文件（含 install.sh/join.sh/AGENTS.md/IDENTITY.md/settings.json/hooks 与用户级 rules），每个给『装前备份到哪、回滚用什么命令』",
+      "neg": "没有逐文件回滚命令，只写『git revert 可回退』，则红"
+    },
+    {
+      "id": "E-6",
+      "desc": "join.sh 写身份卡行为实测：在临时目录复制一份 hub（或造等价目录）跑 join.sh，观察 AGENTS.md 是被 > 覆盖还是 >> 追加；并给出『目标文件已有他人身份卡时当前会不会覆盖』的实证输出",
+      "neg": "只读代码下结论不做实测，或实测不在隔离目录里跑（污染真仓），则红"
+    },
+    {
+      "id": "E-7",
+      "desc": "runlog 归属实测：分别列出 520pro 与 hub 是否有 protocol/gates/runlog.jsonl、是否有 rules_fresh.sh、runlog 由哪个脚本写入；明确在 hub 跑『每次 push 有新增行』这条判据会得到什么结果",
+      "neg": "未区分两仓，或断言 hub 也有 runlog，则红"
+    },
+    {
+      "id": "E-8",
+      "desc": "两条归一：①ai520 分支（delivery-hub#ai520）的规则件清单——有无 DELIVERY-RULES.md 全文/指针页、RULES.ref.json 关键字段、VERSION.json、rules_gate.sh、pull_rules.sh，逐项给实测值；②identity-gate.sh 第二参的语义（读脚本给行号），并给出正确调用形式与错误调用会得到什么码",
+      "neg": "漏任一条，或身份卡调参不看脚本就写，则红"
+    }
+  ]
+}
