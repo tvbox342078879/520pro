@@ -606,6 +606,11 @@ echo
 if [ "$DRY" = 0 ]; then
   if [ "$SCOPE" = "capability" ]; then
     echo " · 自检：capability 隔离模式，跳过用户级全量自检（按设计，非降级）"
+  elif [ "${FRESH_SKIP_VERIFY:-0}" = "1" ]; then
+    # 换机验证（gate_liveness.py --fresh）专用旁路：那一侧要证的是「装出来的钩子有没有牙」，
+    # 不是仓级全量自检。全量自检在 clone 里跑 300s 起，会把换机验证本身拖死。
+    # 仅在显式置位时跳过；不置位时行为与原版逐字相同，默认语义不变。
+    echo " · 自检：FRESH_SKIP_VERIFY=1，跳过仓级全量自检（换机验证只验钩子，按设计非降级）"
   else
     _vlog="${TMPDIR:-/tmp}/_520_install_verify.log"
     echo " [装机自检] bash verify.sh --target $ROOT"
