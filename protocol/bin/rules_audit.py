@@ -19,17 +19,69 @@ import re, json, sys, os, subprocess, datetime, pathlib
 HUB = pathlib.Path(__file__).resolve().parents[2]
 
 
+POINTER_MARK = "正文不在这里"
+MIN_BODY_BYTES = 3000
+
+
+def _is_pointer(path):
+    """本机拿到的规则文件是不是指针页（v1.49 起施工方机器只有指针页，没有判据全文）"""
+    try:
+        txt = path.read_text(encoding="utf-8")
+    except Exception:
+        return False
+    return POINTER_MARK in txt and len(txt) < 6000
+
+
 def _rules_path():
-    """正文优先顺序：RULES_SRC > 私有仓本地副本 > 仓内文件（v1.49 起仓内是指针页）"""
+    """正文选源并留痕（v1.71 · T1-A）：每个候选都要裁决，选错与选对必须长得不一样。
+
+    原实现是 `for c in cands: if c.exists() and c.stat().st_size > 3000: return c`——
+    「静默选一个」：选对和选错都只返回一个路径、都不说话。实锤：本机
+    `~/work/rules-priv/DELIVERY-RULES.md`（v1.68 / 45 条 / 130601 B）过了 >3000 这道门，
+    被当成正文去比 v1.71 的 47 条台账，报 REGISTRY_MISMATCH；而仓内那份其实全绿，
+    从输出上完全看不出是选错了源。
+
+    本版：逐个候选裁决，结论一律打到 stderr（不污染 stdout 既有输出契约）。
+    选中项若不是仓内那份、而仓内那份同时存在，另打 SHADOWED——这一条是本次事故的真正解药：
+    它把「你以为在比仓内正文，其实在比一份私人副本」当场点破。
+    """
+    in_repo = HUB / "protocol" / "DELIVERY-RULES.md"
     cands = []
     if os.environ.get("RULES_SRC"):
-        cands.append(pathlib.Path(os.environ["RULES_SRC"]))
-    cands.append(pathlib.Path(os.path.expanduser("~/work/rules-priv/DELIVERY-RULES.md")))
-    cands.append(HUB / "protocol" / "DELIVERY-RULES.md")
-    for c in cands:
-        if c.exists() and c.stat().st_size > 3000:
-            return c
-    return HUB / "protocol" / "DELIVERY-RULES.md"
+        cands.append((pathlib.Path(os.environ["RULES_SRC"]), "env:RULES_SRC"))
+    cands.append((pathlib.Path(os.path.expanduser("~/work/rules-priv/DELIVERY-RULES.md")), "private"))
+    cands.append((in_repo, "repo"))
+
+    chosen, chosen_tag = None, None
+    for c, tag in cands:
+        if not c.exists():
+            print("RULES_SRC_REJECT tag=%s reason=ABSENT path=%s" % (tag, c), file=sys.stderr)
+            continue
+        size = c.stat().st_size
+        if size <= MIN_BODY_BYTES:
+            print("RULES_SRC_REJECT tag=%s reason=TOO_SMALL bytes=%d" % (tag, size), file=sys.stderr)
+            continue
+        if _is_pointer(c):
+            print("RULES_SRC_REJECT tag=%s reason=POINTER_PAGE_REJECT bytes=%d" % (tag, size), file=sys.stderr)
+            continue
+        if chosen is None:
+            chosen, chosen_tag = c, tag
+            print("RULES_SRC_RESOLVED tag=%s path=%s bytes=%d" % (tag, c, size), file=sys.stderr)
+
+    if chosen is None:
+        print("RULES_SRC_EMPTY NO_RULES_BODY 全部候选被拒（ABSENT / TOO_SMALL / POINTER_PAGE_REJECT），"
+              "退回仓内路径但该文件不可用", file=sys.stderr)
+        return in_repo
+
+    if chosen_tag != "repo" and in_repo.exists():
+        try:
+            same = chosen.resolve() == in_repo.resolve()
+        except Exception:
+            same = False
+        if not same:
+            print("RULES_SRC_SHADOWED chosen=%s shadowed=%s —— 选中项不是仓内那份，仓内正文被遮蔽；"
+                  "两者版本不同时，本结论只代表 %s" % (chosen, in_repo, chosen), file=sys.stderr)
+    return chosen
 
 
 RULES = _rules_path()
@@ -61,17 +113,6 @@ def load_registry():
         sys.exit(5)
     return json.load(open(REG, encoding="utf-8"))
 
-POINTER_MARK = "正文不在这里"
-
-
-def _is_pointer(path):
-    """本机拿到的规则文件是不是指针页（v1.49 起施工方机器只有指针页，没有判据全文）"""
-    try:
-        txt = path.read_text(encoding="utf-8")
-    except Exception:
-        return False
-    return POINTER_MARK in txt and len(txt) < 6000
-
 
 def consistency(reg, quiet=False):
     # v1.52 双模（挂 D-28 附，不新增条号）：施工方机器无全文，一致性无法在本机判定。
@@ -82,8 +123,9 @@ def consistency(reg, quiet=False):
         reg_ids = set(reg["rules"].keys())
         extra = sorted(body_ids - reg_ids)
         if extra:
-            if not quiet:
-                print("RULES_AUDIT 一致性 FAIL REGISTRY_MISMATCH 指针页列了台账没有的条号：%s" % " ".join(extra))
+            # v1.71 修静默：失败一律打印（quiet 只压成功播报，不压失败详情）
+            print("RULES_AUDIT 一致性 FAIL REGISTRY_MISMATCH 指针页列了台账没有的条号：%s" % " ".join(extra),
+                  file=sys.stderr)
             return False
         print("RULES_AUDIT 一致性 SKIP_POINTER 本机为指针页（无判据全文），双向一致由作者侧校验；指针页 %d 个条号 ⊆ 台账 %d 条，无越界" % (len(body_ids), len(reg_ids)), flush=True)
         return True
@@ -93,13 +135,18 @@ def consistency(reg, quiet=False):
     only_body = sorted(body_ids - reg_ids)
     only_reg = sorted(reg_ids - body_ids)
     ok = not only_body and not only_reg
-    if not quiet:
-        if ok:
+    # v1.71 修静默：rules_gate.sh 用 --consistency（quiet）调，原来失败只剩 rc=5、看不到条号。
+    # 现在成功播报仍受 quiet 控制，失败详情一律输出。
+    if ok:
+        if not quiet:
             print("RULES_AUDIT 一致性 PASS 正文 %d 条 == 台账 %d 条（双向对齐）" % (len(body_ids), len(reg_ids)))
-        else:
-            print("RULES_AUDIT 一致性 FAIL REGISTRY_MISMATCH")
-            if only_body: print("  正文有、台账无：%s" % " ".join(only_body))
-            if only_reg:  print("  台账有、正文无：%s" % " ".join(only_reg))
+    else:
+        print("RULES_AUDIT 一致性 FAIL REGISTRY_MISMATCH 正文 %d 条 vs 台账 %d 条 源=%s"
+              % (len(body_ids), len(reg_ids), RULES), file=sys.stderr)
+        if only_body:
+            print("  正文有、台账无：%s" % " ".join(only_body), file=sys.stderr)
+        if only_reg:
+            print("  台账有、正文无：%s" % " ".join(only_reg), file=sys.stderr)
     return ok
 
 def gate_runs(repo):
