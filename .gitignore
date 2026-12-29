@@ -109,6 +109,10 @@ protocol/bin/*
 # 脚本入库白名单，非审计豁免表；520 出稿，审批入真源升版后原样迁 hub，不自行改口径。
 !protocol/bin/conclusion_gate.py
 !protocol/bin/cloud_delivery_gate.py
+# D-26 附八（v1.71）规则真源指纹同步器：正文改完必须同笔跑它重算 full_*，
+# 否则 pull_rules 拿过期指纹判"拉错了"。属判据运行依赖，必须入库，否则新机 clone 无法复现。
+# 同 070/076/081：脚本入库白名单，非审计豁免表。
+!protocol/bin/sync_ref.py
 plan/*
 !plan/*.json
 !plan/progress.py

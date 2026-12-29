@@ -1,6 +1,7 @@
 # 交付纪律 v1（唯一真源）
 
-rules_version: v1.70
+rules_version: v1.71
+rules_version_note: v1.71（2026-12-29 用户批）：**规则落后态与闸坏态分流**——新增 D-26 附八。起因：`GATE_STUCK`（同脚本同日 `rc≠0` 连续 3 次）把「规则落后」误判成「闸坏」，而 `rules_fresh.sh` 的 `rc=1` 正是落后态；反过来按 gate 名无条件豁免又会让该闸真坏了永远不亮。改法三条：① `rules_fresh.sh` 从 `GATE_STUCK` 豁免，其落后程度改由独立判据 `RULES_BEHIND_STUCK`（连续 5 条 `rc=1`）盯；② 三态 `rc`（0/1/2）与拦截级别 `enforce`（soft/hard）分成两层，`enforce` 不落盘由 `next_anchor.py` 现算，硬态开工码 7；③ `full_*` 定位为缓存不是真值，`SOURCE_DRIFT` 以正文实时 sha 为基准，新增 `protocol/bin/sync_ref.py` 在改正文同笔重算。另：v1.70 记「rules_version_note: v1.70」一条保留在下方。
 rules_version_note: v1.70（2026-12-27 用户批）：**覆盖率闸——每个模块必须有判据，缺一块不许发版**——新增 D-47。起因：诊断中心规划 §8 闸2「coverage = 有判据模块数 / 全部模块数，<100% 不许发版」自 2026-12-16 定稿起一直未实现；ai520 vc28 手机端 12 项自检全绿而电脑侧 4 个判据脚本里 3 个是坏的（基线过期 / 探针编译不过 / 读已删文件直接崩），形成「假绿」。落点选在**交付闸**（`dlv_check`）而非派单闸（`instr_lint`）：规划口径是"<100% 不许发版"，不是"不许派单"；落派单闸会把未覆盖模块的施工全部卡死。同时补两条防冤案：① 模块名与判据文件名对不上时允许 `declared_modules.json` 用对象形式给显式 `criteria`（如 `core` 的判据在 `verify/base01_check.py`、`scan` 的在 `verify/qr_push_check.py`），只写字符串名会被误判为缺失；② 明确覆盖率闸只管"有没有判据"，判据是否跑得动不在本条范围（脚本崩溃/超时/抛异常一律记 FAIL，不得静默，见 D-47.7）。`forward: true`，按 `dlv_id` 的 `YYYYMMDD ≥ 20261228` 判定生效。
 rules_version_note: v1.69（2026-12-26 用户批）：**结论取证四要素——治「结论无锚」模式**——新增 D-46（FT-520-20261226-D46-CONCLUSION-FOUR，审计 `NOTICE-520-20261226-D46-APPROVED`）；四字段 `source_head`/`commands[]`/`observed_output[]`/`minimal_repro`、12 个红标签与 `forward: true` 全部按批准稿原文入真源，并补明 `forward` 边界按单号日期 `YYYYMMDD` 判定（DLV front-matter 无 `ts` 字段）；判据 `protocol/bin/conclusion_gate.py` 原样迁 hub，不得改字段名与红标签口径。
 rules_version_note: v1.68（2026-12-24 用户批）：**规则分发退役 keysrv——git 是唯一分发通道**（FT-20261224-03）——D-26 附四加 v1.68 修订块：① 规则分发只走 git 真源（现为 520pro），keysrv 的 `manifest` 与 `action=rules` 降为历史只读；② 许可（`halt`/`whoami`/`task`/`verify`）仍留云端，与规则版本解耦。起因：P8 翻向后全文真源已在 520pro，而 keysrv 实测 manifest 无鉴权可读、报 v1.65（落后两版）、blob 仅为 author 分片指纹、本机 ADMIN_TOKEN 已 403、store.json 样例 v1.55 与线上 v1.65 本就脱节——规则强控名存实亡。同步改 D-41.6②「不一致先 `pull_rules`」为「按 `rules_gate` 自证修复，`pull_rules` 降历史兜底」。
@@ -331,7 +332,7 @@ python3 protocol/bin/receipt_gate.py --project <iAn|520> --repo <施工仓> --hu
 1. **留痕**：每次闸跑完（不论 rc）调一句 `python3 protocol/bin/_gate_log.py <条号> <脚本名> <rc>`，append 到 `protocol/gates/runlog.jsonl`；`rules_gate.sh`、`copy_norm.py` 已接，其余闸由各施工方在自己工单里接（D-28 入口）。
 2. **读账**：`rules_audit.py` 的活性 = `max(红码数, runlog 跑过次数)`；不再拿「脚本名出现在 commit message」当活性（那只能证明文件被写过，证明不了闸被执行）。
 
-**判据**：`GATE_LOG` 行必须有 `ts/rule/gate/rc` 四字段；`rc≠0` 连续 3 次同脚本同日 → 报 `GATE_STUCK`（闸恒红，可能环境坏或判据写死）。**禁 `LOG_AS_PROOF`**：留痕只证「跑过」，不证「判对」，判对仍看判据本身。
+**判据**：`GATE_LOG` 行必须有 `ts/rule/gate/rc` 四字段；`rc≠0` 连续 3 次同脚本同日 → 报 `GATE_STUCK`（闸恒红，可能环境坏或判据写死）。**豁免**：`rules_fresh.sh` 不参与 `GATE_STUCK`——它的 `rc=1` 是「规则落后」的正常状态，不是闸坏；这个闸自己坏没坏由 `RULES_BEHIND_STUCK`（连续 5 条 `rc=1`）单独盯，坏闸的另两条发现路径见附八③。**禁 `LOG_AS_PROOF`**：留痕只证「跑过」，不证「判对」，判对仍看判据本身。
 
 **D-26 附四：钥匙上云，git 只做账本（v1.43，不新增条号）。** 钥匙（哪版算数 / 这单给不给 / 这张签不签 / 停不停）原全放 git：git 分发的是**副本**，clone 一次就有一整套，控制力只剩「事后说你不对」。App 侧之所以能停能推，是因为钥匙在云端（`?action=version`）。生态要同样强控，三样必须上云：
 
@@ -406,6 +407,41 @@ builder 现在能：`fetch/commit/push/dlv/real_device/deliver`；**不能**：`
 
 **能力表必须留痕（v1.47）**：表不会自动箍住人，只有"跑之前调一次"才算生效。故定死：`push`、`deliver` 两个动作**每次**都要调 `capgate.py --action <动作>` 并把输出贴进交付说明；缺则判 `CAP_NOT_ENFORCED`，RV 一律 PARTIAL（与"未贴 runlog"同级）。作者本人在自己仓里跑可免，但对外交付同样要贴。
 **首跑读数（2026-12-10，v1.38）**：35 条 ｜ ACTIVE **1** ｜ INERT **11** ｜ DECORATIVE **23** → **超线，判 `RULES_BLOATED`**。这条读数本身就是结论：**三分之二的规矩只有文字，另外三分之一装上没响过。**
+
+**D-26 附八：规则落后态与闸坏态分流（v1.71，不新增条号）。** 附三的 `GATE_STUCK` 判据是「同脚本同日 `rc≠0` 连续 3 次」，它问的是"这个闸是不是坏了"。但规则新鲜度闸 `rules_fresh.sh` 的 `rc=1` 恰恰是**正常状态**——本机规则副本落后于真源，这是要修的事，不是闸要坏的事。两类状态混在一个判据里会出两个反向错误：**要么**每次规则落后都报 `GATE_STUCK`（狼来了，很快没人再看），**要么**把 `rules_fresh.sh` 从 `GATE_STUCK` 里按名摘掉（那它自己真坏了就永远不亮）。故分流。
+
+**① 三态是 `rc`，拦截级别是 `enforce`，两层不许混**
+
+| 层 | 取值 | 谁定 | 落不落盘 |
+|---|---|---|---|
+| `rc`（判据结论） | `0`=FRESH ｜ `1`=BEHIND ｜ `2`=CANNOT（取不到真源） | `rules_fresh.sh` 当次算出 | 每次写进 runlog 的 `rc` 字段 |
+| `enforce`（拦截级别） | `soft`（只告警不拦）｜ `hard`（拦住开工） | `next_anchor.py` 每次现算 | **不落盘** |
+
+`enforce` 不落盘，是因为它是**策略**不是**事实**：同一份 `rc=1`，在"刚落后一次"时该软放过（催一下就行），在"落后一整天还没修"时该硬拦。写进文件会让策略与历史事实纠缠，事后无法判断某条历史记录当时算硬还是算软。
+
+**硬态开工码 7**：`enforce=hard` 且 `rc=1` 时开工闸以 **exit 7** 拦住施工，语义是"规则落后且已到必须修的程度"。7 与 6（`BOOT_STALE`，装了但内容不符）分开——一个是"要拉新"，一个是"装了但装错了"，处置不同。
+
+**② `rules_fresh.sh` 从 `GATE_STUCK` 豁免，另立 `RULES_BEHIND_STUCK`**
+
+- 豁免条件写死：`gate == "rules_fresh.sh"`，其 `rc=1` / `rc=2` 都不计入 `GATE_STUCK`。
+- 独立判据 `RULES_BEHIND_STUCK`：runlog 中 `gate=rules_fresh.sh` **连续 5 条 `rc=1`** → 报红，升级人工。含义是"转了硬态还修不好"，不是"闸坏了"。
+- 连续条数由 `rules_fresh.sh` 自己在 `note` 里带 `behind_streak=N`；`rules_audit.py` 优先读 `note`，读不到则从 runlog 数连续 `rc=1` 条数。
+- 为什么是 5 不是 3：前 2 条是"发现 + 催办"的正常窗口，第 3～4 条是正在修，到第 5 条仍未好才说明动不了。取 3 会把正在修的误报成卡死。
+
+**③ `rules_fresh.sh` 自己坏了怎么发现（豁免不等于没人看）**
+
+- 恒 `rc=2`（`CANNOT`，取不到真源）：不在 `RULES_BEHIND_STUCK` 口径内（它数 `rc=1`），由真源可达性探针报 `SOURCE_UNREACHABLE`。
+- 恒误报 `rc=1`（真源明明一致也报 BEHIND）：由 `sync_ref.py --check` 反证——`--check` rc=0 而 `rules_fresh.sh` rc=1 互相矛盾，判该闸误报，人工介入。
+- 恒 `rc=0`（该拉新却报绿）：由 `install.sh` 装机后校验（`BOOT_STALE`，rc=6）与 `SOURCE_DRIFT` 兜底。
+
+**④ `full_*` 是缓存，不是真值**
+
+`RULES.ref.json` 的 `full_sha256` / `full_sha1` / `full_bytes` 是**上一次同步时**正文的指纹，用途只有一个：给 `pull_rules.sh` 验"这次拉回来的和上次记录的一样吗"（完整性）。它**不证明 ref 是新的**。
+
+- 真值 = **正文现在算出来的 sha**。
+- `SOURCE_DRIFT` 的比对基准必须是正文实时 sha，不是 ref 里的 `full_*`。
+- 正文一改，必须同笔跑 `python3 protocol/bin/sync_ref.py` 把 `full_*` 重算写回，否则 `pull_rules` 会拿过期指纹判"拉错了"。
+- **禁**把 `full_*` 当真值去改正文（把正文改回旧指纹）——那是把缓存当真值，方向反了。
 
 ### D-27 记忆不构成证据（认知同源）
 

@@ -13,7 +13,11 @@ rules_audit 读这个账判"活性"，不再靠猜 commit message。
     python3 protocol/bin/_gate_log.py D-01 copy_norm.py 1 PASS=0
 
 约定：rc=0 记 ok，非 0 记 fail；两种都算"该闸跑过"，活性按"跑过次数"判，红码另计。
-会计一条"红即停"：同一脚本同日 fail 连续 3 次，rules_audit 报 GATE_STUCK。
+会计两条"红即停"（v1.71 · D-26 附八）：
+  ① 同一脚本同日 fail 连续 3 次 → GATE_STUCK（闸坏，可能环境坏或判据写死）。
+  ② 例外：gate=rules_fresh.sh 不进 GATE_STUCK —— 它的 rc=1 是「规则落后」的正常态，
+     不是闸坏。这个闸的落后程度由 RULES_BEHIND_STUCK（连续 5 条 rc=1）单独盯，
+     所以 rules_fresh.sh 写 note 时应带 behind_streak=N，rules_audit 优先读它。
 """
 import json, os, sys, datetime
 
