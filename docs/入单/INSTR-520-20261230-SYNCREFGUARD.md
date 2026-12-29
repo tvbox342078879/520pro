@@ -26,26 +26,53 @@ ref: 审计侧 2026-12-30 在指针页仓实操踩出的真缺陷（用户 2026-
 
 G 段是真缺陷，H/O 是你自己报的欠账，同批做完。
 
-## ② G 段：这是我自己踩出来的
+## ② G 段：护栏早就写着，但它是瞎的
 
-昨晚我在 hub 跟版 v1.72，指针页仓的 `VERSION.json` 没有正门可更新（`rules_gate --write` 写本地指针页 sha1，`sync_ref --write` 不写 VERSION）。我想试 `sync_ref.py --write`（不带 `--from-git`），结果它把本地指针页的 sha256 反写进了 `full_*`：
+昨晚我在 hub 跟版 v1.72，指针页仓的 `VERSION.json` 没有正门可更新，我想试 `sync_ref.py --write`（不带 `--from-git`），结果它把本地指针页的 sha256 反写进了 `full_*`：
 
 ```
 $ python3 protocol/bin/sync_ref.py --write
 REF_WRITTEN semver=v1.72 sha256=b8fb01bfc8eb bytes=5023 source=local
-→ RULES.ref.json: full_sha256 = b8fb01bf…（本该是 147136B 全文的 f0097df2…）
-                   full_bytes  = 5023      （本该 147136）
+→ full_sha256 = b8fb01bf…（本该是 147136B 全文的 f0097df2…）
+  full_bytes  = 5023      （本该 147136）
 ```
 
-我用备份恢复了。但这个缺陷是实的，它造出的是**自洽的假值**：本地自比能绿，只有拿它去比真源才红。而 `SOURCE_DRIFT` / `pull_rules` 恰恰是「比真源」那一侧，所以真红会被挡住、假绿会漏过去。
+**你先别急着加新护栏——`sync_ref.py` 里本来就有护栏。** `is_pointer_page()` 三道判据、`POINTER_PAGE_GUARD` 退出码 4，全都在。问题是三道全瞎子：
+
+**第一道是死字符串。** 生成器和你找的词不是同一句：
+
+```
+mk_pointer.py:28   HEADER = """# 规则正文（指针页）
+mk_pointer.py:30   **正文不在这里。** 这是指针页：只列条号与标题，不含任何判据文字。
+sync_ref.py:44     POINTER_MARK = '本页为指针页'
+$ grep -c '本页为指针页' protocol/DELIVERY-RULES.md   → 0
+```
+
+`mk_pointer.py` 生成的字和你找的字**从 v1.68 起就没对上过**。这道判据永远返回 False。
+
+**第二、三道是自举。** 它们拿 `ref` 自己记的 `pointer_*` 来判「当前是不是指针页」：
+
+```python
+if actual['full_sha256'] == ref['pointer_sha256']: return True
+if actual['full_bytes']  == ref['pointer_bytes']:  return True
+```
+
+昨晚我重建指针页后，`ref` 里还是旧值（`5037` / `9aa9849b`），实际已变 `5023` / `b8fb01bf`，**两个旧值都不命中**。加上第一道死活，三道全漏，护栏等于没有。
+
+**这比「没护栏」更坏**：它只在「`ref` 里的 `pointer_*` 恰好等于当前文件」时有效——自我证明。指针页每重建一次，护栏瞎一次。
+
+我核过 520pro 那份和 hub 那份：`diff` 只有 docstring 第一行不同（4 行 diff），**代码完全相同，缺陷一模一样**。
 
 **要你做**：
 
-1. 在 `sync_ref.py` 里加仓形态判定（与 `rules_gate.sh:91` 的指针页判据同一口径：正文含「正文不在这里」或「指针页」且 < 6000B）。
-2. 指针页仓 + 无 `--from-git` + `--write` → **拒绝执行**，`rc≠0`，打印明确提示，且**不改任何 `full_*` 字段**。
-3. 全文仓 `--write` 行为不变（别误伤正门）。
-4. `--from-git ... --write` 两仓都正常。
-5. 新增 `verify/tests/test_sync_ref_pointer_guard.py`：造最小指针页仓，断言裸 `--write` 后 `full_sha256` 与之前**逐字相等**（没被覆盖），且脚本 rc≠0。**要有断言，不许写成只跑一遍看有没有报错。**
+1. **让标记与生成器同源**：把 `POINTER_MARK` 改成 `mk_pointer.py` 实际输出的那句（`# 规则正文（指针页）` 或 `**正文不在这里。**`），并且**把这句话提成一个共享常量**——`mk_pointer.py` 与 `sync_ref.py` 从同一处引用，改生成器文字就自动跟着变，不许两边各写一份。
+2. **加一条不依赖 `ref` 的硬判据**：正文 < 6000B **且** 含 `摘要截断，全文见私有仓`（实测出现 6 处）→ 直接定性指针页。这条单独就能站住，不看 `ref`。
+3. **保留原三道作兜底**，但不作唯一依据。
+4. 指针页仓 + 无 `--from-git` + `--write` → 拒绝，`rc≠0`，**不改任何 `full_*` 字段**；全文仓 `--write` 行为不变；`--from-git` 两仓都正常。
+5. 新增 `verify/tests/test_sync_ref_pointer_guard.py`，两个反例都要：
+   - **反例 A（复现真 bug）**：造一个指针页，`ref` 里的 `pointer_*` 故意写成**过期值**（`5037` / `9aa9849b`），正文里**不放** `本页为指针页` 这句话 → 裸 `--write` 必须被拒、rc≠0、`full_sha256` 前后逐字相等。**这个反例在旧代码上必须红，在新代码上必须绿。**
+   - **反例 B（常量同源）**：把 `mk_pointer.py` 的 HEADER 改一个字 → 守卫测试必须红。
+6. `test_sync_ref_write_guard.py`（扫调用点那支）保留，它是另一层，别混。
 
 ## ③ H 段：交接摘要四个版本全丢
 
@@ -86,16 +113,19 @@ COLDSTART-EVID / RULESEMVER
 
 | # | 查什么 | 期望 |
 |---|---|---|
-| G-1 | 指针页仓裸 `--write` | 拒绝 rc≠0，`full_sha256`/`full_sha1`/`full_bytes`/`rules_blob` 四字段零变动 |
+| G-1 | 指针页判定 | `POINTER_MARK` 与 `mk_pointer.py` 实际输出同源（共享常量，非各写一份）；另有不看 `ref` 的硬判据（<6000B + `摘要截断，全文见私有仓`） |
+| G-1b | 指针页仓裸 `--write` | 拒绝 rc≠0，`full_sha256`/`full_sha1`/`full_bytes`/`rules_blob` 四字段零变动 |
 | G-2 | 全文仓裸 `--write` | 行为不变，rc=0，正常刷 `full_*` |
 | G-3 | `--from-git` 路径 | 两仓都正常 rc=0 |
-| G-4 | 新增测试 | 有真断言（前后 `full_sha256` 逐字相等），不是空壳 |
+| G-4 | 新测试断言 | 反例 A 前后 `full_sha256` 逐字相等，有真断言不是空壳 |
+| G-5 | 复现真 bug 反例 | `pointer_*` 写成过期值（5037/9aa9849b）+ 正文无「本页为指针页」→ 仍被拒；**旧代码上必须红、新代码上必须绿** |
+| G-6 | 常量同源护栏 | 改 `mk_pointer.py` HEADER 一个字 → 守卫测试必须红 |
 | H-1 | 交接摘要 | v1.69~v1.72 四版都在，版本三元组对上 `0.8.92-dev` |
 | H-2 | `test_handoff.py` | rc=0，不再报过期或缺项 |
 | O-1 | `outbox/520` | 六份 `git ls-tree` 可查见 |
 | O-2 | 六份回传同源 | sha256 与 `520pro docs/交付/` 同名文件逐字相等 |
 
-判据文件：`verify/criteria/syncrefguard.json`（G-1~G-4 / H-1~H-2 / O-1~O-2，共 8 项）。
+判据文件：`verify/criteria/syncrefguard.json`（G-1 / G-1b / G-2~G-6 / H-1~H-2 / O-1~O-2，共 11 项）。
 
 ## ⑦ 交付（推仓三件）
 
