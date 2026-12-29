@@ -1,0 +1,62 @@
+{
+  "id": "RULESEMVER",
+  "issue": "rules_semver_identity_drift",
+  "instr": "INSTR-520-20261230-RULESEMVER",
+  "created_by": "audit",
+  "ts": "2026-12-30T00:20+08:00",
+  "note": "2026-12-29 真源正文因 D-26 附九从 144218B/9ae8cd72 变为 145472B/a813eaef，semver 仍写 v1.71。后果：同一 semver 指代两份不同正文，iAn 停在旧正文而其 VERSION.json 自报 v1.71，rules_gate 本地自比与 sync_ref --check 双双 PASS（实测 rc=0/rc=0），形成假绿；hub 侧 RULES.ref 落后 4 字段，hub 自己的闸报 SOURCE_DRIFT rc=5。本单只做版本标识纠正：内容一字不动，把 semver 从 v1.71 提到 v1.72，并立规禁止再用同一 semver 承载两份内容。",
+  "assert": {
+    "files": [
+      "protocol/DELIVERY-RULES.md",
+      "protocol/VERSION.json",
+      "protocol/RULES.ref.json",
+      "docs/交付/DLV-520-20261230-RULESEMVER.md"
+    ],
+    "all_of": [
+      "S-1",
+      "S-2",
+      "S-3",
+      "S-4",
+      "S-5",
+      "S-6",
+      "S-7"
+    ]
+  },
+  "expect": [
+    {
+      "id": "S-1",
+      "desc": "protocol/DELIVERY-RULES.md 头部 rules_version 与 protocol/VERSION.json 的 semver 均为 v1.72，两处逐字相等",
+      "neg": "仍是 v1.71，或两处不等（如头 v1.72 / VERSION v1.71），则红"
+    },
+    {
+      "id": "S-2",
+      "desc": "protocol/RULES.ref.json 的 full_sha256 / full_sha1 / full_bytes / rules_blob 与对正文实算值逐字相等（四字段全对，不是三个对）",
+      "neg": "任一字段与实算不符，或只对了三个，则红"
+    },
+    {
+      "id": "S-3",
+      "desc": "git diff 正文只允许两处：① 头部 rules_version 行由 v1.71 改 v1.72；② 新增一行 rules_version_note 说明本版仅作标识纠正。D-26 附九及其余正文一字不动",
+      "neg": "动了 D-26 附九原文、或顺手改了任何其他条文、或删改了既有 note，则红"
+    },
+    {
+      "id": "S-4",
+      "desc": "protocol/VERSION.json 的 semver 由脚本动作写入，updated_by 写明本次生成动作（rules_gate --write / sync_ref --write 之一），updated_at 为本次时间",
+      "neg": "人手直接编辑 semver 字段、或 updated_by 仍是上一轮的动作名，则红"
+    },
+    {
+      "id": "S-5",
+      "desc": "真源新增条文「附十：版本标识即内容身份」——写明内容变必升 semver（至少 patch 位）、禁止同一 semver 承载两份不同正文、升 semver 时正文除版本标识行外不得顺带改动",
+      "neg": "只在交付单里口头说明、真源正文无此条文，则红"
+    },
+    {
+      "id": "S-6",
+      "desc": "本仓跑 bash protocol/bin/rules_gate.sh → rc=0，且 python3 protocol/bin/sync_ref.py --check → REF_OK rc=0",
+      "neg": "升版后本仓自己变红，则红"
+    },
+    {
+      "id": "S-7",
+      "desc": "交付单给出跟版清单：iAn / ai520 / hub 三家各一行「当前正文指纹 → 目标指纹（v1.72 新值）→ 跟版命令」，标明由各方自行执行，520 不代改他仓",
+      "neg": "缺任一家、只写「三方自行跟进」而无具体指纹与命令、或 520 直接把别的仓改了，则红"
+    }
+  ]
+}
