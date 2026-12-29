@@ -59,6 +59,20 @@ ref: 你的 COLDSTART-EVID（615a543）自取证结果 + 审计侧复核；用�
 
 重出时：这条要么删掉，要么标成「历史误判 + 更正后实测」。同理你 E-3 里我那个「790 行 `cc347e22`」也是过期读数——实为 **780 行 `457efe5e`**，我认这笔账。
 
+## ③-bis 第三条误判：心跳账本我自己也查错了
+
+v1 票面第 5 项验收写着「`hook_heartbeat.py --probe calls` 有增量」，把心跳当**缺口**在提。2026-12-30 02:30 我在本机实测，这条也是错的，而且错了两处：
+
+| v1 票面写的 | 实测 |
+|---|---|
+| 账本 `~/.codebuddy/.hook_heartbeat.json` 不存在 | **路径错了**。实际在 `~/.codebuddy/hooks/.hook_heartbeat.json`，932B，12-29 23:52 还在更新 |
+| 心跳探针没接、要注册进 `settings.json.hooks` | **注册本身就是错做法**。`hook_heartbeat.py` 不是钩子入口，是被钩子 `import` 的模块：`guard_cmd.py:671`、`agent_turns_guard.py:70` 各有一处 `import hook_heartbeat → beat_from_payload(..., blocked=True)`；它自己的 `__main__` 写明「无参 fail-open：不记账」。挂进 `PreToolUse` 每次白跑一次 python、一笔账不记 |
+| 无增量 | 实测 `hit=837 / calls=3892 / missed=0`，三条钩子在记账（`guard_cmd.py` 251/251、`parallel_guard.py` 142/3197、`stop_guard.py` 444/444） |
+
+**所以 v2 票面里这一条要反过来写：心跳账本不是缺口，是已有能力**。真要写，写的是「验收时读 `hooks/.hook_heartbeat.json` 的 `calls` 增量」——路径是 `hooks/` 子目录，不是 `~/.codebuddy/` 根。
+
+**别照着 v1 把 `hook_heartbeat.py` 往 `settings.json` 里塞。**
+
 ## ④ v2 票面必须写成什么样
 
 ### 4.1 码表
@@ -97,7 +111,7 @@ ref: 你的 COLDSTART-EVID（615a543）自取证结果 + 审计侧复核；用�
 | V-2 | 断点可复跑 | 每个断点有 `文件:行号` + 命令 + 期望输出 |
 | V-3 | 隔离纪律 | 写明 `join.sh` 双写点，验收含「跑完 join 后本机钩子 sha1 未变」断言 |
 | V-4 | owner 齐全 | 每施工项有 owner，520pro 文件 owner=520 |
-| V-5 | 无误判残留 | 两条误判已删或已标更正 |
+| V-5 | 无误判残留 | 三条误判（ai520 全分支 0 命中 / 790 行 cc347e22 / 心跳路径与挂法）已删或已标更正 |
 | V-6 | 三态阈值 | 每项有 SYNCED/BEHIND/CANNOT 的实测阈值 |
 | V-7 | 零实现改动 | `git diff` 只有新增票面文档 |
 
