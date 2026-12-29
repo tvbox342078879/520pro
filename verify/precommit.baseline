@@ -1,0 +1,14 @@
+# precommit ④ 存量红指纹基线 · INSTR-520-20261215-108
+# 格式 <sha1前16>|<红项描述>；命中=存量放行，未命中=新增红 rc=2
+082b0af4536bede2|[archive-ledger] 落库欠账 N 条未还（账本制，不随窗口消失）：
+b9ee7a19a91320df|MN 经验门有红项（无源内容/过期账实脱节）：
+f82e5a02db4c9b3d|[落库欠账] N 条未还（最老 N commit，阈值 N）
+c41eaacf912489f1|└ MN 闸化登记 --selftest 未过：  ✗ [落库欠账] N 条未还（最老 N commit，阈值 N）   ✗ [落库欠账] N 条未还（最老 N commit，阈值 N）   ✗ [无源内容: N 条(新账)] 回执缺 event_ref(指向 commit/run)
+47ed8514f826d2eb|test_env_anchor 失败——详情: pythonN verify/tests/test_env_anchor.py
+bfbe6e396a42ad52|容器根/workspace 注入netdisk-app进度  ← __ERR__Expecting value: line N column N (char N)
+0dd536414360d90f|test_guard_cmd 失败——详情: pythonN verify/tests/test_guard_cmd.py
+b0a2904f159f00b5|安装副本一致: next_anchor.py  改仓后忘了同步 → 钩子跑的是旧逻辑
+0643c023a5e502a0|test_promote_list 失败——详情: pythonN verify/tests/test_promote_list.py
+14d5ce0aab86d1bf|入口/selftest 真 subprocess rc=N    ✓ [账实脱节: N] 全部 ok 回执带 target 落点
+e9518759e09ab422|[无源内容: N 条(新账)] 回执缺 event_ref(指向 commit/run)
+8ecd56362fe487e3|失败 N ／ · 不适用或无法判定 N ／ 债 N（基线内不阻断）

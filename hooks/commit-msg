@@ -1,0 +1,193 @@
+#!/usr/bin/env bash
+# impl: B-14 S1   ← 缺 owner/next/due 任一项直接拒提交
+# 520pro · 提交信息闸（v0.8.37，工程纪律 §9「先查再造」的机检落点）
+# ------------------------------------------------------------------
+# 装法：bash install.sh 自动装到 <仓库根>/.git/hooks/commit-msg
+# 绕过：git commit --no-verify（能绕，但必须写明理由；终局闸在 CI）
+#
+# ★ 为什么不在 pre-commit 里查 message：
+#   pre-commit 跑在 message 生成**之前**。`git commit`（不带 -m）时 message 还没写，
+#   .git/COMMIT_EDITMSG 里是上一次提交的内容——等于在校验一个不存在的对象，
+#   闸会静默失效（而且输出"通过"）。commit-msg 收到的是定稿 message 的文件路径（$1），
+#   这是唯一正确的位置。
+#
+# 四字段（缺一即拒，每条都是"git 自己表达不了"的东西）：
+#   Verify: <命令 → 可核对结果>                          交付证据
+#   Lesson: 病N（第K次）| 新病：<一句话> | 无             经验回流入口（接 docs/通病台账.md）
+#   Next:   <做什么> — 起点：<文件/命令> — 完成判据：<什么算完>   方向锚点
+#   Reuse:  <路径> 扩展 | <A>+<B> 复用，新建 0 | 新建 <文件> —— 已查…+理由   先查再造
+# 每条单行；变更清单不写（git show --stat 才是真源，M2）。
+# ------------------------------------------------------------------
+set -uo pipefail
+
+MSG_FILE="${1:?用法: commit-msg <message 文件路径>}"
+ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
+cd "$ROOT" || exit 1
+GITDIR="$(git rev-parse --show-toplevel)/.git"
+[ -d "$GITDIR" ] || GITDIR="$(git rev-parse --git-dir)"
+
+# merge 提交没有四字段可言。判据看 MERGE_HEAD 是否存在，不看 message 首词——
+# 看首词的话，随便写个 "Merge: xxx" 就能绕过整道闸。
+if [ -f "$GITDIR/MERGE_HEAD" ]; then
+  echo "[commit-msg] · merge 提交，跳过四字段"
+  exit 0
+fi
+
+MSG="$(cat "$MSG_FILE")"
+# 两个集合，用途不同，混用会出假阳性（v0.8.37 首版就栽过）：
+#   STAGED_ALL —— 全部暂存（含修改）。查「台账有没有被改」必须用它：
+#                 台账是既有文件，改了是 M 不是 A，只查 A 会把「改了台账」判成「没改」。
+#   STAGED_ADD —— 仅本次新增。查「Reuse 声明的新建是否真存在」才用它。
+STAGED_ALL="$(git -c core.quotepath=false diff --cached --name-only)"
+STAGED_ADD="$(git -c core.quotepath=false diff --cached --name-only --diff-filter=A)"
+
+fail() {
+  echo "✗ 提交被拒：$1"
+  echo "   → $2"
+  exit 1
+}
+field() { printf '%s\n' "$MSG" | grep -E "^$1: " | head -1; }
+
+# ── ① Verify：交付证据 ──────────────────────────────────────────
+V="$(field Verify)"
+[ -n "$V" ] || fail "缺 Verify: 行" "写：Verify: bash verify.sh → 0 ✗ / 0 失败"
+printf '%s' "$V" | grep -qE '0 ✗|rc=0|✓' \
+  || fail "Verify 行没有可核对的结果" "要有 0 ✗ / rc=0 / ✓ 之一；「已自检」这类空话不算"
+
+# ── ② Next：方向锚点（三段式）──────────────────────────────────
+N="$(field Next)"
+[ -n "$N" ] || fail "缺 Next: 行" "写：Next: <做什么> — 起点：<文件/命令> — 完成判据：<什么算完>"
+printf '%s' "$N" | grep -q '起点：' \
+  || fail "Next 缺「起点」" "没起点 = 没锚点，下一轮只能自由发挥（主次不分就是这么来的）"
+printf '%s' "$N" | grep -q '完成判据：' \
+  || fail "Next 缺「完成判据」" "没判据 = 做一半就宣布完成"
+# ②-补（v0.8.39）：B-14 禁词——无 owner 无判据的懒词，写得出来就等于没方向。
+# 词表真源是 core-8 B-14，此处只留指针、不复制条文（M2）。查形式不查语义：
+# 「深入研究 X」这类合法含糊拦不了，但四种懒词能拦住。
+LAZY_RE='待跟进|后续优化|有空再说|继续完善|TBD'
+if printf '%s' "$N" | grep -qE "$LAZY_RE"; then
+  fail "Next 用了 B-14 明令禁止的懒词（无 owner / 无判据）" \
+       "「待跟进 / 后续优化 / 有空再说 / 继续完善 / TBD」都不算方向；改写具体动作 + 起点 + 完成判据"
+fi
+
+# ── ③ Lesson：经验回流（不新建存储，接现有病历）────────────────
+# impl: B-15 S5 ← Lesson 记复发时同步触发机器记账（experience_recurrence.json）
+L="$(field Lesson)"
+[ -n "$L" ] || fail "缺 Lesson: 行" "踩坑写 病N（第K次）/ 新病：<一句>；没踩写 无"
+# 「病N（第K次）」与「新病：」都要落到台账——否则 Lesson 只是一句谁也不会再看的话。
+if printf '%s' "$L" | grep -qE '病[0-9]+（第 ?[0-9]+ ?次）|新病：'; then
+  # 病15 第16例施工连带（W7-B）：中文路径用 grep -qx 字面量匹配在真实 commit 的
+  # env-bash + git 环境下失配（外面测试 bash 却通过——shell/locale 差异），
+  # 改成 Python UTF-8 精确比对，不依赖 shell 的字节/locale 解释。
+  python3 - "$ROOT" <<'PYEOF' || fail "Lesson 记了病（复发或新病），但本次提交没改 docs/通病台账.md" "病历要落在台账上才算数；否则「第 K 次」「新病」都是编的"
+import subprocess, sys
+root = sys.argv[1]
+out = subprocess.run(
+    ['git', '-C', root, '-c', 'core.quotepath=false', 'diff', '--cached', '--name-only'],
+    capture_output=True, text=True, encoding='utf-8', timeout=30)
+sys.exit(0 if 'docs/通病台账.md' in out.stdout.splitlines() else 1)
+PYEOF
+  # 机器记账：拦截型复发由 guard_cmd 拦截时已记；这里补 Lesson 手写复发的机器计数。
+  # 去重由 _bump_recurrence 同分钟逻辑兜底；记账失败不阻断提交（B-13：账可以晚到，闸不拦人）。
+  BUMP_ID="$(printf '%s' "$L" | grep -oE '病[0-9]+' | head -1)"
+  if [ -n "$BUMP_ID" ] && [ -f "$ROOT/hooks/guard_cmd.py" ]; then
+    python3 "$ROOT/hooks/guard_cmd.py" --bump "$BUMP_ID" \
+      --coord "Lesson 复发记账 $(printf '%s' "$L" | grep -oE '病[0-9]+（第 ?[0-9]+ ?次）' | head -1)" >/dev/null 2>&1 || true
+  fi
+fi
+
+# ── ④ Reuse：先查再造 + 与暂存清单对账（堵"写新建 0 却偷偷新建"）──
+R="$(field Reuse)"
+[ -n "$R" ] || fail "缺 Reuse: 行" \
+  "写：Reuse: <路径> 扩展 / <A>+<B> 复用，新建 0 / 新建 <文件> —— 已查 registry/工程纪律/通病台账/verify + 理由"
+
+# 声明新建了哪些（去掉反引号、「新建 N」这类计数，顿号也算分隔符）
+DECLARED="$(printf '%s' "$R" | grep -oE '新建 [^ ，,；;、]+' \
+            | sed 's/^新建 //; s/[`「」]//g' | grep -vE '^[0-9]+$' || true)"
+# 实际新增的「机制类」文件
+ACTUAL="$(printf '%s' "$STAGED_ADD" \
+          | grep -E '^(docs/.+\.md|verify/.+\.py|hooks/.+)$' || true)"
+
+if [ -z "$DECLARED" ]; then
+  if [ -n "$ACTUAL" ]; then
+    fail "Reuse 写的是「新建 0」（或未声明新建），但实际新增了文件" \
+         "$(printf '%s' "$ACTUAL" | head -3 | tr '\n' ' ')——要么逐个写进 Reuse，要么别建"
+  fi
+else
+  printf '%s' "$R" | grep -q '已查' \
+    || fail "Reuse 声称新建，但没写四查结果" \
+            "须写「已查 registry/工程纪律/通病台账/verify」+ 各自不复用理由（工程纪律 §9）"
+  for f in $DECLARED; do
+    printf '%s' "$STAGED_ADD" | grep -qxF "$f" \
+      || fail "Reuse 声明新建 $f，但本次提交没有新增它" \
+              "改 Reuse，或把该文件 git add 进暂存"
+  done
+fi
+
+# ── ④-补（v0.8.39）：新增的「事实类」文件是否已登记 docs/registry.md ──
+# **软提示，不阻断**：registry 登记的是「事实真源」，不是每个实现文件，
+# 硬拦会把正常新增的测试也挡掉。范围收窄到 docs/*.md 与 hooks/*——
+# 只有这两类才可能是「新的一类事实」；verify/*.py 是实现件，靠 Reuse 行交代即可。
+if [ -n "$ACTUAL" ] && [ -f docs/registry.md ]; then
+  UNREG=""
+  for f in $ACTUAL; do
+    case "$f" in
+      docs/*.md|hooks/*)
+        grep -qF "\`$f\`" docs/registry.md || UNREG="$UNREG $f" ;;
+    esac
+  done
+  if [ -n "$UNREG" ]; then
+    echo "⚠ 提示：新文件未在 docs/registry.md 登记真源类别：$UNREG"
+    echo "   若确属新的一类事实 → 补一行登记；纯实现细节 → 在 Reuse 行写明即可（不阻断）"
+  fi
+fi
+
+# ── ⑤ F11 交付报告预检（v0.8.81，用户 2026-11-17 要求机制化）──────────────
+# 本笔暂存含 VERSION 变更（一轮收口笔）时，账本必须已有当版交付报告回执
+# （📦 产物归档/文档，回执含版本号）。逻辑在 delivery_probe.py 正本（--precheck），
+# 本钩子只做调用——不另造第二套判据（B-08）。
+if [ -f "$ROOT/verify/delivery_probe.py" ]; then
+  if ! python3 "$ROOT/verify/delivery_probe.py" --precheck; then
+    fail "本笔 bump 缺交付报告（F11）" \
+         "先写交付报告经 space-hub archive 落 📦 产物归档/文档（回执含版本号），再提交"
+  fi
+fi
+
+# ── ⑥ CI-003 写单前落点硬调（INSTR-520-20261214-089 §二2）──────────────
+# 凡本笔含交付单（docs/交付/DLV-*-*.md），提交前真跑 landing_gate --dlv-file：
+# rc=0 才许出单；rc=2 逐条报实际值并拒提交。不 echo、不软提示、不 --no-verify 绕过。
+# --dlv-file 是写单前置专用模式（INBOX 记 LOCAL，其余四项照查，见 gate:99-104）。
+# 路径全动态：不写死 /home/user/*（那是审计侧环境；本机 hub 在仓的上级目录）。
+DLV_FILES="$(printf '%s\n' "$STAGED_ALL" | grep -E '^docs/交付/DLV-[^/]+\.md$' || true)"
+if [ -n "$DLV_FILES" ]; then
+  HUB_REAL="$(cd "$ROOT/.." && pwd)/delivery-hub"
+  HUB_MIRROR="$(cd "$ROOT/.." && pwd)/hub-mirror.git"
+  # 读模型优先本地镜像（origin 指向本地 delivery-hub，fetch 20ms）——防 GitHub 抖动把提交链堵死
+  # （实测 delivery-hub 全分支 fetch 被 GitHub 拖 >120s → rc=124）；缺镜像回退 delivery-hub。
+  if [ -d "$HUB_MIRROR" ] && git -C "$HUB_MIRROR" rev-parse --git-dir >/dev/null 2>&1; then
+    HUB_DIR="$HUB_MIRROR"
+    timeout 20 git -C "$HUB_DIR" fetch -q origin --prune 2>/dev/null || true
+  else
+    HUB_DIR="$HUB_REAL"
+  fi
+  GATE="$ROOT/protocol/bin/landing_gate.py"
+  [ -f "$GATE" ] && [ -d "$HUB_DIR" ] \
+    || fail "落点闸或 hub 仓缺失（gate=$GATE hub=$HUB_DIR）" "补齐 protocol/bin/landing_gate.py 与同级 delivery-hub(或 hub-mirror.git)"
+  while IFS= read -r one; do
+    [ -z "$one" ] && continue
+    out="$(timeout 120 python3 "$GATE" --proj 520 --dlv-file "$ROOT/$one" \
+             --hub "$HUB_DIR" --landing-repo "$ROOT" \
+             --check-repo "$ROOT" --check-repo "$HUB_DIR" \
+             --against origin/main 2>&1)"
+    grc=$?
+    printf '%s\n' "$out" | sed 's/^/   /'
+    [ "$grc" -eq 0 ] \
+      || fail "交付单落点闸 rc=$grc，不许出单：$one" "按上面逐条实际值修 commit/instr_sha/落点；rc=0 才能提交"
+  done <<EOF
+$DLV_FILES
+EOF
+  echo "  ✓ 写单前落点硬调通过（${DLV_FILES//$'\n'/ }）"
+fi
+
+echo "✓ commit-msg 通过（Verify / Lesson / Next / Reuse 齐，且 Reuse 与暂存清单一致）"
+exit 0

@@ -1,0 +1,7 @@
+{
+ "_doc": "结论账本（ledger.json）——记「这件事的真假结论态」，与另三本正交，禁跨账本复用同名字段。四账本分工：ledger=结论态｜archive_ledger=落库流程态(result=ok|failed|pending|exempt|incident)｜delivery_debt=欠账流程态(status=open|closed|waived)｜experience_recurrence=复发态(status=active|retired)。result/status/state 三字段正交，禁赋值互换。字段：id/kind/owner/due/batch/state/cause/retest_cond/retest_method/blocker/tried/authz/fail_mode。state ∈ confirmed|refuted|dead|limited|tbd：confirmed=已证实（出字节/断言全成立）；refuted=已证伪（结论为否且多手段支撑）；dead=已定死（仅404/410或台账既有判据支撑）；limited=受限待测（环境受限，tried≥2，必带due≤7天）；tbd=待取证（可取证未取证，恒红）。limited/tbd 为限期中间态，必须带 due≤7天，过期升红；tbd 恒红不计入通过分母。STATE_MAX_DUE=7 与 verify/ledger_laws.py 同值（双真源防漂），different 即红。定名依据三条内在判据（v1.1 重写，不再靠三套账本反推）：①语义正交（结论态与流程态/欠账态/复发态分家）；②不复用 MID_STATES（limited/tbd 独立于 MID_STATES 悬空集，带 due 受控）；③受限必带 due（环境受限必须限期收口）。基于 sha cbaf743。",
+ "_schema_version": 2,
+ "thresholds": {"due_max_days": 7, "env_min_tries": 2},
+ "entries": [],
+ "_accounts": "四账本分工：ledger=结论态｜archive_ledger=落库流程态｜delivery_debt=欠账流程态｜experience_recurrence=复发态。同一 id 禁跨账本出现（L3 幂等精神）。"
+}

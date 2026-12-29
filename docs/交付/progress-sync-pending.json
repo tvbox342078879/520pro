@@ -1,0 +1,12 @@
+{
+  "_doc": "进度上报写侧故障本地落点（INSTR-014 §三3）：503 不得写成已上报；最多重试2次即止",
+  "project": "520pro",
+  "status": "UNKNOWN",
+  "reason": "op=report 两次 503 progress_unreachable:RuntimeError（一次含emoji参数、一次干净参数），写侧后端故障",
+  "retries": 2,
+  "retry_limit": 2,
+  "stopped": true,
+  "evidence": "docs/交付/报告/2026-12-10-子代理使用复盘.md",
+  "next": "待云函数写侧恢复后补报，不冒充已更新",
+  "ts": "2026-12-09T23:45+08:00"
+}

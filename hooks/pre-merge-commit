@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# GAP-MERGE-MSG-01 封口（C3 返工 · NOTICE-520-20261218-126-C3-REVIEW / C3-RETURN 提示语修正）
+# 纪律真源：NOTICE-...110112-RULING-2 §2「B>0 一律 rebase，不许 merge 绕四字段」。
+# 触发时机：git 生成 merge commit 前调本钩子（快进/rebase 不触发此钩）。
+#
+# 判据（C3 返工核心，病83）：不挂动作类型——git pull 的 reflog 动作串是
+#   "pull --no-rebase"，旧版按 GIT_REFLOG_ACTION=merge* 解析落到兜底放行，
+#   merge commit 穿透四字段（门锁装后门、前门敞着）。本钩只算一件事：
+#   behind = HEAD..@{upstream}。pull 时 fetch 已完成，@{upstream} 已指向新版远端，
+#   behind 即真实落后量；behind>0 → 拒并打印原因行。
+#   不解析被并对象，也就不必管它是分支名 / SHA / 章鱼合并。
+# 不误伤：快进（不触发）、rebase（不触发）、behind=0 的 --no-ff 合并（放行）。
+# 无法判定（无 upstream 跟踪分支 / rev-list 失败）→ 放行并打印，不误伤、不冒充拦下（B-02）。
+# 纯 git 命令，不硬编码机器路径（守 126 §5.3）。
+set -uo pipefail
+
+_up="$(git rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null || true)"
+if [ -z "$_up" ]; then
+  echo "· pre-merge-commit 放行：无上游跟踪分支，不判（无法判定，B-02 不误伤）"
+  exit 0
+fi
+
+_behind="$(git rev-list --count HEAD.."$_up" 2>/dev/null || echo 0)"
+_ahead="$(git rev-list --count "$_up"..HEAD 2>/dev/null || echo 0)"
+
+if [ "${_behind:-0}" -gt 0 ]; then
+  echo "✗ 拒 merge（GAP-MERGE-MSG-01 / C3）：本地落后上游 $_behind 笔（分叉 $_ahead 笔）。" >&2
+  echo "  当前仓已进入「merge 待提交」中间态（MERGE_HEAD 存在），按顺序执行：" >&2
+  echo "    1) git merge --abort          # 先退掉这次的半成品 merge" >&2
+  echo "    2) git pull --rebase          # 与上游对齐" >&2
+  echo "    3) git push                   # ff 推送" >&2
+  echo "  切勿 git commit —— 那正好生成要禁的 merge commit，四字段会被绕过。" >&2
+  exit 1
+fi
+
+echo "✓ pre-merge-commit 通过：不落后上游（behind=0 ahead=$_ahead）"
+exit 0

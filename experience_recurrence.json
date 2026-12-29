@@ -1,0 +1,737 @@
+{
+ "version": "1.0.0",
+ "doc": "复发计数（经验闭环·机器记账）。写入方：hooks（guard_cmd 拦截时、commit-msg Lesson 结构化时）自动追加，AI 不手工记账。痊愈机判：巡检司 chk 扫 last_ts，跨 N 轮无新复发自动降观察。",
+ "rules": {
+  "promote_at": 2,
+  "red_at": 3,
+  "cure_rounds": 10,
+  "note": "≥2 升病号提醒、≥3 verify 黄、10 轮无复发转痊愈观察"
+ },
+ "counters": {
+  "病11": {
+   "count": 3,
+   "note": "存量补账：1.28.0(2026-11-13)/病14轮(2026-11-14)/1.28.5(2026-11-15)，台账原记2次订正为3次",
+   "last_ts": "2026-11-15",
+   "status": "retired",
+   "events": [
+    {
+     "ts": "2026-11-13",
+     "coord": "probe-hub v1.28.0 bump 漏 MANIFEST",
+     "by": "backfill"
+    },
+    {
+     "ts": "2026-11-14",
+     "coord": "病14轮 bump 同型",
+     "by": "backfill"
+    },
+    {
+     "ts": "2026-11-15",
+     "coord": "v1.28.5 漏 skill_contracts+MANIFEST，C4 拦下",
+     "by": "backfill"
+    }
+   ]
+  },
+  "病15": {
+   "count": 16,
+   "note": "台账 6 例同日，guard G4/G5 回归用例已守住",
+   "last_ts": "2026-11-18",
+   "status": "active",
+   "events": [
+    {
+     "ts": "2026-11-15 11:55",
+     "coord": "Lesson 复发记账 病15（第11次）",
+     "by": "hook",
+     "min": "202611151155"
+    },
+    {
+     "ts": "2026-11-15 21:17",
+     "coord": "Lesson 复发记账 病15（第13次）",
+     "by": "hook",
+     "min": "202611152117"
+    },
+    {
+     "ts": "2026-11-15 23:04",
+     "coord": "Lesson 复发记账 病15（第14次）",
+     "by": "hook",
+     "min": "202611152304"
+    },
+    {
+     "ts": "2026-11-16 00:09",
+     "coord": "Lesson 复发记账 病15（第15次）",
+     "by": "hook",
+     "min": "202611160009"
+    },
+    {
+     "ts": "2026-11-16 08:21",
+     "coord": "Lesson 复发记账 病15（第16次）",
+     "by": "hook",
+     "min": "202611160821"
+    },
+    {
+     "ts": "2026-11-17 00:38",
+     "coord": "Lesson 复发记账 病15（第17次）",
+     "by": "hook",
+     "min": "202611170038"
+    },
+    {
+     "ts": "2026-11-17 00:39",
+     "coord": "Lesson 复发记账 病15（第17次）",
+     "by": "hook",
+     "min": "202611170039"
+    },
+    {
+     "ts": "2026-11-18 03:49",
+     "coord": "Lesson 复发记账 病15（第22次）",
+     "by": "hook",
+     "min": "202611180349"
+    },
+    {
+     "ts": "2026-11-18 09:26",
+     "coord": "Lesson 复发记账 病15（第23次）",
+     "by": "hook",
+     "min": "202611180926"
+    },
+    {
+     "ts": "2026-11-18 19:41",
+     "coord": "Lesson 复发记账 病15（第26次）",
+     "by": "hook",
+     "min": "202611181941"
+    }
+   ]
+  },
+  "G4-双核": {
+   "count": 2,
+   "events": [
+    {
+     "ts": "2026-11-15 05:34",
+     "coord": "guard拦截 G4-双核",
+     "by": "hook",
+     "min": "202611150534"
+    },
+    {
+     "ts": "2026-11-15 05:35",
+     "coord": "guard拦截 G4-双核",
+     "by": "hook",
+     "min": "202611150535"
+    }
+   ],
+   "last_ts": "2026-11-15",
+   "status": "active"
+  }
+ },
+ "direction_cases": [
+  {
+   "id": "方向1",
+   "ts": "2026-11-15",
+   "case": "91探花6版转圈：按远程配置修，用户纠偏「看7.22包是咋做的」→实为本地包形态",
+   "lesson": "动手前先看形态先例，方向确认再动手"
+  }
+ ],
+ "exp_entries": [
+  {
+   "id": "EXP-005e295-r",
+   "kind": "reuse",
+   "source_commit": "005e295",
+   "text": "hooks/guard_cmd.py 扩展（gate_target 加规则锚点）+ hooks/next_anchor.py 扩展（落点改走提示，复用既有 match）+ verify/exp_probe.py 扩展（新增 landing，复用 ROOT/import guard_cmd）+ verify/tests/test_exp_direct.py 扩",
+   "evidence": "005e295:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "hooks/guard_cmd.py 扩展（gate_target 加规则锚点）+ hooks/next_anchor.",
+   "fixed_path": "hooks/guard_cmd.py"
+  },
+  {
+   "id": "EXP-a7eddff-r",
+   "kind": "reuse",
+   "source_commit": "a7eddff",
+   "text": "hooks/guard_cmd.py 扩展（deny_payload + 新增 gate_target，复用既有 _repo_root/病号映射表）+ verify.sh 扩展（清单加一项）+ verify/tests/test_exp_direct.py 扩展，新建 0 —— 已查 registry/工程纪律/通病台账/verify：均为既有实现文件，ga",
+   "evidence": "a7eddff:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "hooks/guard_cmd.py 扩展（deny_payload + 新增 gate_target，复用既有 _re",
+   "fixed_path": "hooks/guard_cmd.py"
+  },
+  {
+   "id": "EXP-5e42ce8-r",
+   "kind": "reuse",
+   "source_commit": "5e42ce8",
+   "text": "hooks/next_anchor.py 扩展（去假账）+ verify/exp_probe.py 扩展（加 gate，复用既有 match/exp_distill.hit）+ verify/tests/test_exp_direct.py 扩展，新建 0 —— 已查 registry/工程纪律/通病台账/verify：三处均为既有实现文件，gate 复用 ",
+   "evidence": "5e42ce8:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "hooks/next_anchor.py 扩展（去假账）+ verify/exp_probe.py 扩展（加 gate，",
+   "fixed_path": "hooks/next_anchor.py"
+  },
+  {
+   "id": "EXP-ae416b0-r",
+   "kind": "reuse",
+   "source_commit": "ae416b0",
+   "text": "verify/delivery_probe.py:374 waive() 正门扩展（既有豁免通道），新建 0 —— 已查 registry/工程纪律/通病台账/verify：豁免由探测器机器写入账本，无新文件、无新机制，仅走既有正门",
+   "evidence": "ae416b0:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "verify/delivery_probe.py:374 waive() 正门扩展（既有豁免通道），新建 0 —— 已查",
+   "fixed_path": ""
+  },
+  {
+   "id": "EXP-1d9de78-r",
+   "kind": "reuse",
+   "source_commit": "1d9de78",
+   "text": "扩展既有件 exp_distill.py/exp_probe.py/next_anchor.py/experience_recurrence.json + 新建 verify/tests/test_exp_direct.py —— 已查 registry/工程纪律/通病台账/verify：新判据须独立文件与既有 test_pan_monitor 分域，无法并",
+   "evidence": "1d9de78:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "扩展既有件 exp_distill.py/exp_probe.py/next_anchor.py/experience_",
+   "fixed_path": "hooks/next_anchor.py"
+  },
+  {
+   "id": "EXP-664cf18-r",
+   "kind": "reuse",
+   "source_commit": "664cf18",
+   "text": "archive_ledger.json/delivery_debt.json 两本账追加核销回执，沿用其 schema，新建 0",
+   "evidence": "664cf18:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "archive_ledger.json/delivery_debt.json 两本账追加核销回执，沿用其 schema，",
+   "fixed_path": ""
+  },
+  {
+   "id": "EXP-035d909-r",
+   "kind": "reuse",
+   "source_commit": "035d909",
+   "text": "archive_ledger.json/delivery_debt.json 两本账追加回执与核销状态，沿用其 schema，新建 0",
+   "evidence": "035d909:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "archive_ledger.json/delivery_debt.json 两本账追加回执与核销状态，沿用其 sche",
+   "fixed_path": ""
+  },
+  {
+   "id": "EXP-3e24ffe-r",
+   "kind": "reuse",
+   "source_commit": "3e24ffe",
+   "text": "两本账沿用既有 schema 做并集，无新机制，新建 0",
+   "evidence": "3e24ffe:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "两本账沿用既有 schema 做并集，无新机制，新建 0",
+   "fixed_path": ""
+  },
+  {
+   "id": "EXP-86a9b72-r",
+   "kind": "reuse",
+   "source_commit": "86a9b72",
+   "text": "archive_ledger.json/delivery_debt.json/experience_recurrence.json 三本账追加回执与状态，沿用其 schema，新建 0",
+   "evidence": "86a9b72:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "archive_ledger.json/delivery_debt.json/experience_recurrence",
+   "fixed_path": ""
+  },
+  {
+   "id": "EXP-d86604d-l",
+   "kind": "lesson",
+   "source_commit": "d86604d",
+   "text": "病15（第22次）：白名单判据用子串匹配 FIELDS，WIPED_FIELDS 仍含子串致坏实现假绿；改 AST 词级 Name.id 后红绿正确，已落 docs/通病台账.md 病15第22例",
+   "evidence": "d86604d:lesson",
+   "reuse_count": 1,
+   "last_hit": "2026-11-18",
+   "solidified": true,
+   "symptom": "白名单判据用子串匹配 FIELDS，WIPED_FIELDS 仍含子串致坏实现假绿；改 AST 词级 Name.id 后",
+   "fixed_path": ""
+  },
+  {
+   "id": "EXP-d86604d-r",
+   "kind": "reuse",
+   "source_commit": "d86604d",
+   "text": "pan.py 的 pan_parse_share_ex/_pan_req/_load_pan_cookie + learn.py 三态常量 + probe-hub monitor 周期范式复用——已查 registry/SKILL/verify 无现成网盘监测；新建 通用层/skills/learn-hub/scripts/pan_monitor.py 仅监",
+   "evidence": "d86604d:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "pan.py 的 pan_parse_share_ex/_pan_req/_load_pan_cookie + lear",
+   "fixed_path": "verify.sh"
+  },
+  {
+   "id": "EXP-5300af7-r",
+   "kind": "reuse",
+   "source_commit": "5300af7",
+   "text": "archive_ledger.json / delivery_debt.json 两本账追加回执与状态，沿用其 schema，新建 0",
+   "evidence": "5300af7:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "archive_ledger.json / delivery_debt.json 两本账追加回执与状态，沿用其 sche",
+   "fixed_path": ""
+  },
+  {
+   "id": "EXP-5ed56a4-r",
+   "kind": "reuse",
+   "source_commit": "5ed56a4",
+   "text": "_tree_spec/_PLACE_KW 正本入口扩展、tree.json/artifacts.json 既有结构复用，新建 0",
+   "evidence": "5ed56a4:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "_tree_spec/_PLACE_KW 正本入口扩展、tree.json/artifacts.json 既有结构复用，",
+   "fixed_path": ""
+  },
+  {
+   "id": "EXP-9f59b07-r",
+   "kind": "reuse",
+   "source_commit": "9f59b07",
+   "text": "复用既有 archive_ledger.json / delivery_debt.json 两本账追加回执与状态，沿用其 schema；未造新文件、未造新通道",
+   "evidence": "9f59b07:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "复用既有 archive_ledger.json / delivery_debt.json 两本账追加回执与状态，沿用其",
+   "fixed_path": ""
+  },
+  {
+   "id": "EXP-a99ddab-r",
+   "kind": "reuse",
+   "source_commit": "a99ddab",
+   "text": "复用既有 通用层/skills/learn-hub/artifacts.json（非新建，match 数组加一词）；参照 inspect-hub/probe-hub 同类声明格式；archive_ledger.json 沿用既有回执结构追加一条。未造新文件、未造新通道",
+   "evidence": "a99ddab:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "复用既有 通用层/skills/learn-hub/artifacts.json（非新建，match 数组加一词）；参照",
+   "fixed_path": ""
+  },
+  {
+   "id": "EXP-42baff5-r",
+   "kind": "reuse",
+   "source_commit": "42baff5",
+   "text": "新建 verify/tests/test_database_exempt.py —— 已查 registry/工程纪律/通病台账/verify：registry 有 space_hub/契约入口，复用 cmd_classify/cmd_scan 分支骨架 + C4 变异 CASES 框架（加可选 path 覆盖）；工程纪律 §9 四查已满足；通病台账病15 ",
+   "evidence": "42baff5:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "新建 verify/tests/test_database_exempt.py —— 已查 registry/工程纪律/",
+   "fixed_path": "verify.sh"
+  },
+  {
+   "id": "EXP-492f478-r",
+   "kind": "reuse",
+   "source_commit": "492f478",
+   "text": "gate_scan GATES 注册段 + terminology_check 判据段 + next_anchor 注入段 + install.sh 正门，无新建文件 —— 三闸复用既有骨架，T6/T7 复用 terminology 的 rec/check 框架",
+   "evidence": "492f478:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "gate_scan GATES 注册段 + terminology_check 判据段 + next_anchor 注入",
+   "fixed_path": "hooks/next_anchor.py"
+  },
+  {
+   "id": "EXP-bd801d5-r",
+   "kind": "reuse",
+   "source_commit": "bd801d5",
+   "text": "verify.sh 既有 grep 判据段（git_push SSH 限时条后）+ registry.md 既有推送纪律行，无新建文件 —— 只补一句声明和一条字符串断言",
+   "evidence": "bd801d5:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "verify.sh 既有 grep 判据段（git_push SSH 限时条后）+ registry.md 既有推送纪律",
+   "fixed_path": "verify.sh"
+  },
+  {
+   "id": "EXP-e2d6994-r",
+   "kind": "reuse",
+   "source_commit": "e2d6994",
+   "text": "F11 复用 F09 的 close_match=version 口径 + delivery_probe._closed 既有 msg_anchors 分支，未新建文件 —— 只改判据与流定义，无新造通道",
+   "evidence": "e2d6994:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "F11 复用 F09 的 close_match=version 口径 + delivery_probe._closed",
+   "fixed_path": "verify/delivery_probe.py"
+  },
+  {
+   "id": "EXP-3e457d1-r",
+   "kind": "reuse",
+   "source_commit": "3e457d1",
+   "text": "delivery_probe 既有 _closed/selftest 结构与 commit-msg 四字段段式（⑤ 段同构扩展），无新建文件 —— F11 复用账本制通道无新造",
+   "evidence": "3e457d1:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "delivery_probe 既有 _closed/selftest 结构与 commit-msg 四字段段式（⑤ 段同",
+   "fixed_path": "verify/delivery_probe.py"
+  },
+  {
+   "id": "EXP-d4d7fdb-r",
+   "kind": "reuse",
+   "source_commit": "d4d7fdb",
+   "text": "hooks/task_wait_guard.py 的 deny_payload/selftest 结构 + install.sh cmds5 幂等追加段式（cmds4 先例），新建 hooks/agent_turns_guard.py —— 已查 hooks/ verify/，无同名时限闸，四查无重叠",
+   "evidence": "d4d7fdb:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "hooks/task_wait_guard.py 的 deny_payload/selftest 结构 + instal",
+   "fixed_path": "hooks/agent_turns_guard.py"
+  },
+  {
+   "id": "EXP-394b72e-r",
+   "kind": "reuse",
+   "source_commit": "394b72e",
+   "text": "hooks/guard_cmd.py 的 deny_payload 输出格式与 RULES 行为级判据写法 + install.sh cmds4 幂等追加段式（B-05 先例），新建 hooks/task_wait_guard.py、verify/tests/test_task_wait_guard.py、docs/防卡死检查单.md —— 已查 hooks",
+   "evidence": "394b72e:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "hooks/guard_cmd.py 的 deny_payload 输出格式与 RULES 行为级判据写法 + inst",
+   "fixed_path": "hooks/task_wait_guard.py"
+  },
+  {
+   "id": "EXP-28e4e14-r",
+   "kind": "reuse",
+   "source_commit": "28e4e14",
+   "text": "hooks/commit-msg 四字段格式 + hooks/pre-commit 三态转述扩展，新建 hooks/pre-push、hooks/sync_channels.sh、verify/tests/test_pre_push.py、verify/tests/test_sync_channels.py —— 已查 registry/handoff/通病",
+   "evidence": "28e4e14:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "hooks/commit-msg 四字段格式 + hooks/pre-commit 三态转述扩展，新建 hooks/pr",
+   "fixed_path": "hooks/sync_channels.sh"
+  },
+  {
+   "id": "EXP-f97af98-r",
+   "kind": "reuse",
+   "source_commit": "f97af98",
+   "text": "纯账本回执补登，新建 0 —— 沿用 scan 自动核销与 archive 自动回执，无新建机制",
+   "evidence": "f97af98:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "纯账本回执补登，新建 0 —— 沿用 scan 自动核销与 archive 自动回执，无新建机制",
+   "fixed_path": ""
+  },
+  {
+   "id": "EXP-64ddf7b-r",
+   "kind": "reuse",
+   "source_commit": "64ddf7b",
+   "text": "归位用现成 space_hub.py move 正门（移前校验+移后回读+自动改回执）与 db_edit.py set-records 正门（回读核验），判据结构比照 build_rail_check.py；新建 verify/classify_routing_check.py, 新建 verify/tests/test_classify_routing.p",
+   "evidence": "64ddf7b:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "归位用现成 space_hub.py move 正门（移前校验+移后回读+自动改回执）与 db_edit.py set-",
+   "fixed_path": "verify.sh"
+  },
+  {
+   "id": "EXP-6e96194-r",
+   "kind": "reuse",
+   "source_commit": "6e96194",
+   "text": "纯回执补登，新建 0 —— 沿用 archive 自动回执，无新建机制",
+   "evidence": "6e96194:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "纯回执补登，新建 0 —— 沿用 archive 自动回执，无新建机制",
+   "fixed_path": ""
+  },
+  {
+   "id": "EXP-c4af400-r",
+   "kind": "reuse",
+   "source_commit": "c4af400",
+   "text": "纯回执补登，新建 0 —— 沿用 archive 自动回执，无新建机制",
+   "evidence": "c4af400:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "纯回执补登，新建 0 —— 沿用 archive 自动回执，无新建机制",
+   "fixed_path": ""
+  },
+  {
+   "id": "EXP-3fbbda4-r",
+   "kind": "reuse",
+   "source_commit": "3fbbda4",
+   "text": "纯账本回执补登，新建 0 —— 沿用 scan 自动核销与 archive 自动回执，无新建机制",
+   "evidence": "3fbbda4:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "纯账本回执补登，新建 0 —— 沿用 scan 自动核销与 archive 自动回执，无新建机制",
+   "fixed_path": ""
+  },
+  {
+   "id": "EXP-2282824-r",
+   "kind": "reuse",
+   "source_commit": "2282824",
+   "text": "对账逻辑比照 verify.sh 内 B 段 hard-rail 判据（已查同构：抽编号/不重不漏/必入清单），正文标记核对比照 sync_phone_directive.py 的 normalize 剥注释；新建 verify/build_rail_check.py, 新建 verify/tests/test_build_rail.py —— 已查 reg",
+   "evidence": "2282824:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "对账逻辑比照 verify.sh 内 B 段 hard-rail 判据（已查同构：抽编号/不重不漏/必入清单），正文标记",
+   "fixed_path": "verify.sh"
+  },
+  {
+   "id": "EXP-a658da2-r",
+   "kind": "reuse",
+   "source_commit": "a658da2",
+   "text": "纯账本回执补登（已查 archive_ledger/delivery_debt 结构，沿用 scan 自动核销与 evolve-log 自动回执，新建 0 处机制）",
+   "evidence": "a658da2:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "纯账本回执补登（已查 archive_ledger/delivery_debt 结构，沿用 scan 自动核销与 evo",
+   "fixed_path": ""
+  },
+  {
+   "id": "EXP-629b3eb-r",
+   "kind": "reuse",
+   "source_commit": "629b3eb",
+   "text": "通用层/rules/施工纪律.md 新建（已查 registry 规则层无 S 段真源、core-8 用户级铁律段不含施工纪律、通病台账无独立病号）；install.sh/verify.sh 复制检查段扩展复用 core-8.md 现有写法，新建 0 处重复机制",
+   "evidence": "629b3eb:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "通用层/rules/施工纪律.md 新建（已查 registry 规则层无 S 段真源、core-8 用户级铁律段不含施",
+   "fixed_path": "install.sh"
+  },
+  {
+   "id": "EXP-8b197ca-r",
+   "kind": "reuse",
+   "source_commit": "8b197ca",
+   "text": "既有账本 archive_ledger.json/delivery_debt.json/experience_recurrence.json 扩展（落库回执+核销态+复发计数），新建 0",
+   "evidence": "8b197ca:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "既有账本 archive_ledger.json/delivery_debt.json/experience_recur",
+   "fixed_path": ""
+  },
+  {
+   "id": "EXP-e9d5022-r",
+   "kind": "reuse",
+   "source_commit": "e9d5022",
+   "text": "既有 skills/machine-bootstrap 扩展（check-env/TROUBLESHOOTING/SKILL/CHANGELOG）；新建 通用层/skills/machine-bootstrap/scripts/preflight.sh，已查 scripts/ 无同类裸机体检器；新建 通用层/skills/machine-bootstrap/",
+   "evidence": "e9d5022:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "既有 skills/machine-bootstrap 扩展（check-env/TROUBLESHOOTING/SKI",
+   "fixed_path": "bootstrap.sh"
+  },
+  {
+   "id": "EXP-e9d5022-l",
+   "kind": "lesson",
+   "source_commit": "e9d5022",
+   "text": "病15（第17次）把「MCP connector 请求被拒」误判为「落库通道不可用」——识别范围（Agent 用的 connector）≠ 对象范围（技能脚本走沙箱 auth-proxy），实测 census 拿到161节点推翻，archive 真落库成功；已落 docs/通病台账.md 病15实例",
+   "evidence": "e9d5022:lesson",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": true,
+   "symptom": "病15（第17次）把「MCP connector 请求被拒」误判为「落库通道不可用」——识别范围（Agent 用的 co",
+   "fixed_path": ""
+  },
+  {
+   "id": "EXP-bbf03e9-r",
+   "kind": "reuse",
+   "source_commit": "bbf03e9",
+   "text": "三态口径复用 machine-bootstrap SKILL.md L34/L61-72 现成定义（A/B/C 未另造）；镜像对账复用 sha256 比对（与 W8-D runtime_assets_manifest 同款，不另造判据框架）；MANIFEST 登记技能枚举复用 python3 json 解析现成 MANIFEST.json；契约登记沿用 ma",
+   "evidence": "bbf03e9:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "三态口径复用 machine-bootstrap SKILL.md L34/L61-72 现成定义（A/B/C 未另造）",
+   "fixed_path": ""
+  },
+  {
+   "id": "EXP-af35bf3-r",
+   "kind": "reuse",
+   "source_commit": "af35bf3",
+   "text": "豁免机制复用 secret_scan.py 现成 SKIP_DIRS（与 v4_skills 同款 M7 登记，未造新闸）；判据复用 core.py 的 rea_ok/tokens_ok 同款结构（load_runtimes/runtimes_ok 未另造判据框架）；CLI 复用 foundry.py cmd_cap 的 rea/tokens 分支格式；ma",
+   "evidence": "af35bf3:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "豁免机制复用 secret_scan.py 现成 SKIP_DIRS（与 v4_skills 同款 M7 登记，未造新闸",
+   "fixed_path": "secret_scan.py"
+  },
+  {
+   "id": "EXP-203b28f-r",
+   "kind": "reuse",
+   "source_commit": "203b28f",
+   "text": "登记链沿用 foundry/machine-bootstrap 的 MANIFEST+skill_contracts 格式，新建 0；正门脚本复用 seagull-pentest 原有 5 个纯标准库脚本（--help 实证可跑），未另造；trigger-samples 照 foundry 的 T8/N6/B3 格式，复用 C6/C10 判据未改判据；已查 ",
+   "evidence": "203b28f:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "登记链沿用 foundry/machine-bootstrap 的 MANIFEST+skill_contracts 格",
+   "fixed_path": ""
+  },
+  {
+   "id": "EXP-68f6aea-r",
+   "kind": "reuse",
+   "source_commit": "68f6aea",
+   "text": "skill_contract_check 的 DESC_RULES/SELF_CHECK/SEMVER/front_matter 判据常数直接复用做生成物自检，未另造正则；promote 复用 chk_landing 的 count≥3 门槛与规则48同源，未自立标准；waive 沿前批同期限 2027-02-04 正门，未洗绿。",
+   "evidence": "68f6aea:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "skill_contract_check 的 DESC_RULES/SELF_CHECK/SEMVER/front_ma",
+   "fixed_path": ""
+  },
+  {
+   "id": "EXP-f665823-r",
+   "kind": "reuse",
+   "source_commit": "f665823",
+   "text": "复用 handoff_latest.md 既有三段结构 + 账目三齐表，未新建文件",
+   "evidence": "f665823:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "复用 handoff_latest.md 既有三段结构 + 账目三齐表，未新建文件",
+   "fixed_path": ""
+  },
+  {
+   "id": "EXP-7fcc8fc-r",
+   "kind": "reuse",
+   "source_commit": "7fcc8fc",
+   "text": "复用现成 delivery_probe.py --waive 正门（三态 waived、到期自动转 open），未新建脚本；豁免理由实记为 connector 未绑定，不伪造 archive 回执",
+   "evidence": "7fcc8fc:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "复用现成 delivery_probe.py --waive 正门（三态 waived、到期自动转 open），未新建脚",
+   "fixed_path": ""
+  },
+  {
+   "id": "EXP-7b1769d-l",
+   "kind": "lesson",
+   "source_commit": "7b1769d",
+   "text": "病15（第16次）：ghost-port——port_ok 只验签名元数据不验正文文件在册，识别范围（签名）≠对象范围（磁盘正文），补 body_ok 逐条 bytes/sha 对账；同根因两类机检把上游只读原文当本仓活文档，M7 登记 SKIP_DIRS 排除 + 正文完整性交 body_ok",
+   "evidence": "7b1769d:lesson",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": true,
+   "symptom": "ghost-port——port_ok 只验签名元数据不验正文文件在册，识别范围（签名）≠对象范围（磁盘正文），补 bo",
+   "fixed_path": ""
+  },
+  {
+   "id": "EXP-aa577d4-r",
+   "kind": "reuse",
+   "source_commit": "aa577d4",
+   "text": "复用现成件——space-hub archive_out() 正门落库（复用现成落点与自动回执）、delivery_probe scan 机器核销（复用现成核销通道）；新建 0 —— 已查 registry/工程纪律/通病台账/verify + 理由：B-08 走现成正门，清偿不新建任何脚本",
+   "evidence": "aa577d4:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "复用现成件——space-hub archive_out() 正门落库（复用现成落点与自动回执）、delivery_pr",
+   "fixed_path": ""
+  },
+  {
+   "id": "EXP-1b829d9-r",
+   "kind": "reuse",
+   "source_commit": "1b829d9",
+   "text": "复用现成件——jadx_engine.py 的 JadxMCP/resolve_jadx_jar/FakeTransport、verify.sh 熔铸司 selftest 接电段、install.sh --user-skill 同步正门、commit-msg 规范；新建 0 —— 已查 registry/工程纪律/通病台账/verify + 理由：B-08 ",
+   "evidence": "1b829d9:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "复用现成件——jadx_engine.py 的 JadxMCP/resolve_jadx_jar/FakeTranspo",
+   "fixed_path": "verify.sh"
+  },
+  {
+   "id": "EXP-4eb54cb-r",
+   "kind": "reuse",
+   "source_commit": "4eb54cb",
+   "text": "复用现成件——space-hub archive_out() 正门落库（复用现成落点与自动回执）、delivery_probe scan 机器核销（复用现成核销通道）；新建 0 —— 已查 registry/工程纪律/通病台账/verify + 理由：B-08 走现成正门，清偿不新建任何脚本",
+   "evidence": "4eb54cb:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "复用现成件——space-hub archive_out() 正门落库（复用现成落点与自动回执）、delivery_pr",
+   "fixed_path": ""
+  },
+  {
+   "id": "EXP-0071c05-r",
+   "kind": "reuse",
+   "source_commit": "0071c05",
+   "text": "复用现成件——core.py 扩 port_ok（沿用 schema_ok/surface_ok 的病15「识别范围=对象范围」范式）、foundry.py 复用 _load_core/cmd 分发表加 cap、install.sh --user-skill 正门同步副本（不手动 cp）、archive 正门未动；新建仅 assets/capability_",
+   "evidence": "0071c05:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "复用现成件——core.py 扩 port_ok（沿用 schema_ok/surface_ok 的病15「识别范围=对",
+   "fixed_path": ""
+  },
+  {
+   "id": "EXP-8782433-r",
+   "kind": "reuse",
+   "source_commit": "8782433",
+   "text": "扩展既有件——space-hub archive_out() 正门落库（复用现成落点与自动回执）、delivery_probe scan 机器核销（复用现成核销通道）、experience_recurrence.json 钩子自动记账（复用现成经验回流）；新建 0 —— 已查 registry/工程纪律/通病台账/verify + 理由：B-08 走现成正门",
+   "evidence": "8782433:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "扩展既有件——space-hub archive_out() 正门落库（复用现成落点与自动回执）、delivery_pr",
+   "fixed_path": ""
+  },
+  {
+   "id": "EXP-b1b1430-l",
+   "kind": "lesson",
+   "source_commit": "b1b1430",
+   "text": "病15（第15次）：gate 核销判据用 ver in json.dumps(e) 全量版本号匹配，foundry v1.1.0 命中 artifact-store v1.1.0 他人回执假绿（同第13例根）；诊断又发现「强制本技能署名」会误伤无署名补登回执，两头坑。正解=排他归属判据（版本 token 完整命中 + 未署名其他技能），诊断先于施工证明旧判据",
+   "evidence": "b1b1430:lesson",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": true,
+   "symptom": "gate 核销判据用 ver in json.dumps(e) 全量版本号匹配，foundry v1.1.0 命中 ar",
+   "fixed_path": "verify/gate_archive_ledger.py"
+  },
+  {
+   "id": "EXP-b1b1430-r",
+   "kind": "reuse",
+   "source_commit": "b1b1430",
+   "text": "扩展既有件——verify/gate_archive_ledger.py 在原 SKILLS/check/selftest 上加 _owned_hit/_ver_token_in（复用 _recent_bumps/_load_ledger）、五类落库复用 space-hub archive_out() 正门与 artifacts.json 声明落点、F02 ",
+   "evidence": "b1b1430:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "扩展既有件——verify/gate_archive_ledger.py 在原 SKILLS/check/selftes",
+   "fixed_path": "verify/gate_archive_ledger.py"
+  },
+  {
+   "id": "EXP-b5109eb-r",
+   "kind": "reuse",
+   "source_commit": "b5109eb",
+   "text": "扩展既有件——hooks/next_anchor.py 的 state 加 inflight 键 + 复用 _read_state/_write_state/UserPromptSubmit 注入通道、verify/tests/test_guard_cmd.py 加 6 例（复用 load() 动态加载范式）、delivery_debt.json 走 wai",
+   "evidence": "b5109eb:reuse",
+   "reuse_count": 0,
+   "last_hit": null,
+   "solidified": false,
+   "symptom": "扩展既有件——hooks/next_anchor.py 的 state 加 inflight 键 + 复用 _read_",
+   "fixed_path": "hooks/next_anchor.py"
+  },
+  {
+   "id": "EXP-46fc914-l",
+   "kind": "lesson",
+   "source_commit": "46fc914",
+   "text": "病15（第14次）：G7 正则按文本词匹配 sleep 误拦 echo sleep 240，识别范围（整条文本）宽于对象范围（命令起始位），改起始位锚定 + 反例固化",
+   "evidence": "46fc914:lesson",
+   "reuse_count": 1,
+   "last_hit": "2026-11-15",
+   "solidified": true,
+   "symptom": "G7 正则按文本词匹配 sleep 误拦 echo sleep 240，识别范围（整条文本）宽于对象范围（命令起始位），",
+   "fixed_path": "",
+   "recycled": true
+  }
+ ],
+ "exp_meta": {
+  "derived_by": "exp_distill.py",
+  "total": 50
+ }
+}

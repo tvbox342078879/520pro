@@ -1,0 +1,202 @@
+{
+ "plan_version": "v5.2",
+ "next": "DLV-520-20261210-901 四项补正已交（commit/parent错位+回滚点自指+副本归一化PASS+台账与v1.41），待审计 RV-520-20261210-002 复核收口",
+ "updated_at": "2026-12-24T16:22:07+08:00",
+ "updated_by": "520pro-main",
+ "items": {
+  "P0-0a": {
+   "status": "PASS",
+   "evidence": "file:通用层/rules/core-8.md:53",
+   "by": "520-audit",
+   "at": "2026-12-08T15:28+08:00"
+  },
+  "P0-0b": {
+   "status": "PASS",
+   "evidence": "file:docs/回滚矩阵.md:1",
+   "by": "520",
+   "at": "2026-12-08T05:20+08:00"
+  },
+  "P0-0c": {
+   "status": "PASS",
+   "evidence": "file:verify/gate_rollback.py:60",
+   "by": "520-audit",
+   "at": "2026-12-08T15:28+08:00"
+  },
+  "P0-1": {
+   "status": "PASS",
+   "evidence": "file:verify/gate_rollback.py:34",
+   "by": "520",
+   "at": "2026-12-10T01:56+08:00"
+  },
+  "P0-3": {
+   "status": "PASS",
+   "evidence": "file:verify/ledger_laws.py:282",
+   "by": "520",
+   "at": "2026-12-10T01:56+08:00"
+  },
+  "P0-4": {
+   "status": "PASS",
+   "evidence": "file:verify/gate_evidence_anchor.py:37",
+   "by": "520",
+   "at": "2026-12-08T14:06+08:00"
+  },
+  "P1-1": {
+   "status": "PASS",
+   "evidence": "file:verify/rule_wire.py:209",
+   "by": "520",
+   "at": "2026-12-11T02:12+08:00"
+  },
+  "P1-2": {
+   "status": "PASS",
+   "evidence": "file:verify/prove_five_steps.py:40",
+   "by": "520",
+   "at": "2026-12-11T19:30+08:00"
+  },
+  "P1-3": {
+   "status": "PASS",
+   "evidence": "file:verify/hook_ledger.py:156",
+   "by": "520",
+   "at": "2026-12-11T03:20+08:00"
+  },
+  "P1-4": {
+   "status": "PARTIAL",
+   "evidence": "DLV-520-20261211-063 round=2(commit b5c61f7 520pro落仓,cat-file四件全rc=0)：P1-4a N=6 M=6 test_rule_negative.py 23/0(逐钩改坏→MISMATCH点名→复原+反反判据) PASS；P1-4b 065路线乙认欠账——INVENTORY.md 105行四列(闸24/追踪9/探针4/测试68)零删零并只交盘点、瘦身未做记 PARTIAL；061 docs/工程纪律.md §13写权归520落字grep :239 PASS；062 COMMIT-BACKFILL.md按520pro视角6单NOT_IN_REPO(cat-file rc=128) PASS(065§3纠正拿错仓)；RK-002提交闸secret_scan --staged/--strict分口+baseline行指纹38处原文不改+三条实测。全量基线已修绿(repo-only fails=0)。瘦身真删留待后续轮。",
+   "by": "520",
+   "at": "2026-12-11T06:16+08:00"
+  },
+  "P2": {
+   "status": "TODO",
+   "evidence": "",
+   "by": "",
+   "at": ""
+  },
+  "P3": {
+   "status": "TODO",
+   "evidence": "",
+   "by": "",
+   "at": ""
+  },
+  "P4": {
+   "status": "TODO",
+   "evidence": "",
+   "by": "",
+   "at": ""
+  },
+  "P5a": {
+   "status": "TODO",
+   "evidence": "",
+   "by": "",
+   "at": ""
+  },
+  "P5b": {
+   "status": "TODO",
+   "evidence": "",
+   "by": "",
+   "at": ""
+  },
+  "P5c": {
+   "status": "TODO",
+   "evidence": "",
+   "by": "",
+   "at": ""
+  },
+  "P5d": {
+   "status": "TODO",
+   "evidence": "",
+   "by": "",
+   "at": ""
+  },
+  "P6": {
+   "status": "TODO",
+   "evidence": "",
+   "by": "",
+   "at": ""
+  },
+  "VER-1": {
+   "status": "PASS",
+   "evidence": "file:verify/gate_version_triple.py:114",
+   "by": "520",
+   "at": "2026-12-08T05:20+08:00"
+  },
+  "VER-2": {
+   "status": "PASS",
+   "evidence": "file:verify/gate_version_triple.py:123",
+   "by": "520",
+   "at": "2026-12-08T05:20+08:00"
+  },
+  "HYG-1": {
+   "status": "PASS",
+   "evidence": "file:verify/tests/test_env_anchor.py:36",
+   "by": "520-audit",
+   "at": "2026-12-08T15:28+08:00"
+  },
+  "DLV-520-20261210-901": {
+   "status": "PARTIAL_FIXED",
+   "evidence": "DLV-520-20261210-901 【七】四项补正 + copy_norm PASS 97755378 + 回滚演练 tag->fa44a49",
+   "by": "520pro-main",
+   "at": "2026-12-10T15:35+08:00",
+   "rv": "RV-520-20261210-002 退回4项已补，待复核收口"
+  }
+ },
+ "subagent_calls_total": 434,
+ "subagent_calls_no_artifact": 31,
+ "first_pass": 6,
+ "blocked_count": 1,
+ "blind_minutes": 1.21,
+ "blind_minutes_basis": "本轮工具事件94个(01:49:02→01:56:11)相邻最大间隔1.21分(01:51:22→01:52:35)，无15分盲区",
+ "subagent_stage_table": "docs/交付/报告/2026-12-10-账实对账工具与P0收口.md §025",
+ "deliveries": [
+  {
+   "dlv_id": "DLV-520-20261210-043",
+   "type": "FT",
+   "phase": "v1.54五刀测评",
+   "verdict": "PARTIAL",
+   "commit": "f658dbe",
+   "responds_to": "INSTR-520-20261210-041/042/043",
+   "updated_at": "2026-12-10T21:47+08:00",
+   "next": "待审计侧升级云端manifest到v1.54(semver+blob)后复跑join真路径;丙OK4a机制已临时包验证,真路径UNKNOWN"
+  },
+  {
+   "dlv_id": "DLV-520-20261210-044",
+   "type": "FT",
+   "phase": "v1.55复测+开工包验收",
+   "verdict": "PARTIAL",
+   "commit": "1d0faf3",
+   "responds_to": "INSTR-520-20261210-044/045",
+   "updated_at": "2026-12-10T22:38+08:00",
+   "next": "待审计侧复核;044-1 join端到端网络timeout待稳定网络收口;钥匙格式t-520-10字节请更正令文"
+  },
+  {
+   "dlv_id": "DLV-520-20261210-049",
+   "type": "ONBOARD",
+   "phase": "enroll身份认领一条命令化+三段验证",
+   "verdict": "PARTIAL",
+   "commit": "PENDING(precommit:历史037/043/044个人路径阻塞,未绕闸)",
+   "responds_to": "用户令2026-12-10「两个阻塞已解,照原样跑」",
+   "updated_at": "2026-12-10T23:30+08:00",
+   "next": "新会话已确认🪪520pro-main(ENV_ID.json);提交闸待历史单卫生处置"
+  },
+  {
+   "dlv_id": "DLV-520-20261211-052",
+   "type": "FT",
+   "phase": "049/051合并交付(board-run+偏差列+probe自证)+052根因核验",
+   "verdict": "PARTIAL",
+   "commit": "PENDING",
+   "responds_to": "INSTR-520-20261211-052(合并049/051)",
+   "updated_at": "2026-12-11T00:22+08:00",
+   "next": "用户侧真开新会话确认🪪;令052 B+C修复未装本机用户级hook待定方案A/安装;令046/048未覆盖;两缺口备案"
+  },
+  {
+   "dlv_id": "DLV-520-20261211-053",
+   "type": "FT",
+   "phase": "回归主线：P1-1恢复开工+本版剩余清单+装钩HOOK OK+容器根残留ls",
+   "verdict": "PARTIAL",
+   "commit": "PENDING",
+   "responds_to": "INSTR-520-20261211-053(回归主线P1-1)+用户令2026-12-11「开工」",
+   "updated_at": "2026-12-11T00:42+08:00",
+   "next": "P1-1三层可达性检查待完成;真开新会话确认🪪;预计完成日待审计侧定"
+  }
+ ],
+ "subagent": [],
+ "no_subagent_reason": "本轮 C1 判据迁移为 RULES-REGISTRY.json 与 protocol/bin/ 的互斥串行改动（B-04 共享资源串行），无真并行分支；对账真源见 docs/交付/RPT-520-20261224-PLAN-ALIGN-C1-LIST.md:47 与 NOTICE-520-20261225-C1-RULING.md §2。"
+}

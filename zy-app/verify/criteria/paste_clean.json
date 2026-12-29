@@ -1,0 +1,13 @@
+{
+  "id": "IAN-PASTE-1",
+  "issue": "paste_clean_check",
+  "assert": {
+    "file": "app/src/main/python/share_parser.py",
+    "all_of": [
+      "PLATFORM_RULES = {",
+      "def clean(text):",
+      "pan\\.quark\\.cn/s/",
+      "pan\\.baidu\\.com/s/"
+    ]
+  }
+}

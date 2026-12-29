@@ -1,0 +1,199 @@
+{
+ "_doc": "520 施工清单（单一真源）。来源：520规则体系整改_单一施工总册 v5 第2章七阶段。改清单须走规则变更票；本文件只写'要做什么'，不写'做到哪'。",
+ "_schema_version": 1,
+ "project": "520",
+ "plan_version": "v5.2",
+ "progress_file": "docs/交付/PROGRESS.json",
+ "order_rule": "prereq 全部 PASS 之后才允许 PASS 后置项；违反即 BLOCK（跳步）",
+ "items": [
+  {
+   "id": "P0-0a",
+   "stage": "P0",
+   "title": "B-21 条文写入 core-8 第21条",
+   "prereq": [],
+   "evidence": "cmd:python3 verify/terminology_check.py"
+  },
+  {
+   "id": "P0-0b",
+   "stage": "P0",
+   "title": "回滚矩阵逐类给做法（禁写'做好备份'）",
+   "prereq": [
+    "P0-0a"
+   ],
+   "evidence": "cmd:python3 verify/gate_rollback.py P0-0b"
+  },
+  {
+   "id": "P0-0c",
+   "stage": "P0",
+   "title": "G9 闸 + gate_rollback 落盘并跑正反判据",
+   "prereq": [
+    "P0-0a",
+    "P0-0b"
+   ],
+   "evidence": "cmd:python3 verify/gate_rollback.py P0-0c"
+  },
+  {
+   "id": "P0-1",
+   "stage": "P0",
+   "title": "票据最小版（每票可记 rollback.ref/sha/drill）",
+   "prereq": [
+    "P0-0c",
+    "P0-4"
+   ],
+   "evidence": "cmd:python3 verify/gate_rollback.py P0-1"
+  },
+  {
+   "id": "P0-3",
+   "stage": "P0",
+   "title": "payload 非法落账",
+   "prereq": [
+    "P0-0c"
+   ],
+   "evidence": "cmd:python3 verify/ledger_laws.py --selftest"
+  },
+  {
+   "id": "P0-4",
+   "stage": "P0",
+   "title": "判据悬空即红（fail-closed）",
+   "prereq": [
+    "P0-0c"
+   ],
+   "evidence": "cmd:python3 verify/gate_evidence_anchor.py --selftest"
+  },
+  {
+   "id": "P1-1",
+   "stage": "P1",
+   "title": "rule_wire 三层可达性检查",
+   "prereq": [
+    "P0-4"
+   ],
+   "evidence": "file:line"
+  },
+  {
+   "id": "P1-2",
+   "stage": "P1",
+   "title": "prove 五步（缺 S5 即无效）",
+   "prereq": [
+    "P1-1",
+    "P0-1"
+   ],
+   "evidence": "cmd:python3 verify/prove_five_steps.py"
+  },
+  {
+   "id": "P1-3",
+   "stage": "P1",
+   "title": "规则级账本（每条规则触发计数）",
+   "prereq": [
+    "P1-1"
+   ],
+   "evidence": "file:line"
+  },
+  {
+   "id": "P1-4",
+   "stage": "P1",
+   "title": "反例补齐 + verify 瘦身",
+   "prereq": [
+    "P1-3"
+   ],
+   "evidence": "file:line"
+  },
+  {
+   "id": "P2",
+   "stage": "P2",
+   "title": "减法 36→19（合并4组/删4/降4/迁层2）",
+   "prereq": [
+    "P1-4",
+    "P4"
+   ],
+   "evidence": "file:line"
+  },
+  {
+   "id": "P3",
+   "stage": "P3",
+   "title": "单一真源（registry/hooks.json 入仓/版本号/名单单源/ledger 改源）",
+   "prereq": [
+    "P1-4"
+   ],
+   "evidence": "file:line"
+  },
+  {
+   "id": "P4",
+   "stage": "P4",
+   "title": "准入闸 rule_admit 五道 + 五 fixture",
+   "prereq": [
+    "P3"
+   ],
+   "evidence": "file:line"
+  },
+  {
+   "id": "P5a",
+   "stage": "P5",
+   "title": "统一入口 bin/zy（60-80 行纯路由）",
+   "prereq": [
+    "P3"
+   ],
+   "evidence": "file:line"
+  },
+  {
+   "id": "P5b",
+   "stage": "P5",
+   "title": "技能路由 R1–R5",
+   "prereq": [
+    "P5a"
+   ],
+   "evidence": "file:line"
+  },
+  {
+   "id": "P5c",
+   "stage": "P5",
+   "title": "经验闭环接入",
+   "prereq": [
+    "P5a"
+   ],
+   "evidence": "file:line"
+  },
+  {
+   "id": "P5d",
+   "stage": "P5",
+   "title": "工单化三闸",
+   "prereq": [
+    "P5a"
+   ],
+   "evidence": "file:line"
+  },
+  {
+   "id": "P6",
+   "stage": "P6",
+   "title": "收口：真实走一遍全链 + 注入摘要 + 季度审计",
+   "prereq": [
+    "P4",
+    "P5b",
+    "P5d"
+   ],
+   "evidence": "file:line"
+  },
+  {
+   "id": "VER-1",
+   "stage": "VER",
+   "title": "版本三值互指同一提交（闸C 两档）",
+   "prereq": [],
+   "evidence": "cmd:python3 verify/gate_version_triple.py -> rc=0"
+  },
+  {
+   "id": "VER-2",
+   "stage": "VER",
+   "title": "过发布点必须升版（release 字段 + 闸判据）",
+   "prereq": [
+    "VER-1"
+   ],
+   "evidence": "cmd:python3 verify/gate_version_triple.py -> rc=0"
+  },
+  {
+   "id": "HYG-1",
+   "stage": "HYG",
+   "title": "verify.sh 0 红（含环境项标注）",
+   "prereq": [],
+   "evidence": "cmd:bash verify.sh -> rc=0"
+  }
+ ]
+}

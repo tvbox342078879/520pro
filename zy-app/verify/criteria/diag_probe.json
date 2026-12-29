@@ -1,0 +1,12 @@
+{
+  "id": "IAN-DIAG-1",
+  "issue": "DiagProbe.kt:62",
+  "assert": {
+    "file": "app/src/main/java/com/netdisk/app/control/DiagProbe.kt",
+    "all_of": [
+      "interface DiagProbe",
+      "enum class Status { PASS, FAIL, SKIP }",
+      "suspend fun probe(ctx: Context): ProbeResult"
+    ]
+  }
+}

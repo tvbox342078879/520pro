@@ -1,0 +1,14 @@
+=== [T-4] receipt_gate --relay（交付单代收闸） ===
+GATE 520 commits=1 dlv=9 red=5
+  EMPTY_PAYLOAD    inbox/520/DLV-520-20261208-005.md
+  EMPTY_PAYLOAD    inbox/520/DLV-520-20261208-006.md
+  EMPTY_PAYLOAD    inbox/520/DLV-520-20261208-007.md
+  PENDING_RELAY    5425a1ec4
+  COPY_DRIFT       DLV-520-20261209-009.md
+D-24 FAIL offenders=4
+receipt_gate rc=1
+
+=== [T-4] discipline_gate --check stale（真源时效闸） ===
+STALE PASS offenders=0
+discipline_gate rc=0
+judge_all rc=1

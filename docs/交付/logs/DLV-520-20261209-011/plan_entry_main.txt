@@ -1,0 +1,9 @@
+  · [C1] 无 proposed 输入——撞号检查不适用
+  ✓ [C2] 2 个 PLAN 文件、35 个 (project,id) 唯一（跨项目同名不误伤）
+  · [C3] 无交付单带 plan_id 字段——存量不追溯，不适用
+  · [C4] 无 freeze_exception 条目——authz 检查不适用
+  ✓ [C5] 无跳步：所有 PASS 条目的 prereq 均 PASS
+  · [C6] PLAN 未冻结——EXT- 要求不适用
+
+结果：2 ✓ ｜ 0 ✗ ｜ 4 ·（无法判定）
+main rc=0

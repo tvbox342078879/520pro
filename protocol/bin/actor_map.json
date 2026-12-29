@@ -1,0 +1,38 @@
+{
+  "_doc": "身份认领表（唯一真源）。谁、自称什么、能写自己的什么。改这张表等于改权限，须走规则变更票（type=FT phase=RULE）。",
+  "_schema_version": 1,
+  "roles": {
+    "520": {
+      "label": "520 模型（施工）",
+      "own_repos": ["tvbox342078879/520pro"],
+      "hub_branch": "outbox/520",
+      "author": "520",
+      "may_read": ["全部"],
+      "may_write": ["own_repos", "hub:outbox/520"]
+    },
+    "iAn": {
+      "label": "i安 模型（施工）",
+      "own_repos": ["tvbox342078879/zhiyuan-app"],
+      "hub_branch": "inbox/iAn",
+      "author": "iAn",
+      "may_read": ["全部"],
+      "may_write": ["own_repos", "hub:inbox/iAn"]
+    },
+    "audit": {
+      "label": "审计员（复核）",
+      "own_repos": [],
+      "hub_branch": "audit",
+      "author": "auditor",
+      "may_read": ["全部"],
+      "may_write": ["hub:audit"]
+    }
+  },
+  "ticket_required": [
+    "他人的 own_repos（读源码、改代码、打 tag、推分支，一律算动）",
+    "hub:inbox/<不是自己的>",
+    "protocol/（纪律真源，含本表与闸脚本）",
+    "用户级 ~/.codebuddy/rules/（跨项目共用真源）",
+    "任何 git push --force / 删分支 / 删 tag"
+  ],
+  "ticket_form": "type=AUTHZ 单：含①用户原文授权（引号原样）②授权对象与范围（仓/分支/文件）③有效期（到某时间或某一票结束）④授权人=用户；缺一即 BLOCK"
+}

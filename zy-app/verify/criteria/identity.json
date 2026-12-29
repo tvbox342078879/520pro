@@ -1,0 +1,12 @@
+{
+  "id": "IAN-ID-1",
+  "issue": "gate_version_triple",
+  "assert": {
+    "file": "ENV_ID.json",
+    "all_of": [
+      "\"env_id\": \"zhiyuan-app-main\"",
+      "\"version\": \"v",
+      "\"repo\": \"tvbox342078879/zhiyuan-app\""
+    ]
+  }
+}

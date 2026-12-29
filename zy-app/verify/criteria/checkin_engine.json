@@ -1,0 +1,13 @@
+{
+  "id": "IAN-CHK-1",
+  "issue": "account_gate",
+  "assert": {
+    "file": "app/src/main/java/com/netdisk/app/control/CheckInEngine.kt",
+    "all_of": [
+      "object CheckInEngine",
+      "const val UNLOCK_DAYS = 7",
+      "const val PERMANENT_DAYS = 30",
+      "data class State("
+    ]
+  }
+}

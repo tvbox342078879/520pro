@@ -1,0 +1,24 @@
+{
+  "_doc": "i安 施工清单（单一真源）。来源：RV-iAn-20261208-001/002 退回项 + Phase1 规则草案 + 安全主线。只写'要做什么'。",
+  "_schema_version": 1,
+  "project": "iAn",
+  "plan_version": "v1",
+  "progress_file": "docs/交付/PROGRESS.json",
+  "order_rule": "prereq 全部 PASS 之后才允许 PASS 后置项；违反即 BLOCK（跳步）",
+  "items": [
+    {"id":"R-1","stage":"规则","title":"规则编号不跳号不撞车（20.B-20 / 21.B-21）","prereq":[],"evidence":"file:line"},
+    {"id":"R-2","stage":"规则","title":"判据改行为闸（禁 text contains）","prereq":["R-1"],"evidence":"file:line"},
+    {"id":"R-3","stage":"规则","title":"B-22 有锚点（handoff 模板+闸+fixture）","prereq":["R-1"],"evidence":"file:line"},
+    {"id":"R-4","stage":"规则","title":"rollback drill 不再全 UNKNOWN","prereq":["R-3"],"evidence":"file:line"},
+    {"id":"R-5","stage":"规则","title":"方案1 A/B 两条改完（目标句+次序）","prereq":["R-2"],"evidence":"file:line"},
+    {"id":"R-6","stage":"出包","title":"签名可移植（无 hardcode 本机 key）","prereq":[],"evidence":"file:line"},
+    {"id":"R-7","stage":"出包","title":"私钥备份 + 恢复演练","prereq":["R-6"],"evidence":"file:line"},
+    {"id":"R-8","stage":"出包","title":"交付状态与闭环一致（NOT_FOR_RELEASE）","prereq":["R-6"],"evidence":"file:line"},
+    {"id":"R-9","stage":"闸","title":"三支闸补齐并接一处入口（deliver_gate）","prereq":["R-4"],"evidence":"file:line"},
+    {"id":"R-10","stage":"交付","title":"回单落 audit（已由审计员自落）","prereq":[],"evidence":"file:line"},
+    {"id":"R-11","stage":"出包","title":"local.properties 存在性检查 + example 路径 + 指纹机检","prereq":["R-6"],"evidence":"file:line"},
+    {"id":"R-12","stage":"规则","title":"方案1 次序句去矛盾","prereq":["R-5"],"evidence":"file:line"},
+    {"id":"SEC-1","stage":"安全","title":"五层安全主线（更新链/插件沙箱/传输/客户端检测/审计）逐层可判","prereq":["R-9"],"evidence":"file:line"},
+    {"id":"HYG-1","stage":"HYG","title":"自有自检 0 红","prereq":[],"evidence":"cmd:bash verify.sh -> rc=0"}
+  ]
+}

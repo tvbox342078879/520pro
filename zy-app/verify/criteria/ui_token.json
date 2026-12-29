@@ -1,0 +1,14 @@
+{
+  "id": "IAN-UI-1",
+  "issue": "ui_token_check",
+  "assert": {
+    "file": "app/src/main/java/com/netdisk/app/ui/PanelCards.kt",
+    "all_of": [
+      "object PanelTokens",
+      "0xFFFDF8E6",
+      "0xFFE8D9A8",
+      "val RADIUS_DP = 14",
+      "fun PanelCard("
+    ]
+  }
+}

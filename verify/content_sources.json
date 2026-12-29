@@ -1,0 +1,177 @@
+{
+ "_doc": "内容供给源登记（内容流唯一真源）。原则：空夹不是病，供给事件已发生而内容没落才是病。v2.0.0 起每条 flow 的 source_event 必须配机器可测 signal——否则探测器对不可测条件空转（v1.0.0 的纸面漏洞，B-15 模式：登记即监测范围，未登记的流永远是盲区）。【不回溯原则】判据修正只对**上线后**的 commit 生效，不回溯重算历史——历史欠账由「全量对账」一次性处置（v0.8.67 已清偿 43 条）。若允许回溯，改一次判据就会冒几十条已无法追溯的旧账，反而淹没真信号。【判据修正后的处置流程（v2.0.4）】改了 signal/glob/取值链路的那一轮，必须紧接着做三件事：①`delivery_probe.py --audit N` 只读对账，列出窗口内被旧判据漏掉的账；②`--backfill N` 把未入账的补记入账（不许让它们随修复一起消失）；③逐条处置——能真补的经 space-hub archive 落库核销，不补的走 `--waive` 显式豁免（理由 ≥20 字 + 期限 ≤90 天，到期自动转 open）。三条缺一，等于「修完判据就把欠账藏起来了」。",
+ "_schema": {
+  "id": "F01..F11 稳定编号，台账/欠账按 id 引用",
+  "kind": "folder=云端夹（参与 chk_contentflow 断路判据）/ ledger=云端库（不参与夹断路，靠自身 flow 对账）",
+  "signal.type": "lesson(nonempty|keyword) / message(all_of|any_of) / diff_paths(glob) / version_bump / online / derived",
+  "probe": "debt=该产未产写欠账 / advisory=只提示不记账（需语义判断）/ online=离线不可判记 unknown / derived=派生流不独立探测",
+  "close_by": "核销：ledger 中 result=ok 且 target 以 folder 开头、ts>=commit 日期"
+ },
+ "version": "2.1.1",
+ "updated": "2026-11-17",
+ "probe": {
+  "window_commits": 40,
+  "dedupe_key": "flow+commit",
+  "debt_file": "verify/delivery_debt.json"
+ },
+ "flows": [
+  {
+   "id": "F01",
+   "kind": "folder",
+   "folder": "🧬 520进化论/00-SOP",
+   "source_event": "commit Lesson 含可复跑操作标记（复跑/SOP/遗留登记/待办关闭）",
+   "signal": {
+    "type": "lesson",
+    "match": "keyword",
+    "keywords": [
+     "复跑",
+     "SOP",
+     "遗留登记",
+     "待办关闭"
+    ]
+   },
+   "producer": "会话收敛时把该操作写成可复跑流程（命令+判据）",
+   "action": "可复跑流程文档（复跑命令+判据）",
+   "probe": "debt"
+  },
+  {
+   "id": "F02",
+   "kind": "folder",
+   "folder": "🧬 520进化论/01-方法论",
+   "source_event": "commit Lesson 非空且非「无」，或通病台账新增病历行",
+   "signal": {
+    "type": "lesson",
+    "match": "nonempty"
+   },
+   "producer": "从 Lesson/病历提炼方法论条目（痊愈病号归档也落此）",
+   "action": "方法论条目（形态+修法+实例坐标）",
+   "probe": "debt"
+  },
+  {
+   "id": "F03",
+   "kind": "folder",
+   "folder": "🧬 520进化论/02-生态总览",
+   "source_event": "巡检/审计实现变更（diff 命中 inspect_registry.json）",
+   "signal": {
+    "type": "diff_paths",
+    "glob": "inspect_registry.json"
+   },
+   "producer": "巡检司 run 后快照落库",
+   "action": "巡检快照/审计报告/规则全景",
+   "probe": "debt",
+   "note": "v2.0.3：原 message 关键词判据会把「正文讨论巡检」当「做了巡检」（病15 第9例）"
+  },
+  {
+   "id": "F04",
+   "kind": "folder",
+   "folder": "🧬 520进化论/03-子项目演进",
+   "source_event": "技能 CHANGELOG 变更（diff 命中 CHANGELOG.md）；核销靠回执含本 commit 短 sha 或本次 VERSION bump 目标版本（病15 第13例收紧：禁用 message 全量版本号，凭据须能指回本 commit）",
+   "signal": {
+    "type": "diff_paths",
+    "glob": "CHANGELOG.md"
+   },
+   "producer": "各技能 CHANGELOG 人读版追加（回执 event_ref 指回本 commit 作核销锚）",
+   "action": "演进时间线/逐版交付说明",
+   "probe": "debt",
+   "close_match": "msg_version"
+  },
+  {
+   "id": "F05",
+   "kind": "folder",
+   "folder": "🧬 520进化论/04-侦察资产",
+   "source_event": "probe-hub 资产分片变更（diff 命中 probe-hub 下 artifacts/assets json）",
+   "signal": {
+    "type": "diff_paths",
+    "glob": "probe-hub/**/*.json",
+    "path_filter": [
+     "artifacts",
+     "assets"
+    ]
+   },
+   "producer": "探源司 S 编号资产入库",
+   "action": "S 编号文档/词表/解密链（带 expires_hint）",
+   "probe": "debt"
+  },
+  {
+   "id": "F06",
+   "kind": "folder",
+   "folder": "🧬 520进化论/05-复盘与判例",
+   "source_event": "docs/通病台账.md 变更（新增病历行）",
+   "signal": {
+    "type": "diff_paths",
+    "glob": "docs/通病台账.md"
+   },
+   "producer": "会话收敛时归档判例（含事件指针 event_ref）",
+   "action": "判例文档（含事件指针 event_ref）",
+   "probe": "debt"
+  },
+  {
+   "id": "F07",
+   "kind": "folder",
+   "folder": "🧬 520进化论/06-新人培训",
+   "source_event": "F06 判例新增后课程需改写（派生流，不独立探测）",
+   "signal": {
+    "type": "derived",
+    "from": "F06",
+    "grace_days": 30
+   },
+   "producer": "课程从真实判例改写",
+   "action": "课程+任务卡（带复跑命令+判据）",
+   "probe": "advisory"
+  },
+  {
+   "id": "F08",
+   "kind": "folder",
+   "folder": "🧬 520进化论/07-落地监测",
+   "source_event": "监测实现变更（diff 命中 chk_landing.py 监测判据）",
+   "signal": {
+    "type": "diff_paths",
+    "glob": "chk_landing.py"
+   },
+   "producer": "巡检司监测快照",
+   "action": "监测快照（七问七答）",
+   "probe": "debt",
+   "note": "v2.0.3：同上，改为 diff 实现文件，不再扫 message 关键词"
+  },
+  {
+   "id": "F09",
+   "kind": "ledger",
+   "folder": "🧬 520进化论/版本演化台账",
+   "source_event": "VERSION 值变更（版本 bump）",
+   "signal": {
+    "type": "version_bump"
+   },
+   "producer": "space-hub evolve-log 正门（挂 install.sh；沙箱内 git bump 需手动补跑）",
+   "action": "版本台账记录一条（版本/日期/类型/摘要/证据）",
+   "probe": "debt"
+  },
+  {
+   "id": "F10",
+   "kind": "ledger",
+   "folder": "📦 产物归档/产物索引",
+   "source_event": "archive_out 回执（ledger ok 行）须在产物索引库有对应记录",
+   "signal": {
+    "type": "online",
+    "check": "ledger_ok_vs_index_count",
+    "tolerance": 5
+   },
+   "producer": "space-hub archive_out 自动写索引（当前缺失，靠 db_insert 兜底）",
+   "action": "索引库记录（node_id/标题/落点/时间）",
+   "probe": "online"
+  },
+  {
+   "id": "F11",
+   "kind": "folder",
+   "folder": "📦 产物归档/文档",
+   "source_event": "每笔 VERSION bump 的 commit（一轮收口笔）＝一次交付事件，必须落交付报告（用户 2026-11-17 要求机制化：不靠人盯）",
+   "signal": {
+    "type": "version_bump"
+   },
+   "producer": "会话收口时写交付报告（目标/交付物清单/实证/三态边界/遗留三齐）经 space-hub archive 落 📦 产物归档/文档",
+   "action": "交付报告文档（标题含当版版本号；核销凭据＝回执含当版版本号，与 --precheck 同一判据）",
+   "probe": "debt",
+   "note": "v2.1.0（2026-11-17）：用户三次遭遇「收口了但产物区没报告」——把交付报告从人的习惯升级为账本制流，缺则 verify 红｜v2.1.1（2026-11-17 修鸡生蛋死锁）：原缺 close_match 走「回执须含本 commit sha」分支——但 F11 要求提交前落报告，彼时本笔 sha 尚未生成（报告回执只能写当时 HEAD），提交后该账永远核销不上（实测 D-3e457d1-F11）。改为 close_match=version：核销凭据＝当版版本号，与 precheck 的 _ledger_has_report 同源，两处判据不再脱钩（病15 家族）。",
+   "close_match": "version"
+  }
+ ]
+}

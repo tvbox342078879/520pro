@@ -1,0 +1,10 @@
+【L5 五反例 fixture】期望前五红、末一绿（先红后绿 S-14）
+  ✓ ① limited 无 due: 红 — F1: limited 缺 due（受限必带 due）
+  ✓ ② state=待取证（中文别名）: 红 — F2: state='待取证' 非五态字面（含中文别名/待取证/受限待测→红）
+  ✓ ③ tbd tried=["直连"]（tries<2）: 红 — F3: tried=1 < env_min_tries=2（受限没换过手段）
+  ✓ ④ dead 无 404/410 证据: 红 — F4: dead 无 404/410 证据字段
+  ✓ ⑤ limited due=2026-12-01（过期）: 红 — F5: due=2026-12-01 过期未收口
+  ✓ ⑥ confirmed 合法（对照绿）: 绿
+
+fixture: 6/6 符合预期（先红成立）
+selftest rc=0
