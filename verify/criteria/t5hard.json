@@ -1,0 +1,48 @@
+{
+  "id": "T5HARD",
+  "issue": "rules_behind_must_escalate_to_hard_after_real_streak",
+  "instr": "INSTR-520-20261229-T5HARD",
+  "created_by": "audit",
+  "ts": "2026-12-29T14:50+08:00",
+  "note": "T5 转硬的前提缺口：next_anchor.py 从来不调 rules_fresh.sh，behind_streak 攒不起来，转硬条件永远不可达。本单先把调用接上，再把 enforce 改成从 runlog 现算。两层不许混：内容态 rc（0 FRESH / 1 BEHIND / 2 CANNOT）由 rules_fresh.sh 产、永远这三值；拦截级别 enforce（soft/hard）由 next_anchor.py 现算、不落盘。转硬条件 = runlog 中 gate=rules_fresh.sh 连续 2 条 rc=1；rc=2 不计入也不清零。「零误报」的机检近似：这 2 条的 behind_streak 必须严格递增（1→2）——重复读同一条旧结果不会让 streak 涨，递增即证两次真实判定。",
+  "assert": {
+    "files": [
+      "hooks/next_anchor.py"
+    ],
+    "command": "cd <repo> && printf '%s' '{\"hook_event_name\":\"SessionStart\",\"cwd\":\"<repo>\"}' | python3 hooks/next_anchor.py; echo rc=$?",
+    "all_of": [
+      "T5HARD-1",
+      "T5HARD-2",
+      "T5HARD-3",
+      "T5HARD-4",
+      "T5HARD-5"
+    ]
+  },
+  "expect": [
+    {
+      "id": "T5HARD-1",
+      "desc": "无 runlog（首次装机）：SessionStart 遇 BEHIND 输出软提示「规则落后（软态，不阻断）」，rc=0，continue=true",
+      "neg": "首轮就阻断，或 BEHIND 时无任何提示，则红"
+    },
+    {
+      "id": "T5HARD-2",
+      "desc": "连续两次真实 BEHIND（runlog 出现 behind_streak=1 与 =2）后，第三次 SessionStart 转硬：rc=7、continue=false、文案含「enforce=hard」与「git pull」",
+      "neg": "两次真实 BEHIND 后仍是 soft，或转硬后 rc 不是 7，则红"
+    },
+    {
+      "id": "T5HARD-3",
+      "desc": "CANNOT（rc=2）既不推进也不清零：序列 1,2,2 → 仍 hard；单条 2 → 仍 soft；真源目录不可达时输出「规则无法判定（CANNOT…）」且 rc=0",
+      "neg": "rc=2 被算作 BEHIND 推进转硬，或被当作 FRESH 清零，或 CANNOT 时阻断，则红"
+    },
+    {
+      "id": "T5HARD-4",
+      "desc": "防重复计数误转硬：两条 rc=1 但 behind_streak 相同（1,1，重复读同一结果）→ 仍 soft",
+      "neg": "streak 不递增也转硬，则红"
+    },
+    {
+      "id": "T5HARD-5",
+      "desc": "内容态未被污染：rules_fresh.sh 输出仍只有 FRESH/BEHIND/CANNOT 三态与 rc 0/1/2，转硬不改它；enforce 不落盘（仓内无 enforce 状态文件）",
+      "neg": "改了 rules_fresh.sh 的 rc 语义，或新增了一份 enforce 状态文件，则红"
+    }
+  ]
+}
