@@ -113,17 +113,17 @@ hub 侧同理，它自己的闸报 `FAIL SOURCE_DRIFT rc=5`（ref 落后），�
 
 判据文件：`verify/criteria/rulesemver.json`（S-1~S-7）。交付单 `verdict` 逐条对应。
 
-## ⑦ 交付
+## ⑦ 交付（推仓三件）
 
-1. 推 `520pro` `origin/main`：真源两处改动 + `VERSION.json` + `RULES.ref.json`。
-2. 交付单 `docs/交付/DLV-520-20261230-RULESEMVER.md`，frontmatter 带 `criteria` 逐条结果、`unknown` 计数、`instr_sha`（本单 blob sha1）。
-3. 回传时附三行原始输出：`rules_gate.sh`、`sync_ref.py --check`、`git diff --stat protocol/DELIVERY-RULES.md`。
+1. **代码提交**：推 `520pro` `origin/main` —— 真源两处改动 + `VERSION.json` + `RULES.ref.json`。
+2. **交付单**：`docs/交付/DLV-520-20261230-RULESEMVER.md`，frontmatter 带 `criteria` 逐条结果、`unknown` 计数、`instr_sha`（本单 blob sha1）。
+3. **判据 rc 原文**：回传时附三行原始输出 —— `rules_gate.sh`、`sync_ref.py --check`、`git diff --stat protocol/DELIVERY-RULES.md`。
 
 ## ⑧ 收到自证（开工第一条）
 
 ```
 $ git hash-object "docs/入单/INSTR-520-20261230-RULESEMVER.md"
-$ git -C "$HUB" ls-tree origin/main inbox/520/INSTR-520-20261230-RULESEMVER.md
+$ wc -l "docs/入单/INSTR-520-20261230-RULESEMVER.md"
 $ git rev-parse HEAD && git rev-parse origin/main
 $ git log -1 --format=%H origin/main:protocol/DELIVERY-RULES.md   # 开工基线正文提交
 ```
