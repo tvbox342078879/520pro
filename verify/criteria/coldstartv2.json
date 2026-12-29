@@ -9,7 +9,15 @@
     "files": [
       "docs/方案/COLD-START生效闸-v2-20261230.md"
     ],
-    "all_of": ["V-1", "V-2", "V-3", "V-4", "V-5", "V-6", "V-7"]
+    "all_of": [
+      "V-1",
+      "V-2",
+      "V-3",
+      "V-4",
+      "V-5",
+      "V-6",
+      "V-7"
+    ]
   },
   "expect": [
     {
@@ -34,8 +42,8 @@
     },
     {
       "id": "V-5",
-      "desc": "不得带入已被证伪的结论：①「ai520 全分支 0 命中 144218B/9ae8cd72」（根源是未 fetch ai520 分支）②「审计侧本机 790 行 cc347e22」（实为 780 行 457efe5e）；若提及须标注为历史误判并给更正后的实测值",
-      "neg": "原样沿用任一误判作事实依据，则红"
+      "desc": "不得带入已被证伪的结论：①「ai520 全分支 0 命中 144218B/9ae8cd72」（根源是未 fetch ai520 分支，实测该分支 905f94c 即 144218B/9ae8cd72）②「审计侧本机 790 行 cc347e22」（实为 780 行 457efe5e）③「心跳账本 ~/.codebuddy/.hook_heartbeat.json 不存在、探针没接、需注册进 settings.json」（实测账本在 ~/.codebuddy/hooks/.hook_heartbeat.json，hit=837/calls=3892/missed=0；hook_heartbeat.py 是被钩子 import 的模块，无参 fail-open 不记账，注册进 PreToolUse 是错做法）；若提及须标注为历史误判并给更正后的实测值",
+      "neg": "原样沿用任一误判作事实依据，或把 hook_heartbeat.py 往 settings.json 里挂，则红"
     },
     {
       "id": "V-6",
