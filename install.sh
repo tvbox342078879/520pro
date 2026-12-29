@@ -225,6 +225,34 @@ deploy_generic_user() {
   cp_bak "$ROOT/通用层/rules/core-8.md" "$USER_DIR/rules/core-8.md"
   cp_bak "$ROOT/通用层/rules/施工纪律.md" "$USER_DIR/rules/施工纪律.md"
   cp_bak "$ROOT/通用层/rules/判定真源.md" "$USER_DIR/rules/判定真源.md"
+  # 装机后校验（v1.71 · 挂 D-26 附八）：三件规则装完必须与真源逐字一致。
+  # 码位分工（D-26 附八①）：6 = BOOT_STALE（装了但内容不对）→ 处置是重装；
+  # 7 = 规则落后该拉新（由 rules_fresh.sh 与 next_anchor 硬态给出）→ 处置是拉新。
+  # 两者处置不同，不得混用，故占用两个码位。
+  if [ "$DRY" = 0 ]; then
+    local _bc_bad=0 _bc_f _bc_src _bc_dst
+    for _bc_f in core-8.md 施工纪律.md 判定真源.md; do
+      if [ ! -f "$ROOT/通用层/rules/$_bc_f" ]; then
+        echo "  ✗ BOOT_CHECK 真源缺件：通用层/rules/$_bc_f" >&2
+        _bc_bad=1; continue
+      fi
+      if [ ! -f "$USER_DIR/rules/$_bc_f" ]; then
+        echo "  ✗ BOOT_CHECK 装机缺件：$USER_DIR/rules/$_bc_f" >&2
+        _bc_bad=1; continue
+      fi
+      _bc_src="$(sha256sum "$ROOT/通用层/rules/$_bc_f" 2>/dev/null | cut -d' ' -f1 || true)"
+      _bc_dst="$(sha256sum "$USER_DIR/rules/$_bc_f" 2>/dev/null | cut -d' ' -f1 || true)"
+      if [ "$_bc_src" != "$_bc_dst" ]; then
+        echo "  ✗ BOOT_CHECK 内容不符：$_bc_f 真源=${_bc_src:0:12} 装机=${_bc_dst:0:12}" >&2
+        _bc_bad=1
+      fi
+    done
+    if [ "$_bc_bad" != 0 ]; then
+      echo "  ✗ BOOT_STALE（rc=6）：三件规则装机与真源不一致。处置：bash $ROOT/bootstrap.sh <repo> --install" >&2
+      exit 6
+    fi
+    echo "  ✅ BOOT_CHECK 三件规则装机一致（core-8 / 施工纪律 / 判定真源）"
+  fi
   # 身份认领表分发（INSTR-520-20261217-111 C2）：真源唯一在 protocol/bin/actor_map.json，
   # 安装副本由本行产生；防历史手工散落副本漂移（真源改了副本没跟，回传口配错没人看见）。
   cp_bak "$ROOT/protocol/bin/actor_map.json" "$USER_DIR/protocol/bin/actor_map.json"
