@@ -1,0 +1,51 @@
+{
+  "id": "COLDSTARTV2",
+  "issue": "coldstart_proposal_v2_reissue",
+  "instr": "INSTR-520-20261230-COLDSTARTV2",
+  "created_by": "audit",
+  "ts": "2026-12-30T02:05+08:00",
+  "note": "v1 票面（COLD-START 生效闸提案）经 520 自己 COLDSTART-EVID 自取证后，有四类硬伤必须重出：①退出码 0/2/3/4/5/6/7/8 至少四处撞现网（6 撞 install.sh:251 BOOT_STALE、7 撞 RULES_STALE、3 撞 dlv.sh 三处、5 撞 rules_gate VERSION_DRIFT），且 join.sh:28 已有 8=LIC_DENIED 撞 PROTECTED_WIPE；②抽 install_runtime.sh 若不在 install.sh 删 63 行会立刻变两份副本；③join.sh 双写点，隔离只做了 AGENTS.md 未隔离 $HOME/.codebuddy/hooks，实测污染了本机钩子；④八项验收没有一项给出可机器判定的 SYNCED/BEHIND/CANNOT 三态口径。本单只出票面不落实现，实现另派。",
+  "assert": {
+    "files": [
+      "docs/方案/COLD-START生效闸-v2-20261230.md"
+    ],
+    "all_of": ["V-1", "V-2", "V-3", "V-4", "V-5", "V-6", "V-7"]
+  },
+  "expect": [
+    {
+      "id": "V-1",
+      "desc": "票面给出的退出码表与现网六处（520pro/install.sh、rules_gate.sh、rules_fresh.sh、hub/protocol/bin/dlv.sh、hub/audit/accept.sh、520pro/hooks/next_anchor.py）+ join.sh 逐码比对，撞车数必须为 0；票内须附一张完整的「现网已占码位」表（码值/语义/文件:行号）作为依据",
+      "neg": "仍沿用 v1 的 0/2/3/4/5/6/7/8 而只改语义、或撞车数>0，则红"
+    },
+    {
+      "id": "V-2",
+      "desc": "票内每个断点必须给「文件:行号 + 一条可直接复制执行的复跑命令 + 期望输出」，不许只写结论",
+      "neg": "有断点只给判断不给复跑命令，则红"
+    },
+    {
+      "id": "V-3",
+      "desc": "票面必须写明 join.sh 的双写点（$HUB/AGENTS.md 与 $HOME/.codebuddy/hooks/next_anchor.py），并规定任何隔离复跑须连 HOME 一起隔离或先备份 ~/.codebuddy/hooks；COLD-START 验收里须有一条断言跑完 join 后本机钩子 sha1 未变",
+      "neg": "仍把隔离等同于「换个目录」，或验收里没有钩子未被改的断言，则红"
+    },
+    {
+      "id": "V-4",
+      "desc": "票内每个施工项必须标明 owner（audit / 520 / 本机环境），且凡涉及施工方仓内文件的 owner 一律写 520，审计侧只出判据与 patch",
+      "neg": "出现审计侧自任 owner 代改 520pro 文件，或施工项无 owner，则红"
+    },
+    {
+      "id": "V-5",
+      "desc": "不得带入已被证伪的结论：①「ai520 全分支 0 命中 144218B/9ae8cd72」（根源是未 fetch ai520 分支）②「审计侧本机 790 行 cc347e22」（实为 780 行 457efe5e）；若提及须标注为历史误判并给更正后的实测值",
+      "neg": "原样沿用任一误判作事实依据，则红"
+    },
+    {
+      "id": "V-6",
+      "desc": "冷启动验收的每一项都必须给出三态判定口径：什么实测值算 SYNCED、什么算 BEHIND、什么算 CANNOT，且三态各自对应一个具体命令的输出",
+      "neg": "有项只写「检查是否一致」而不给判定阈值，则红"
+    },
+    {
+      "id": "V-7",
+      "desc": "本单只交票面文档，仓内代码零改动（sync_ref.py / install.sh / join.sh / accept.sh / VERSION.json 一个字节不动）",
+      "neg": "夹带任何实现改动，则红"
+    }
+  ]
+}
