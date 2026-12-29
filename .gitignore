@@ -88,6 +88,8 @@ protocol/bin/*
 # 同 070/076/081：脚本入库白名单，非审计豁免表；内容来自 hub main protocol/bin/，sha256 锁定不改。
 !protocol/bin/rules_gate.sh
 !protocol/bin/rules_audit.py
+# v1.71 T1：ref 对账器入库（脚本入库白名单，非审计豁免表；判据改动仍走 verify/tests 正反 fixture）
+!protocol/bin/sync_ref.py
 !protocol/bin/trace.py
 !protocol/bin/judgment_account.py
 !protocol/bin/dlv_check.py
