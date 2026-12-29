@@ -16,7 +16,8 @@
       "V-4",
       "V-5",
       "V-6",
-      "V-7"
+      "V-7",
+      "V-8"
     ]
   },
   "expect": [
@@ -54,6 +55,11 @@
       "id": "V-7",
       "desc": "本单只交票面文档，仓内代码零改动（sync_ref.py / install.sh / join.sh / accept.sh / VERSION.json 一个字节不动）",
       "neg": "夹带任何实现改动，则红"
+    },
+    {
+      "id": "V-8",
+      "desc": "覆盖范围须含 ai520：票面必须界定冷启动闸的覆盖仓清单 520pro / iAn / ai520 三家，并对每家逐项给 SYNCED/BEHIND/CANNOT 的实测阈值。其中 ai520 因 VERSION.json 与 rules_gate.sh 尚在补（INSTR-ai520-20261230-PROTOCOLKIT），必须明确写「补齐前判 CANNOT 而不是 BEHIND」，补齐后转 SYNCED；CANNOT 与 BEHIND 的差别须给定义（BEHIND=有台账但落后，CANNOT=无自证手段）",
+      "neg": "只覆盖 520pro 一仓、或不提 ai520、或把无台账的 ai520 报成 BEHIND，则红"
     }
   ]
 }
