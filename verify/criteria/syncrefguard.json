@@ -1,0 +1,68 @@
+{
+  "id": "SYNCREFGUARD",
+  "issue": "syncref_write_on_pointer_repo_forges_full_sha",
+  "instr": "INSTR-520-20261230-SYNCREFGUARD",
+  "created_by": "audit",
+  "ts": "2026-12-30T01:40+08:00",
+  "note": "2026-12-30 审计侧在 hub（指针页仓）实操踩出的真缺陷：sync_ref.py --write 不带 --from-git 时按 source=local 算，会把本地指针页（5023B）的 sha256 反写进 RULES.ref.json 的 full_sha256/full_bytes，把摘要指纹静默写成全文指纹，造出一个自洽的假值（本地自比绿、比真源才红）。实测输出 REF_WRITTEN semver=v1.72 sha256=b8fb01bfc8eb bytes=5023 source=local 后，full_sha256/full_bytes 被污染。本单三件同批：G 段修该护栏、H 段刷交接摘要（现内容只到 v1.68，v1.69~v1.72 四版一次没进，B-07 过期）、O 段补推回传口（outbox/520 缺 RULECLOSE-A/B/D、COLDSTART-EVID、RULESEMVER 六份）。",
+  "assert": {
+    "files": [
+      "protocol/bin/sync_ref.py",
+      "verify/tests/test_sync_ref_pointer_guard.py",
+      "docs/handoff_latest.md",
+      "docs/交付/DLV-520-20261230-SYNCREFGUARD.md"
+    ],
+    "all_of": [
+      "G-1",
+      "G-2",
+      "G-3",
+      "G-4",
+      "H-1",
+      "H-2",
+      "O-1",
+      "O-2"
+    ]
+  },
+  "expect": [
+    {
+      "id": "G-1",
+      "desc": "在指针页仓（正文含「正文不在这里」或「指针页」且 <6000B）上跑 sync_ref.py --write 且不带 --from-git → 必须拒绝执行，rc≠0，并打印「指针页仓不得用 --write 写 full_*，请用 --from-git」类提示；RULES.ref.json 的 full_sha256 / full_sha1 / full_bytes / rules_blob 四个字段零变动",
+      "neg": "仍写出 REF_WRITTEN 并改了任一 full_* 字段，则红"
+    },
+    {
+      "id": "G-2",
+      "desc": "全文仓（正文 >6000B 且无指针页标记）上跑 sync_ref.py --write 不带 --from-git → 行为与改造前一致，rc=0，正常刷新 full_*",
+      "neg": "改造后全文仓 --write 也被拒，则红（护栏不能误伤正门）"
+    },
+    {
+      "id": "G-3",
+      "desc": "sync_ref.py --from-git <仓>@<rev> --write 在指针页仓与全文仓均正常，rc=0，full_* 取自所给真源",
+      "neg": "--from-git 路径被一并改坏，则红"
+    },
+    {
+      "id": "G-4",
+      "desc": "新增 verify/tests/test_sync_ref_pointer_guard.py：造一个最小指针页仓做反例，断言裸 --write 后 full_sha256 与其前值逐字相等（未被覆盖），并断言脚本 rc≠0",
+      "neg": "无该测试、或测试是「跑一遍看有没有报错」这类无断言的空壳，则红"
+    },
+    {
+      "id": "H-1",
+      "desc": "docs/handoff_latest.md 的「当前主线」段更新到 v1.72 现行态：至少写清 v1.69（D-46 结论四要素）/ v1.70（D-47 覆盖率闸）/ v1.71（D-26 附八落后态分流 + 附九指纹口径）/ v1.72（附十版本标识即内容身份）四版各自做了什么；版本三元组与 VERSION=0.8.92-dev 对齐",
+      "neg": "只改了个日期或只补最后一条、其余三版仍无记载，则红"
+    },
+    {
+      "id": "H-2",
+      "desc": "本仓跑 verify/tests/test_handoff.py（或其等价机检）→ rc=0，不再报「交接摘要过期或缺项」",
+      "neg": "仍红，则红"
+    },
+    {
+      "id": "O-1",
+      "desc": "delivery-hub 的 outbox/520 分支补齐六份：DLV-520-20261229-RULECLOSE-A / -B / -D-指纹口径 / -D-空壳护栏 / DLV-520-20261229-COLDSTART-EVID / DLV-520-20261230-RULESEMVER；git ls-tree origin/outbox/520 可查见全部六份",
+      "neg": "缺任一份，则红"
+    },
+    {
+      "id": "O-2",
+      "desc": "outbox/520 上这六份的 sha256 与 520pro origin/main 的 docs/交付/ 同名文件逐字相等（回传口是镜像不是改写）",
+      "neg": "任一不等（说明回传时改过内容），则红"
+    }
+  ]
+}
