@@ -78,6 +78,33 @@ status: PROPOSAL_ONLY
 
 **强制规定**：任何隔离复跑必须同时隔离或先备份 `$HOME/.codebuddy/hooks` 与 `$HOME/.codebuddy/.520_state`；**验收断言**——跑完 `join.sh` 后 `sha1sum "$HOME/.codebuddy/hooks/next_anchor.py"` 与跑前逐字相等（不等即 `COLD_PROTECTED_WIPE` rc=47）。备份与恢复命令：`cp -a "$HOME/.codebuddy/hooks" /tmp/hooks.bak.<TS>; cp -a "$HOME/.codebuddy/.520_state" /tmp/state.bak.<TS>`；恢复用 `cp -a` 反向覆盖并复核 sha1。
 
+## 4.5 覆盖范围与逐家逐项三态阈值（V-8）
+
+冷启动闸不只管 `520pro` 一个仓。覆盖清单与当前状态（依据 `INSTR-520-20261230-COLDSTARTV2 v2.2` §4.5，hub `788d1ef`）：
+
+| 仓 | 现状 | 闸怎么判 |
+|---|---|---|
+| **520pro**（真源） | 全套齐（`VERSION.json` / `rules_gate.sh` / `sync_ref.py` / `landing_gate.py`） | 正常判 `SYNCED` / `BEHIND` / `CANNOT` |
+| **iAn** | 本轮 `RULEGUARD` 补齐 `rules_gate.sh` + `sync_ref.py`，正文仍 v1.71 | 可判 `BEHIND`（落后 2918B），跟版后转 `SYNCED` |
+| **ai520** | `VERSION.json` / `rules_gate.sh` 都没有，正在补（`INSTR-ai520-20261230-PROTOCOLKIT`） | **补齐前必须判 `CANNOT`（无台账无闸，判不了），不是 `BEHIND`**；补齐后转 `SYNCED` |
+
+`CANNOT` 与 `BEHIND` 严格不混：`BEHIND` = 「有台账、比真源旧」；`CANNOT` = 「没有自证手段」。把没有台账的仓报成 `BEHIND`，等于假装它能自证（B-02 三态不折叠）。
+
+逐家逐项三态阈值（C1~C8 定义与复跑命令见 §3，下表给出每家每项的判定边界；三家共有码表沿用 §2：`SYNCED→0`、`BEHIND→40..47`、`CANNOT→49`）：
+
+| 项 | 520pro（真源） | iAn | ai520 |
+|---|---|---|---|
+| C1 全文/指针规则 | §3 C1：`RG_RC=0` 且 `SR_RC=0` 四字段全对→SYNCED；`RG_RC=5` 或 `SR_RC=3`→BEHIND(42)；`RG_RC=2`/`SR_RC=2`/缺件→CANNOT(49) | 已有 `rules_gate.sh`+`sync_ref.py`，有自证手段：正文 v1.71 ≠ 真源 v1.72→BEHIND(42，现状落后 2918B)；跟版后两闸 rc=0 且四字段全对→SYNCED；两闸或台账缺失/不可达→CANNOT(49) | `VERSION.json`/`rules_gate.sh` 补齐前一律 CANNOT(49)，禁报 BEHIND；补齐后按 520pro 同阈值判 |
+| C2 用户级三件规则 | §3 C2：`FRESH_RC=0`→SYNCED；`1`→BEHIND(43)；`2`→CANNOT(49) | 以 iAn 真源三件 vs 装机目录比：字节一致→SYNCED；不一致→BEHIND(43)；真源或装机目录缺件→CANNOT(49) | 补齐前 CANNOT(49)；补齐后按同口径判 |
+| C3 版本四处 | §3 C3：四处一致且 `RG_RC=0`→SYNCED；`RG_RC=5` 或任一 semver 不等→BEHIND(44)；缺件→CANNOT(49) | 四处一致且 rc=0→SYNCED；任一 semver 落后真源 v1.72→BEHIND(44)；`VERSION` 或 `VERSION.json` 缺失→CANNOT(49) | `VERSION.json` 补齐前 CANNOT(49)；补齐后按同口径判 |
+| C4 身份卡 | §3 C4：`ID_RC=0`→SYNCED；`5`→BEHIND(41)；`3`/不可达→CANNOT(49) | 按 `<HUB>/AGENTS.md` 在册名对 iAn 身份卡：`ID_RC=0`→SYNCED；`5`→BEHIND(41)；`3`/不可达→CANNOT(49) | 补齐前无在册自证卡→CANNOT(49)；补齐后按同口径判 |
+| C5 本机 hooks 活性 | §3 C5：Δ≥1 且 `missed=0`→SYNCED；连续 2 次 Δ=0→BEHIND(45)；账本或探针不可读→CANNOT(49) | 与 520pro 共享同一本机环境，同阈值 | 与 520pro 共享同一本机环境，同阈值 |
+| C6 runlog 留痕 | §3 C6：行数 +1 且末行四字段齐→SYNCED；闸跑过行数不变→BEHIND(46)；缺件→CANNOT(49) | `<REPO>/protocol/gates/runlog.jsonl` 与 `rules_fresh.sh` 属 520pro 专属形态，非本仓证据→CANNOT(49)，不判 BEHIND | 同 iAn：非 520pro runlog 形态→CANNOT(49)，不判 BEHIND |
+| C7 `dlv.sh enter` | §3 C7：`ENTER_RC=0` 且 A/B 一致→SYNCED；`2/3` 且确有落后或未认领→BEHIND(46)；探活失败→CANNOT(49) | 按 iAn 自身 `dlv.sh enter <iAn> <HUB>`：`ENTER_RC=0`→SYNCED；`2/3`→BEHIND(46)；探活失败→CANNOT(49) | 补齐前无在册施工令道自证→CANNOT(49)；补齐后按同口径判 |
+| C8 空壳护栏（D-5） | §3 C8：全文仓 `REF_OK` + 指针页仓裸 `--write` rc=4 且 `full_*` 不变→SYNCED；漂移或裸写成功→BEHIND(42)；任一仓不可达→CANNOT(49) | 按 iAn 自身 `sync_ref.py` 判：正文仍 v1.71→BEHIND(42)；跟版且裸写拒收→SYNCED；闸或仓不可达→CANNOT(49) | `sync_ref.py` 补齐前 CANNOT(49)；补齐后按同口径判 |
+
+> 执行器汇总仍按 §2：执行时逐仓逐项判定，遇多个 BEHIND 取最小码，遇任一 CANNOT 且无 BEHIND 取 49；**不得把 ai520 的 CANNOT 折叠成 BEHIND 或 SYNCED**。
+
 ## 5. owner 分派（V-4）
 
 | 施工项 | owner | 边界 |
@@ -101,9 +128,9 @@ status: PROPOSAL_ONLY
 
 ## 7. 零实现改动自证（V-7）
 
-本单开工锚 = `784a26b95efe24e068d8fecf83bda95cbb0b9a32`（SYNCREFGUARD G/H 段提交后），`sync_ref.py` / `install.sh` / `join.sh` / `accept.sh` / `VERSION.json` 一个字节不动；预期 `git diff --stat 784a26b..HEAD` 只出现 `docs/方案/COLD-START生效闸-v2-20261230.md` 与 `docs/交付/DLV-520-20261230-COLDSTARTV2.md` 两个新增文件。
+本单开工锚 = `784a26b95efe24e068d8fecf83bda95cbb0b9a32`（SYNCREFGUARD G/H 段提交后）；v2.2 修订承接 hub `788d1ef03603f08a530d67249d4fb9b7fc46cbcd`（`INSTR-520-20261230-COLDSTARTV2 v2.2` §4.5 + V-8），R1 开工锚 = `327f361102cd8f989672d3b85090ecf98ca262dc`。`sync_ref.py` / `install.sh` / `join.sh` / `accept.sh` / `VERSION.json` 一个字节不动；v2.1 首交 `git diff --stat 784a26b..bd81b06` 只出现票面与首交交付单两个新增文件；v2.2 R1 `git diff --stat 327f361..HEAD` 只新增/修改本票面、`verify/criteria/coldstartv2.json`（补 V-8 判据）与本令 R1 交付单三件，实现文件 0 改动。
 
-## 8. 验收对照（V-1~V-7）
+## 8. 验收对照（V-1~V-8）
 
 | 判据 | 落点 | 结论 |
 |---|---|---|
@@ -114,3 +141,4 @@ status: PROPOSAL_ONLY
 | V-5 无误判残留 | §6 三条历史误判均标更正与实测值 | 满足 |
 | V-6 三态阈值 | §3 每行 SYNCED / BEHIND / CANNOT 阈值对应具体命令输出 | 满足 |
 | V-7 零实现改动 | §7 开工锚与 diff 预期 | 满足 |
+| V-8 覆盖范围含 ai520 | §4.5 覆盖清单 `520pro / iAn / ai520` 三家 + 逐家逐项 C1~C8 三态阈值；ai520 `VERSION.json` / `rules_gate.sh` 补齐前（`INSTR-ai520-20261230-PROTOCOLKIT`）一律判 `CANNOT` 而非 `BEHIND`，补齐后转 `SYNCED` | 满足 |
