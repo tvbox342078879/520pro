@@ -91,7 +91,19 @@ v1 票面第 5 项验收写着「`hook_heartbeat.py --probe calls` 有增量」�
 
 每项给判定阈值：什么实测值算 `SYNCED`、什么算 `BEHIND`、什么算 `CANNOT`，各自对应哪条命令的输出。v1 只有「检查是否一致」，等于没判据。
 
-### 4.5 owner
+### 4.5 覆盖范围
+
+冷启动闸不是只管 520pro 一个仓。票面必须写清覆盖清单与各家的当前状态：
+
+| 仓 | 现状 | 闸怎么判 |
+|---|---|---|
+| **520pro**（真源） | 全套齐（`VERSION.json`/`rules_gate.sh`/`sync_ref.py`/`landing_gate.py`） | 正常判 `SYNCED`/`BEHIND` |
+| **iAn** | 这轮 `RULEGUARD` 补齐 `rules_gate.sh` + `sync_ref.py`，正文仍 v1.71 | 可判 `BEHIND`（落后 2918B），跟版后转 `SYNCED` |
+| **ai520** | `VERSION.json` / `rules_gate.sh` 都没有，正在补（`INSTR-ai520-20261230-PROTOCOLKIT`） | **补齐前必须判 `CANNOT`（无台账无闸，判不了），不是 `BEHIND`**；补齐后转 `SYNCED` |
+
+`CANNOT` 与 `BEHIND` 不能混——`BEHIND` 是「有台账、比真源旧」，`CANNOT` 是「没有自证手段」。把没有台账的仓报成 `BEHIND`，等于假装它能自证。
+
+### 4.6 owner
 
 每个施工项标 owner：`audit`（hub 侧文件）/ `520`（520pro 侧文件）/ `本机环境`（settings.json、hooks 目录）。**施工方仓内文件一律 owner=520，审计侧只出判据和 patch。**
 
@@ -114,8 +126,9 @@ v1 票面第 5 项验收写着「`hook_heartbeat.py --probe calls` 有增量」�
 | V-5 | 无误判残留 | 三条误判（ai520 全分支 0 命中 / 790 行 cc347e22 / 心跳路径与挂法）已删或已标更正 |
 | V-6 | 三态阈值 | 每项有 SYNCED/BEHIND/CANNOT 的实测阈值 |
 | V-7 | 零实现改动 | `git diff` 只有新增票面文档 |
+| V-8 | 覆盖范围含 ai520 | 票面须界定覆盖仓清单 `520pro / iAn / ai520` 三家，逐家逐项给三态阈值；ai520 因 `VERSION.json` / `rules_gate.sh` 尚在补（`INSTR-ai520-20261230-PROTOCOLKIT`），须明确标注「补齐前判 `CANNOT` 而不是 `BEHIND`」，补齐后转 `SYNCED` |
 
-判据文件：`verify/criteria/coldstartv2.json`（V-1~V-7，共 7 项）。
+判据文件：`verify/criteria/coldstartv2.json`（V-1~V-8，共 8 项）。
 
 ## ⑦ 交付（推仓三件）
 
