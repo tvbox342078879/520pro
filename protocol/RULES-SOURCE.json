@@ -1,0 +1,39 @@
+{
+  "schema": "rules-source/v1",
+  "truth_repo": "tvbox342078879/520pro",
+  "truth_branch": "main",
+  "files": [
+    {
+      "name": "core-8.md",
+      "path": "通用层/rules/core-8.md",
+      "sha256": "c5ccaf94108a4fab1d0ecbd4fbcfa1ce497f9e7ff95cd300c64a5356f11d4b91",
+      "sha1": "6565ee79bc42165a99cddad4f0fc2cf8047dd17b",
+      "bytes": 18857
+    },
+    {
+      "name": "施工纪律.md",
+      "path": "通用层/rules/施工纪律.md",
+      "sha256": "f09273b780fe12eb7a57f89c2858701d4e33ddaa721cc6e6212fc3f7686dfabb",
+      "sha1": "37d0bf4ae8563aa47ed457144f7346a62ae89109",
+      "bytes": 9526
+    },
+    {
+      "name": "判定真源.md",
+      "path": "通用层/rules/判定真源.md",
+      "sha256": "3111dd5efa3c8bcf5c5b2e474335b1b0456611128c0e01a3a8fb9ce05ad1fe39",
+      "sha1": "0a83f27f62b74d75518685151fbd612befac8cc4",
+      "bytes": 9403
+    },
+    {
+      "name": "zh-style.md",
+      "path": "通用层/rules/zh-style.md",
+      "sha256": "ece1f265b1fdc6c2a8ec8303bf2818a70d5c16ce4d22b83c129969a3f482bdb2",
+      "sha1": "14f2534418ab2cd3a86d149804ed4deeeab9cc91",
+      "bytes": 7073
+    }
+  ],
+  "forbidden": {
+    "summary": "除 520pro 本仓外，任何仓不得存规则全文；只许存指向本登记表的指针页。"
+  },
+  "pointer_max_bytes": 4000
+}
