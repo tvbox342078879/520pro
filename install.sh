@@ -225,6 +225,34 @@ deploy_generic_user() {
   cp_bak "$ROOT/通用层/rules/core-8.md" "$USER_DIR/rules/core-8.md"
   cp_bak "$ROOT/通用层/rules/施工纪律.md" "$USER_DIR/rules/施工纪律.md"
   cp_bak "$ROOT/通用层/rules/判定真源.md" "$USER_DIR/rules/判定真源.md"
+
+  # ── 装机后校验（D-26 附八 · v1.71，exit 6 BOOT_STALE）─────────────────────
+  # 为什么必须校验：cp_bak 的失败是"安静"的。权限不对、磁盘满、目标被别的东西占着，
+  # 都可能让"仓里已经是 v1.71、用户级还是 v1.68"，而 rules_gate.sh 在仓里照样全绿。
+  # 平台真正读的是用户级那份，仓里绿没有意义。这三行不校验，就等于"装了"两个字靠信仰。
+  # 码位说明：6 = BOOT_STALE（装了，但内容不对）；7 = 规则落后、该拉新（不在这里，
+  # 由 rules_fresh.sh 与 next_anchor.py 的硬态给），两者处置不同，不许混用。
+  if [ "$DRY" = 0 ]; then
+    for _r in core-8.md 施工纪律.md 判定真源.md; do
+      _src="$ROOT/通用层/rules/$_r"
+      _dst="$USER_DIR/rules/$_r"
+      if [ ! -f "$_src" ]; then
+        echo "BOOT_STALE 真源缺件：$_src（仓不完整，先 bootstrap.sh）" >&2
+        exit 6
+      fi
+      if [ ! -f "$_dst" ]; then
+        echo "BOOT_STALE 装机缺件：$_dst（cp_bak 未落盘）" >&2
+        exit 6
+      fi
+      _s_sha="$(sha256sum "$_src" | cut -d' ' -f1)"
+      _d_sha="$(sha256sum "$_dst" | cut -d' ' -f1)"
+      if [ "$_s_sha" != "$_d_sha" ]; then
+        echo "BOOT_STALE 内容不符：$_r 真源=${_s_sha:0:12} 装机=${_d_sha:0:12}（用户级规则是旧的，平台会按旧规则跑）" >&2
+        exit 6
+      fi
+    done
+    echo " BOOT_CHECK 三件规则装机一致（core-8 / 施工纪律 / 判定真源）"
+  fi
   # 身份认领表分发（INSTR-520-20261217-111 C2）：真源唯一在 protocol/bin/actor_map.json，
   # 安装副本由本行产生；防历史手工散落副本漂移（真源改了副本没跟，回传口配错没人看见）。
   cp_bak "$ROOT/protocol/bin/actor_map.json" "$USER_DIR/protocol/bin/actor_map.json"
