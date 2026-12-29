@@ -229,6 +229,55 @@ def autoclose_inflight(prompt, inflight):
     return {k: v for k, v in inflight.items() if k not in done}, closed
 
 
+def _enforce_level():
+    """拦截级别现算：soft / hard。不落盘，只读 runlog（落盘会多一份状态副本）。
+
+    转硬条件（v8 §T5，D-26 附八）：runlog 中 gate=rules_fresh.sh **连续 2 条 rc=1** → hard。
+    · rc=2（RULES-CANNOT）不计入、也不清零——取不到真源不等于落后，不该推进也不该洗白。
+    · 「零误报」的机检近似：这 2 条的 behind_streak 必须严格递增（1→2）——
+      重复读同一条旧结果不会让 streak 涨，递增即证明是两次真实判定而非重复计数。
+    · RULES_ENFORCE=soft|hard 可显式覆盖（调试与回滚用），优先于现算。
+    """
+    _env = (os.environ.get('RULES_ENFORCE') or '').strip().lower()
+    if _env in ('soft', 'hard'):
+        return _env
+    try:
+        _log = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                            'protocol', 'gates', 'runlog.jsonl')
+        if not os.path.isfile(_log):
+            return 'soft'
+        _rows = []
+        with open(_log, encoding='utf-8') as _f:
+            for _ln in _f:
+                try:
+                    _d = json.loads(_ln)
+                except Exception:
+                    continue
+                if _d.get('gate') == 'rules_fresh.sh':
+                    _rows.append(_d)
+        _streak = []
+        for _d in reversed(_rows[-12:]):
+            _rc = _d.get('rc')
+            if _rc == 1:
+                _streak.append(_d)
+            elif _rc == 2:
+                continue
+            else:
+                break
+        if len(_streak) < 2:
+            return 'soft'
+        _vals = []
+        for _d in reversed(_streak):
+            _m = re.search(r'behind_streak=(\d+)', str(_d.get('note') or ''))
+            _vals.append(int(_m.group(1)) if _m else -1)
+        for _a, _b in zip(_vals, _vals[1:]):
+            if _a < 0 or _b <= _a:
+                return 'soft'
+        return 'hard'
+    except Exception:
+        return 'soft'
+
+
 def _read_state():
     try:
         with open(STATE, encoding='utf-8') as f:
@@ -697,26 +746,49 @@ def main():
             msg += '\n' + env_anchor_line(_ea)
         else:
             msg += '\n⚠ 本仓无 ENV_ID.json：身份未登记，跨仓任务请先核对 env_id。'
-        # 规则新鲜度（v1.71 · T1-0 挂点①，开工前一次）：
-        # 软/硬由 enforce 决定。T1-0 阶段默认 soft——只注入提示、rc 0、不阻断开工；
-        # hard 态由 T5 转硬接入（连续 2 条 rc=1 且零误报才升），此处只留取值点，不在此现算。
+        # 规则新鲜度双检（v1.71 · T1-0 挂点① + T5 转硬）：
+        #   ① rules_fresh.sh —— 本机装机三件 vs 真源，内容态 rc 0/1/2 由它自己产，此处不改
+        #   ② pull_rules.sh  —— 本仓全文 vs 真源（T1-0 的验真器）
+        # 两者检查对象不同，同轮都跑；提示只报一条（优先 ①），避免同义重复刷屏。
+        # enforce 每次现算、不落盘：落盘会多一份状态副本，且与 runlog 两处记账必然漂移。
+        _rf_rc, _rf_line = 0, ''
+        try:
+            _rf = subprocess.run(['bash', os.path.join(root, 'protocol/bin/rules_fresh.sh')],
+                                 capture_output=True, text=True, timeout=30)
+            _rf_rc = _rf.returncode
+            _rl = ((_rf.stdout or '') + (_rf.stderr or '')).strip().splitlines()
+            _rf_line = _rl[-1] if _rl else ''
+        except Exception:
+            _rf_rc = None
+        _pr_rc, _pr_line = 0, ''
         try:
             _pr = subprocess.run(['bash', os.path.join(root, 'protocol/bin/pull_rules.sh'), '--quiet'],
                                  capture_output=True, text=True, timeout=25)
-            if _pr.returncode != 0:
-                _ls = ((_pr.stdout or '') + (_pr.stderr or '')).strip().splitlines()
-                _line = _ls[0] if _ls else ('RULES FAIL rc=%s' % _pr.returncode)
-                if (os.environ.get('RULES_ENFORCE') or 'soft').lower() == 'hard':
-                    print(json.dumps({'continue': False, 'hookSpecificOutput': {
-                        'hookEventName': 'SessionStart',
-                        'additionalContext':
-                            '⛔ 规则不新鲜（rc=7，enforce=hard）：' + _line +
-                            '｜处置：git pull 取回最新正文与 RULES.ref.json 后重新开工；不要跑 --write 把本地正文盖章成新版'}},
-                        ensure_ascii=False))
-                    return 7
-                msg += '\n⚠ 规则不新鲜（软态，不阻断）：' + _line + '｜处置：git pull 取回最新正文再动手'
+            _pr_rc = _pr.returncode
+            _ls = ((_pr.stdout or '') + (_pr.stderr or '')).strip().splitlines()
+            _pr_line = _ls[0] if _ls else ''
         except Exception:
-            pass  # 验真器缺失/异常不阻断开工；缺件由 install.sh 的 rc=7 兜住
+            _pr_rc = None
+        _behind = (_rf_rc == 1) or (_pr_rc == 5)
+        _cannot = (_rf_rc == 2) or (_pr_rc == 6)
+        if _behind or _cannot:
+            _enf = _enforce_level()
+            _head = _rf_line if _rf_rc in (1, 2) else _pr_line
+            if _behind and _enf == 'hard':
+                print(json.dumps({'continue': False, 'hookSpecificOutput': {
+                    'hookEventName': 'SessionStart',
+                    'additionalContext':
+                        '⛔ 规则落后（rc=7，enforce=hard，连续 2 条 BEHIND 已转硬）：' + _head +
+                        '｜处置：git pull 取回真源正文与 RULES.ref.json 后重新开工；'
+                        '不要跑 --write 把本地正文盖章成新版'}},
+                    ensure_ascii=False))
+                return 7
+            if _behind:
+                msg += ('\n⚠ 规则落后（软态，不阻断）：' + _head +
+                        '｜处置：git pull 取回真源正文再动手')
+            else:
+                msg += ('\n⚠ 规则无法判定（CANNOT，不算 PASS 也不算落后）：' + _head +
+                        '｜处置：先查真源可达性（网络/目录），不当作「规则旧了」去拉新')
         print(json.dumps({'continue': True,
                           'hookSpecificOutput': {'hookEventName': 'SessionStart',
                                                  'additionalContext': msg}},
