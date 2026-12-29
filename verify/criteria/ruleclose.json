@@ -1,37 +1,144 @@
 {
   "id": "RULECLOSE",
   "issue": "rule_closeout_stale_ref_and_copy_guard",
-  "instr": "INSTR-520-20261229-RULECLOSE-A + INSTR-520-20261229-RULECLOSE-B",
+  "instr": "INSTR-520-20261229-RULECLOSE-A + INSTR-520-20261229-RULECLOSE-B + INSTR-520-20261229-RULECLOSE-D",
   "created_by": "audit",
   "ts": "2026-12-29T23:55+08:00",
-  "note": "规则收口 v8 的最后两处零头。A：rules_gate.sh 补 STALE_REF（本仓 ref 4 字段 vs 对正文重算值，本地自比不 fetch，必须带指针页豁免否则 hub 恒红）+ RULES.ref.json 的 note 更正 + sync_ref.py 版本声明对齐。B：补 T3 机检产物 RULES-SOURCE.json 与 verify/rules_copy_check.py（按形态三态判，不许比 sha 相等就放行；不挂 landing_gate）。清理部分已完成，本单只防复发。",
+  "note": "规则收口 v8 的最后两处零头。A：rules_gate.sh 补 STALE_REF（本仓 ref 4 字段 vs 对正文重算值，本地自比不 fetch，必须带指针页豁免否则 hub 恒红）+ RULES.ref.json 的 note 更正 + sync_ref.py 版本声明对齐。B：补 T3 机检产物 RULES-SOURCE.json 与 verify/rules_copy_check.py（按形态三态判，不许比 sha 相等就放行；不挂 landing_gate）。清理部分已完成，本单只防复发。 D（2026-12-29 追加，先查后出方案）：D-A 指纹口径——出裸指纹清单（D-1）、立规要求书写指纹带算法前缀且历史单不回改（D-2）、加机检 WARN（D-3）；D-B 空壳护栏——复盘 82d89dc/87ec7b9/07d653b 三次提交的来路与钩子为何没拦（D-4）、出护栏方案但先不实现（D-5）、写清可行性风险（D-6）。D-5 禁止直接落地。",
   "assert": {
     "files": [
       "protocol/bin/rules_gate.sh",
       "protocol/RULES.ref.json",
       "protocol/bin/sync_ref.py",
       "protocol/RULES-SOURCE.json",
-      "verify/rules_copy_check.py"
+      "verify/rules_copy_check.py",
+      "protocol/DELIVERY-RULES.md",
+      "docs/交付/DLV-520-20261229-RULECLOSE-D-指纹口径.md",
+      "docs/交付/DLV-520-20261229-RULECLOSE-D-空壳护栏.md"
     ],
     "all_of": [
-      "A-1", "A-2", "A-3", "A-4", "A-5", "A-6", "A-7",
-      "B-1", "B-2", "B-3", "B-4", "B-5", "B-6", "B-7"
+      "A-1",
+      "A-2",
+      "A-3",
+      "A-4",
+      "A-5",
+      "A-6",
+      "A-7",
+      "B-1",
+      "B-2",
+      "B-3",
+      "B-4",
+      "B-5",
+      "B-6",
+      "B-7",
+      "D-1",
+      "D-2",
+      "D-3",
+      "D-4",
+      "D-5",
+      "D-6"
     ]
   },
   "expect": [
-    {"id": "A-1", "desc": "本仓跑 bash protocol/bin/rules_gate.sh → rc=0（加码后不得自红）", "neg": "加了 STALE_REF 之后本仓变红，则红"},
-    {"id": "A-2", "desc": "手改 RULES.ref.json 的 full_bytes 为 144217 → 跑闸报 FAIL STALE_REF full_bytes，rc=5", "neg": "手改 full_bytes 后仍绿，则红"},
-    {"id": "A-3", "desc": "sync_ref.py --write 复原后跑闸 rc=0", "neg": "复原后仍红，则红"},
-    {"id": "A-4", "desc": "指针页正文仓（5037B 含「正文不在这里」）跑闸不报 STALE_REF，打 INFO 跳过，其余码照常", "neg": "指针页仓报 STALE_REF 恒红，则红"},
-    {"id": "A-5", "desc": "protocol/RULES.ref.json 的 diff 只有 note 变，full_sha256/full_sha1/full_bytes/pointer_sha256/pointer_bytes 数值零变动", "neg": "动到了任一数值，则红"},
-    {"id": "A-6", "desc": "grep -c \"v1.68 真源全文\" protocol/RULES.ref.json → 0", "neg": "仍留着 v1.68 表述，则红"},
-    {"id": "A-7", "desc": "sync_ref.py docstring 的版本措辞与 VERSION.json 的 v1.71 不冲突且明确区分（工具迭代号 vs 规则 semver）", "neg": "仍裸写 v1.72 与 v1.71 打架，则红"},
-    {"id": "B-1", "desc": "对 zy-app 跑 rules_copy_check.py → rc=0，leak=0，docs/core-8.md 与 docs/施工纪律.md 判 OK（指针页形态）", "neg": "把指针页判成红，或对当前状态报 leak>0，则红"},
-    {"id": "B-2", "desc": "把真源全文塞回 zy-app/docs/core-8.md → 重跑报 FULL_COPY_LEAK，rc=5", "neg": "塞回全文仍判 OK，则红"},
-    {"id": "B-3", "desc": "指针页改成指向 other-repo/x.md → 报 POINTER_WRONG_TARGET，rc=5", "neg": "指错目标仍放行，则红"},
-    {"id": "B-4", "desc": "对不存在的仓路径跑 → rc=2 报 CANNOT，不许 PASS", "neg": "路径不存在仍 rc=0，则红"},
-    {"id": "B-5", "desc": "rules_copy_check.py 不被加入 hooks/landing_gate.py 的 CORE_CHECKS", "neg": "挂上了 landing_gate，则红"},
-    {"id": "B-6", "desc": "RULES-SOURCE.json 的 4 个 sha256 与 git show origin/main:通用层/rules/<f> | sha256sum 逐个相等", "neg": "任一不等，则红"},
-    {"id": "B-7", "desc": "扫 520pro 本仓时明确打印 SKIP 真源仓且不判红", "neg": "扫本仓自红，则红"}
+    {
+      "id": "A-1",
+      "desc": "本仓跑 bash protocol/bin/rules_gate.sh → rc=0（加码后不得自红）",
+      "neg": "加了 STALE_REF 之后本仓变红，则红"
+    },
+    {
+      "id": "A-2",
+      "desc": "手改 RULES.ref.json 的 full_bytes 为 144217 → 跑闸报 FAIL STALE_REF full_bytes，rc=5",
+      "neg": "手改 full_bytes 后仍绿，则红"
+    },
+    {
+      "id": "A-3",
+      "desc": "sync_ref.py --write 复原后跑闸 rc=0",
+      "neg": "复原后仍红，则红"
+    },
+    {
+      "id": "A-4",
+      "desc": "指针页正文仓（5037B 含「正文不在这里」）跑闸不报 STALE_REF，打 INFO 跳过，其余码照常",
+      "neg": "指针页仓报 STALE_REF 恒红，则红"
+    },
+    {
+      "id": "A-5",
+      "desc": "protocol/RULES.ref.json 的 diff 只有 note 变，full_sha256/full_sha1/full_bytes/pointer_sha256/pointer_bytes 数值零变动",
+      "neg": "动到了任一数值，则红"
+    },
+    {
+      "id": "A-6",
+      "desc": "grep -c \"v1.68 真源全文\" protocol/RULES.ref.json → 0",
+      "neg": "仍留着 v1.68 表述，则红"
+    },
+    {
+      "id": "A-7",
+      "desc": "sync_ref.py docstring 的版本措辞与 VERSION.json 的 v1.71 不冲突且明确区分（工具迭代号 vs 规则 semver）",
+      "neg": "仍裸写 v1.72 与 v1.71 打架，则红"
+    },
+    {
+      "id": "B-1",
+      "desc": "对 zy-app 跑 rules_copy_check.py → rc=0，leak=0，docs/core-8.md 与 docs/施工纪律.md 判 OK（指针页形态）",
+      "neg": "把指针页判成红，或对当前状态报 leak>0，则红"
+    },
+    {
+      "id": "B-2",
+      "desc": "把真源全文塞回 zy-app/docs/core-8.md → 重跑报 FULL_COPY_LEAK，rc=5",
+      "neg": "塞回全文仍判 OK，则红"
+    },
+    {
+      "id": "B-3",
+      "desc": "指针页改成指向 other-repo/x.md → 报 POINTER_WRONG_TARGET，rc=5",
+      "neg": "指错目标仍放行，则红"
+    },
+    {
+      "id": "B-4",
+      "desc": "对不存在的仓路径跑 → rc=2 报 CANNOT，不许 PASS",
+      "neg": "路径不存在仍 rc=0，则红"
+    },
+    {
+      "id": "B-5",
+      "desc": "rules_copy_check.py 不被加入 hooks/landing_gate.py 的 CORE_CHECKS",
+      "neg": "挂上了 landing_gate，则红"
+    },
+    {
+      "id": "B-6",
+      "desc": "RULES-SOURCE.json 的 4 个 sha256 与 git show origin/main:通用层/rules/<f> | sha256sum 逐个相等",
+      "neg": "任一不等，则红"
+    },
+    {
+      "id": "B-7",
+      "desc": "扫 520pro 本仓时明确打印 SKIP 真源仓且不判红",
+      "neg": "扫本仓自红，则红"
+    },
+    {
+      "id": "D-1",
+      "desc": "交付指纹口径报告，含裸指纹清单：文件/行号/原值/实际所属算法（sha1 还是 sha256），至少覆盖 docs/交付/*.md、protocol/*.md、protocol/*.json、HANDOVER.md、docs/入单/*，并给出总数与按文件分布",
+      "neg": "只给结论不给清单，或清单缺行号/缺算法判定，则红"
+    },
+    {
+      "id": "D-2",
+      "desc": "protocol/DELIVERY-RULES.md 新增条文：书写指纹必须带算法前缀（sha256:/sha1:），裸 8 位视为无效引用；新建机读产物字段名必须带算法。历史交付单零改动",
+      "neg": "改了任何历史交付单原文，或条文只写原则未写禁止项，则红"
+    },
+    {
+      "id": "D-3",
+      "desc": "提供一个可一条命令跑的检查，对指定 docs 目录扫出「形如 8 位十六进制且上下文含指纹/哈希/sha 却无算法前缀」的位置，输出 WARN 与明细，且不因 WARN 使本身的退出码为失败",
+      "neg": "检查不存在，或把 WARN 当失败导致正常流程被拦，则红"
+    },
+    {
+      "id": "D-4",
+      "desc": "空壳护栏报告含时间线复盘：82d89dc / 87ec7b9 / 07d653b 三提交的推送通道、当时 pre-push/pre-commit 钩子版本与是否被触发、为何 1179 行删除与 core-8 空写入未被拦；每一条结论附可复现命令或日志原文",
+      "neg": "结论无证据（如只写「大概因为钩子没装」），或漏掉三提交中任一，则红"
+    },
+    {
+      "id": "D-5",
+      "desc": "给出护栏方案（未实现）：真源内容长度阈值、受保护路径的单次删除行数阈值、挂 pre-commit 还是 pre-push、合法大改动的白名单机制与留痕方式、误拦时的绕过办法与绕过留痕",
+      "neg": "方案里出现已落地的代码改动（本单要求先不实现），或白名单设计为静默放行，则红"
+    },
+    {
+      "id": "D-6",
+      "desc": "明确列出该护栏会与现有哪类正常操作冲突（如回收/精简/批量重排），并说明冲突处理建议，不含自行折中",
+      "neg": "只写「无风险」或回避冲突，则红"
+    }
   ]
 }
