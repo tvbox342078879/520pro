@@ -34,21 +34,22 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from pointer_mark import (POINTER_MARK, POINTER_BODY, POINTER_TRUNC_MARK,
+                          POINTER_SIZE_LIMIT)  # 与 mk_pointer.py 同源共享常量（G-1/G-6）
+
 DEFAULT_REPO = os.path.dirname(os.path.dirname(HERE))
 
 RULES_REL = os.path.join('protocol', 'DELIVERY-RULES.md')
 REF_REL = os.path.join('protocol', 'RULES.ref.json')
 SEMVER_RE = re.compile(r'^rules_version:\s*(v[0-9][0-9A-Za-z.\-]*)', re.M)
 
-# 指针页特征（与 rules_gate.sh:91 的指针页判据同一口径）：
-#   ① 正文含「正文不在这里」或「指针页」且 < 6000B（内容+体积双条件，不依赖 ref 字段是否同步）
-#   ② 正文含「本页为指针页」
-#   ③ 实算 sha256 命中 ref.pointer_sha256
-#   ④ 实算字节数命中 ref.pointer_bytes
+# 指针页判据（INSTR-520-20261230-SYNCREFGUARD 修订版 G-1/G-5）：
+#   ① 与 mk_pointer.py HEADER 同源的共享常量（POINTER_MARK / POINTER_BODY）
+#   ② 不依赖 ref 的硬判据：正文 < 6000B 且含 POINTER_TRUNC_MARK
+#   ③④ 原 ref.pointer_* 判据，仅作兜底、不作唯一依据（指针页重建后旧值会失效）
 # 四道独立取证，任一命中即认作指针页；避免 pointer_* 未同步时裸 --write 伪写 full_*。
-POINTER_MARK = '本页为指针页'
-POINTER_CONTENT_HINTS = ('正文不在这里', '指针页')
-POINTER_SIZE_LIMIT = 6000
+POINTER_CONTENT_HINTS = (POINTER_MARK, POINTER_BODY)
 
 FIELDS = ('semver', 'full_sha256', 'full_sha1', 'full_bytes', 'rules_blob')
 
@@ -96,17 +97,18 @@ def load_ref(ref_path):
 
 
 def is_pointer_page(rules_path, ref, actual):
-    """四道判据任一命中即认作指针页。各道独立取证，避免单一特征或 ref 未同步被绕。"""
+    """四道判据任一命中即认作指针页。①②不看 ref，③④仅作兜底（不作唯一依据）。"""
     try:
         data = open(rules_path, 'rb').read()
     except OSError:
         return False
     text = data.decode('utf-8', 'replace')
-    # ① 与 rules_gate.sh:91 同口径：「正文不在这里」或「指针页」且 < 6000B
-    #    必须带体积上限，否则全文仓正文提到「指针页」会被误伤（G-2）。
+    # ① 共享常量同源：POINTER_MARK / POINTER_BODY 与 mk_pointer.py HEADER 同一来源
+    #    带体积上限，避免全文仓正文提到「指针页」被误伤（G-2）。
     if len(data) < POINTER_SIZE_LIMIT and any(h in text for h in POINTER_CONTENT_HINTS):
         return True
-    if POINTER_MARK in text:
+    # ② 不依赖 ref 的硬判据：<6000B 且含生成器长 note 截断标记
+    if len(data) < POINTER_SIZE_LIMIT and POINTER_TRUNC_MARK in text:
         return True
     if ref.get('pointer_sha256') and actual['full_sha256'] == ref['pointer_sha256']:
         return True

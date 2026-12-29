@@ -26,25 +26,16 @@ T3-A（原样迁自 hub，扩三形态）：
 """
 import argparse
 import hashlib
+import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pointer_mark import POINTER_HEADER, POINTER_TRUNC_MARK  # 共享常量同源（G-1/G-6）
+
 NOTE_KEEP = 6          # 头里保留最近几条 rules_version_note
 NOTE_CLIP = 160        # 每条 note 截到多少字（指针页只给摘要，全文在私有仓）
-HEADER = """# 规则正文（指针页）
-
-**正文不在这里。** 这是指针页：只列条号与标题，不含任何判据文字。
-
-```
-指  针   protocol/RULES.ref.json（semver / full_sha1 / full_sha256 / pointer_sha256）
-正  文   tvbox342078879/520pro 的 protocol/DELIVERY-RULES.md（git 真源，全文只此一份）
-下  发   git 真源（v1.68 · FT-20261224-03：keysrv 的 manifest/action=rules 已降历史只读，不再分发规则）
-拉取     bash protocol/bin/pull_rules.sh <repo>
-校验     本页 sha256 必须等于 RULES.ref.json 的 pointer_sha256，不等判 STALE_RULES
-校验补充（v1.54）：无 git 仓的自包含包靠 pointer_sha256 / pointer_bytes 验副本时效。
-
-```
-"""
+HEADER = POINTER_HEADER
 
 FOOTER = """
 > 本页与全文的对应关系由 `RULES.ref.json` 的 `full_sha1` / `full_sha256` 锁定；改全文必须同时改此处版本头与 RULES.ref.json（用 `sync_ref.py --from-git` 写 full_*），再跑 `mk_pointer.py --check` 确认本页已同步。
@@ -79,7 +70,7 @@ def build(full_text):
     clipped = []
     for ln in notes:
         if len(ln) > NOTE_CLIP:
-            ln = ln[:NOTE_CLIP].rstrip() + "…（摘要截断，全文见私有仓）"
+            ln = ln[:NOTE_CLIP].rstrip() + f"…（{POINTER_TRUNC_MARK}）"
         clipped.append(ln)
     notes = clipped
 

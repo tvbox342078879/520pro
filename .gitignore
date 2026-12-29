@@ -103,6 +103,8 @@ protocol/bin/*
 !protocol/bin/pull_rules.sh
 # T3-A：规则副本生成器原样迁自 hub 并扩三形态（pointer/full/digest），真源仓必须持有自己的生成器
 !protocol/bin/mk_pointer.py
+# SYNCREFGUARD G-1/G-6：mk_pointer.py 与 sync_ref.py 共同引用的指针页标记共享常量，缺此则干净 clone 起不来
+!protocol/bin/pointer_mark.py
 !protocol/repo_resolve.py
 # C1 落地白名单（NOTICE-520-20261225-C1-RULING §2 A/C + 用户「用子代理」）：
 # A 迁 4 + C 迁 subagent_gate.py，均原样取自 hub main protocol/bin/；
