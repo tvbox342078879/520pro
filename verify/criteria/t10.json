@@ -1,0 +1,51 @@
+{
+  "id": "T10",
+  "issue": "pull_rules_must_be_reachable_and_gated_at_three_entries",
+  "instr": "INSTR-520-20261229-T10",
+  "created_by": "audit",
+  "ts": "2026-12-29T14:40+08:00",
+  "note": "两个缺口叠加才让规则新鲜度长期无人验：① 可达性——pull_rules.sh 只在 hub，520pro 里根本没有，NOTICE-520-20261220-RULES-167-R1 让 520 去跑，520 回「仓里没这个文件」；② 基准值——当时的 full_* 与真源不符，即使跑得到也必红。只修值没人跑得到，只下发一跑就红。本单补齐：脚本下放到 protocol/bin/ 并随装机进用户级目录，三方比对（本地正文 / RULES.ref.full_sha256 / git 真源 raw），再挂三个必经点。概念边界：验真器，非分发器——下脚本，不下全文。",
+  "assert": {
+    "files": [
+      "protocol/bin/pull_rules.sh",
+      "install.sh",
+      "hooks/next_anchor.py",
+      "protocol/bin/preflight.sh"
+    ],
+    "command": "cd <repo> && bash protocol/bin/pull_rules.sh; echo rc=$?",
+    "all_of": [
+      "T10-1",
+      "T10-2",
+      "T10-3",
+      "T10-4",
+      "T10-5"
+    ]
+  },
+  "expect": [
+    {
+      "id": "T10-1",
+      "desc": "新鲜态：本地正文 = RULES.ref.full_sha256 = git 真源 raw，输出 RULES PASS semver=v1.71 bytes=144218 sha=9ae8cd72，rc=0",
+      "neg": "任一不等仍报 PASS，或新鲜态报 FAIL，则红"
+    },
+    {
+      "id": "T10-2",
+      "desc": "造本地落后（向 protocol/DELIVERY-RULES.md 追加一行）：rc=5 且码为 STALE_RULES(LOCAL_BEHIND)，同时打印本地实算 sha 与 ref 记录 sha；还原文件后 rc 回 0",
+      "neg": "rc 仍 0，或只报 STALE_RULES 不给新旧 sha，则红"
+    },
+    {
+      "id": "T10-3",
+      "desc": "造真源不可达（把 RULES.ref.source_repo 改成不存在的仓）：rc=6 且码为 UNREACHABLE，不与 STALE_RULES(5) 混用",
+      "neg": "取不到真源却报 5，或 5/6 码位混用，则红"
+    },
+    {
+      "id": "T10-4",
+      "desc": "三处挂点在落后态分别给出：install.sh → rc=7 且提示「git pull … 不要 --write 盖章」；next_anchor.py SessionStart → 默认 rc=0 只注入软提示、RULES_ENFORCE=hard 时 rc=7 且 continue=false；preflight.sh → rc=5",
+      "neg": "任一挂点漏挂（落后态仍 rc=0/不提示），或 install 占用 6（与 BOOT_STALE 冲突）、next_anchor 默认就阻断，则红"
+    },
+    {
+      "id": "T10-5",
+      "desc": "边界两条：① 装完 $USER_DIR/protocol/bin/pull_rules.sh 存在且可执行，同时 $USER_DIR 下**没有** DELIVERY-RULES.md 全文（下脚本不下全文）；② 新鲜态下三个挂点全部放行，不产生任何警告噪音",
+      "neg": "把全文拷进用户级目录，或新鲜态仍报警，则红"
+    }
+  ]
+}
