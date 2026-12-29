@@ -20,6 +20,9 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(ROOT, 'protocol', 'bin'))
+from _gitenv import clean_env, scrub_os_env  # noqa: E402  CI-027：清 GIT_ 防 git -C 被 GIT_DIR 劫持
+scrub_os_env()  # 入口先抹 os.environ，被测模块 next_anchor 的 git 调用才继承干净环境
 spec = importlib.util.spec_from_file_location('next_anchor', os.path.join(ROOT, 'hooks', 'next_anchor.py'))
 na = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(na)
@@ -38,7 +41,7 @@ def git(repo, *args):
     return subprocess.run(['git', '-C', repo,
                            '-c', 'user.name=t', '-c', 'user.email=t@t',
                            '-c', 'commit.gpgsign=false'] + list(args),
-                          capture_output=True, text=True)
+                          capture_output=True, text=True, env=clean_env())
 
 
 def commit(repo, msg, fn):

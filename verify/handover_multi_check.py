@@ -11,6 +11,9 @@ import subprocess
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 CHECK = REPO / "protocol" / "bin" / "dlv_check.py"
+sys.path.insert(0, str(REPO / "protocol" / "bin"))
+from _gitenv import clean_env, scrub_os_env  # noqa: E402  CI-027：清 GIT_ 防 git -C 被 GIT_DIR 劫持
+scrub_os_env()  # 入口先抹 os.environ，被测 dlv_check.py 子进程才继承干净环境
 HO_RE = r"交接时间[：:\s]*\**\s*(20\d{2}-\d{2}-\d{2})"
 
 DLV_TPL = """---
@@ -80,7 +83,8 @@ CASES = [
 
 
 def sh(*args, cwd=None):
-    return subprocess.run(list(args), cwd=cwd, capture_output=True, text=True, timeout=60)
+    return subprocess.run(list(args), cwd=cwd, capture_output=True, text=True, timeout=60,
+                          env=clean_env())
 
 
 def make_case(td, day, dates, check_src=None):

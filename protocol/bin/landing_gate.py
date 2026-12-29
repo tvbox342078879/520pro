@@ -27,6 +27,7 @@ _HUB_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _PROTO = os.path.join(_HUB_ROOT, "protocol")
 if _PROTO not in sys.path:
     sys.path.insert(0, _PROTO)
+from _gitenv import clean_env  # CI-027：清 GIT_ 防 git -C 被 GIT_DIR 劫持（selftest 造真提交）
 try:
     import repo_resolve as _rr
     _PROJS = _rr.projects()
@@ -42,7 +43,8 @@ LANDING_DEFAULT = dict(_RESOLVED) or {"iAn": "", "520": "", "AppV2": ""}
 
 
 def sh(cmd, cwd=None):
-    p = subprocess.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True)
+    p = subprocess.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True,
+                       env=clean_env())
     return p.stdout.strip(), p.returncode
 
 

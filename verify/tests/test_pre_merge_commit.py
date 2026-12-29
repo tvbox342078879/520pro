@@ -23,6 +23,9 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(ROOT, 'protocol', 'bin'))
+from _gitenv import clean_env, scrub_os_env  # noqa: E402  CI-027：清 GIT_ 防 git -C 被 GIT_DIR 劫持
+scrub_os_env()  # 入口先抹 os.environ，子进程装钩子时才不被劫持
 HOOK_SRC = os.path.join(ROOT, 'hooks', 'pre-merge-commit')
 fails = []
 
@@ -37,7 +40,7 @@ def ck(label, cond, detail=''):
 def git(repo, *args, check=True):
     r = subprocess.run(['git', '-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@t',
                         '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=.githooks'] + list(args),
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, env=clean_env())
     if check and r.returncode != 0:
         raise RuntimeError('git %s: %s' % (' '.join(args), r.stderr[:300]))
     return r
