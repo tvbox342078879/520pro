@@ -4,7 +4,7 @@
   "instr": "INSTR-520-20261230-SYNCREFGUARD",
   "created_by": "audit",
   "ts": "2026-12-30T01:40+08:00",
-  "note": "2026-12-30 审计侧在 hub（指针页仓）实操踩出的真缺陷：sync_ref.py --write 不带 --from-git 时按 source=local 算，会把本地指针页（5023B）的 sha256 反写进 RULES.ref.json 的 full_sha256/full_bytes，把摘要指纹静默写成全文指纹，造出一个自洽的假值（本地自比绿、比真源才红）。实测输出 REF_WRITTEN semver=v1.72 sha256=b8fb01bfc8eb bytes=5023 source=local 后，full_sha256/full_bytes 被污染。本单三件同批：G 段修该护栏、H 段刷交接摘要（现内容只到 v1.68，v1.69~v1.72 四版一次没进，B-07 过期）、O 段补推回传口（outbox/520 缺 RULECLOSE-A/B/D、COLDSTART-EVID、RULESEMVER 六份）。",
+  "note": "2026-12-30 审计侧在 hub（指针页仓）实操踩出：sync_ref.py --write 不带 --from-git 会把本地指针页(5023B) 的 sha256 反写进 full_*。关键更正：护栏早已存在（is_pointer_page + POINTER_PAGE_GUARD rc=4），但三道判据全瞎——①POINTER_MARK='本页为指针页' 与 mk_pointer.py HEADER 实际输出「# 规则正文（指针页）/ **正文不在这里。**」从 v1.68 起不匹配，grep hub 正文 0 次；②③拿 ref 自己记的 pointer_sha256/pointer_bytes 作判据，指针页重建后旧值 5037/9aa9849b 必然不命中（自举）。520pro 那份与 hub 那份 diff 仅 docstring 一行，缺陷同源。本单修判据，不加新层。",
   "assert": {
     "files": [
       "protocol/bin/sync_ref.py",
@@ -14,9 +14,12 @@
     ],
     "all_of": [
       "G-1",
+      "G-1b",
       "G-2",
       "G-3",
       "G-4",
+      "G-5",
+      "G-6",
       "H-1",
       "H-2",
       "O-1",
@@ -26,12 +29,17 @@
   "expect": [
     {
       "id": "G-1",
-      "desc": "在指针页仓（正文含「正文不在这里」或「指针页」且 <6000B）上跑 sync_ref.py --write 且不带 --from-git → 必须拒绝执行，rc≠0，并打印「指针页仓不得用 --write 写 full_*，请用 --from-git」类提示；RULES.ref.json 的 full_sha256 / full_sha1 / full_bytes / rules_blob 四个字段零变动",
-      "neg": "仍写出 REF_WRITTEN 并改了任一 full_* 字段，则红"
+      "desc": "指针页判定与生成器同源：POINTER_MARK 必须等于 mk_pointer.py HEADER 的实际输出（`# 规则正文（指针页）` 或 `**正文不在这里。**`），且该字符串提为共享常量由 mk_pointer.py 与 sync_ref.py 共同引用（禁止两边各写一份字面量）；另须有一条不依赖 RULES.ref.json 的硬判据：正文 < 6000B 且含 `摘要截断，全文见私有仓` 即定性为指针页",
+      "neg": "仍用「本页为指针页」这个 mk_pointer 从不输出的字面量，或判据只依赖 ref 里的 pointer_*（自举），则红"
+    },
+    {
+      "id": "G-1b",
+      "desc": "指针页仓 + 无 --from-git + --write → 拒绝执行 rc≠0，并打印明确提示；RULES.ref.json 的 full_sha256/full_sha1/full_bytes/rules_blob 四字段零变动",
+      "neg": "仍写出 REF_WRITTEN 或改了任一 full_* 字段，则红"
     },
     {
       "id": "G-2",
-      "desc": "全文仓（正文 >6000B 且无指针页标记）上跑 sync_ref.py --write 不带 --from-git → 行为与改造前一致，rc=0，正常刷新 full_*",
+      "desc": "全文仓（正文 >6000B 且无指针页特征）裸 --write → 行为与改造前一致，rc=0，正常刷新 full_*",
       "neg": "改造后全文仓 --write 也被拒，则红（护栏不能误伤正门）"
     },
     {
@@ -41,8 +49,18 @@
     },
     {
       "id": "G-4",
-      "desc": "新增 verify/tests/test_sync_ref_pointer_guard.py：造一个最小指针页仓做反例，断言裸 --write 后 full_sha256 与其前值逐字相等（未被覆盖），并断言脚本 rc≠0",
-      "neg": "无该测试、或测试是「跑一遍看有没有报错」这类无断言的空壳，则红"
+      "desc": "新增 verify/tests/test_sync_ref_pointer_guard.py，含真断言：反例执行前后 full_sha256 逐字相等（未被覆盖）且脚本 rc≠0；不许是只跑一遍看报错的空壳",
+      "neg": "无该测试或测试无断言，则红"
+    },
+    {
+      "id": "G-5",
+      "desc": "复现真 bug 的反例必须存在且双向有效：造一个指针页，ref 里 pointer_bytes/pointer_sha256 故意写成过期值（5037 / 9aa9849b…）、正文中不出现「本页为指针页」→ 裸 --write 仍须被拒 rc≠0、full_* 零变动。该反例在旧代码上必须红（证明确实复现了昨夜漏拦），在新代码上必须绿",
+      "neg": "反例在旧代码上也是绿（说明没复现真缺陷，是假反例），则红"
+    },
+    {
+      "id": "G-6",
+      "desc": "常量同源护栏：把 mk_pointer.py 的 HEADER 改一个字（模拟生成器文字变更），守卫测试必须红——证明标记不是两处各写一份",
+      "neg": "改生成器文字后测试仍绿，则红"
     },
     {
       "id": "H-1",
