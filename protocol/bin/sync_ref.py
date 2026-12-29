@@ -40,8 +40,15 @@ RULES_REL = os.path.join('protocol', 'DELIVERY-RULES.md')
 REF_REL = os.path.join('protocol', 'RULES.ref.json')
 SEMVER_RE = re.compile(r'^rules_version:\s*(v[0-9][0-9A-Za-z.\-]*)', re.M)
 
-# 指针页特征：正文里带这句话，且字节数与 ref.pointer_bytes 相同
+# 指针页特征（与 rules_gate.sh:91 的指针页判据同一口径）：
+#   ① 正文含「正文不在这里」或「指针页」且 < 6000B（内容+体积双条件，不依赖 ref 字段是否同步）
+#   ② 正文含「本页为指针页」
+#   ③ 实算 sha256 命中 ref.pointer_sha256
+#   ④ 实算字节数命中 ref.pointer_bytes
+# 四道独立取证，任一命中即认作指针页；避免 pointer_* 未同步时裸 --write 伪写 full_*。
 POINTER_MARK = '本页为指针页'
+POINTER_CONTENT_HINTS = ('正文不在这里', '指针页')
+POINTER_SIZE_LIMIT = 6000
 
 FIELDS = ('semver', 'full_sha256', 'full_sha1', 'full_bytes', 'rules_blob')
 
@@ -89,11 +96,16 @@ def load_ref(ref_path):
 
 
 def is_pointer_page(rules_path, ref, actual):
-    """三道判据任一命中即认作指针页。三者独立取证，避免单一特征被绕。"""
+    """四道判据任一命中即认作指针页。各道独立取证，避免单一特征或 ref 未同步被绕。"""
     try:
-        text = open(rules_path, encoding='utf-8', errors='replace').read()
+        data = open(rules_path, 'rb').read()
     except OSError:
         return False
+    text = data.decode('utf-8', 'replace')
+    # ① 与 rules_gate.sh:91 同口径：「正文不在这里」或「指针页」且 < 6000B
+    #    必须带体积上限，否则全文仓正文提到「指针页」会被误伤（G-2）。
+    if len(data) < POINTER_SIZE_LIMIT and any(h in text for h in POINTER_CONTENT_HINTS):
+        return True
     if POINTER_MARK in text:
         return True
     if ref.get('pointer_sha256') and actual['full_sha256'] == ref['pointer_sha256']:
@@ -174,8 +186,8 @@ def main():
         if is_pointer_page(rules_path, ref, actual):
             msg = (f'POINTER_PAGE_GUARD {rules_path} '
                    f'bytes={actual["full_bytes"]} sha256={actual["full_sha256"][:12]} '
-                   f'——本仓是指针页，不是正文全文；full_* 不从本地文件算。'
-                   f'请改用 --from-git <真源仓>@<rev>')
+                   f'——指针页仓不得用 --write 写 full_*，请用 --from-git <真源仓>@<rev>；'
+                   f'本仓正文不是全文，full_* 只从真源全文算')
             print(json.dumps({'ok': False, 'guard': 'POINTER_PAGE_GUARD',
                               'repo': repo, 'bytes': actual['full_bytes']},
                              ensure_ascii=False) if a.json else msg,
