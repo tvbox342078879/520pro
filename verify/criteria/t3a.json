@@ -1,0 +1,67 @@
+{
+ "id": "T3A",
+ "issue": "rule_copy_generator_must_be_generative_not_handcopied",
+ "instr": "INSTR-520-20261229-T3A",
+ "created_by": "audit",
+ "ts": "2026-12-29T17:40+08:00",
+ "note": "T3 治理的核心是消灭手抄副本，治完不能再回到手抄。生成器已经存在——hub 的 protocol/bin/mk_pointer.py（只认指针页一种形态）。本单不新造 gen_rule_copies.sh，而是把它原样迁到真源仓 520pro 并扩 --mode full/digest。pointer 形态必须与 hub 版逐字节相同，这是回归基线；full 形态的 full_sha256/sha1/bytes 必须对正文部分算（不含生成头），iAn 侧取掉头才能与 RULES.ref.json 对上；三形态均不得带生成时间戳，否则幂等不成立。",
+ "assert": {
+  "files": [
+   "protocol/bin/mk_pointer.py",
+   ".gitignore"
+  ],
+  "command": "cd <repo> && python3 protocol/bin/mk_pointer.py --from protocol/DELIVERY-RULES.md --mode pointer --print | sha256sum",
+  "all_of": [
+   "T3A-1",
+   "T3A-2",
+   "T3A-3",
+   "T3A-4",
+   "T3A-5",
+   "T3A-6",
+   "T3A-7",
+   "T3A-8"
+  ]
+ },
+ "expect": [
+  {
+   "id": "T3A-1",
+   "desc": "同输入连跑两次 --mode pointer，产物 sha256 完全相同",
+   "neg": "两次不同（含时间戳/随机量）"
+  },
+  {
+   "id": "T3A-2",
+   "desc": "--mode full 与 --mode digest 同输入连跑两次各自 sha256 相同",
+   "neg": "任一不稳定"
+  },
+  {
+   "id": "T3A-3",
+   "desc": "同一全文下 hub 版与 520 版 --mode pointer 产物 sha256 逐字节相同",
+   "neg": "差一个字节（=重写而非迁正）"
+  },
+  {
+   "id": "T3A-4",
+   "desc": "真源追加一行后重跑三形态，三产物 sha256 全部变化",
+   "neg": "有形态不变（缓存假同步）"
+  },
+  {
+   "id": "T3A-5",
+   "desc": "--mode full 产物去头后 sha256=9ae8cd7249aa… bytes=144218；头内 full_sha256 与实际一致",
+   "neg": "对整文件算指纹，或头内值与实际不符"
+  },
+  {
+   "id": "T3A-6",
+   "desc": "--mode pointer 产物不含判据正文（'**D-' 零命中），字节 < 8000",
+   "neg": "把正文搬进指针页"
+  },
+  {
+   "id": "T3A-7",
+   "desc": "--check 三形态：同步时 rc=0，篡改一行后 rc≠0",
+   "neg": "--check 恒 0"
+  },
+  {
+   "id": "T3A-8",
+   "desc": "新增 verify/tests/test_mk_pointer.py：三形态可生成 + 幂等 + pointer 无正文",
+   "neg": "纯扩功能无 fixture 反锁"
+  }
+ ]
+}
