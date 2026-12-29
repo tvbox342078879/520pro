@@ -120,20 +120,20 @@ say "自检 OK（SELFCHECK_ONCE=ok，后续重试不再跑）"
 # ── ② 重试推送：只推，不跑自检，不看退出码下结论 ───────────────────────
 adhoc() { echo "$1" | grep -qiE 'non-fast-forward|fetch first|rejected|behind its remote'; }
 autherr() { echo "$1" | grep -qiE 'authentication failed|permission denied|403|invalid username|terminal prompts disabled|support for password'; }
-transient() { echo "$1" | grep -qiE 'Could not (resolve|connect)|Connection (reset|timed out|refused)|port 443|SSL_|GnuTLS|RPC failed|early EOF|index-pack|hung up|HTTP (429|503)|rate limit|i/o timeout|Empty reply|connection closed'; }
+transient() { echo "$1" | grep -qiE 'Could not (resolve|connect)|Connection (reset|timed out|refused)|port 443|SSL_|GnuTLS|RPC failed|early EOF|index-pack|hung up|HTTP (429|503)|returned error: (429|503)|rate limit|i/o timeout|attempt timeout|Empty reply|connection closed|124'; }
 
 attempt=1; delay=2; err=""
 while [ "$attempt" -le "$RETRIES" ]; do
   [ "$attempt" -gt 1 ] && { j=$(python3 -c 'import random;print(round(random.uniform(0,1.5),2))'); say "第 $attempt 次前等待 ${delay}s+jitter ${j}s"; sleep "$delay"; sleep "$j"; delay=$((delay*2)); }
   err=$(env GIT_HTTP_LOW_SPEED_LIMIT=0 timeout "$TIMEOUT" \
         git -c http.version=HTTP/1.1 push --no-verify "$REMOTE" "$BRANCH" 2>&1); rc=$?
-  [ "$rc" -eq 124 ] && err="$err ${err}Exit code 124(attempt timeout)"
+  [ "$rc" -eq 124 ] && err="$err Exit 124(attempt timeout)"
   say "第 $attempt 次：rc=$rc"
 
   if adhoc "$err"; then verdict FAIL OBJ-3 "非快进被拒：远端已前进，先 fetch+merge 再推"; fi
   if autherr "$err"; then say "认证类错误，不重试"; verdict FAIL AUTH-1 "认证/权限类失败：查 token 与 credential.helper（下列原文）$(echo "$err" | grep -im1 'fatal')"; fi
 
-  if [ -z "$(echo "$err" | grep -E '^fatal|^error')" ]; then
+  if [ "$rc" -eq 0 ] && [ -z "$(echo "$err" | grep -E '^fatal|^error')" ]; then
     # 用 FETCH_HEAD 取远端值：兼容 remote 是名字(origin) 与 URL/路径 两种写法
     if ! timeout 20 git -c http.version=HTTP/1.1 fetch --quiet "$REMOTE" "$BRANCH" 2>/dev/null; then
       # 终验通道 1（fetch）抖动：改用 ls-remote 直查远端 ref。
@@ -157,9 +157,9 @@ while [ "$attempt" -le "$RETRIES" ]; do
   fi
 
   if ! transient "$err"; then
-    verdict FAIL NET-2 "非瞬时错误且无匹配分类：原文 → $(echo "$err" | grep -E '^fatal|^error' | head -2 | tr '\n' ' ')"
+    verdict FAIL NET-2 "非瞬时错误且无匹配分类：原文 → $(echo "$err" | grep -E '^fatal|^error|124' | head -2 | tr '\n' ' ')"
   fi
   attempt=$((attempt+1))
 done
 
-verdict FAIL NET-3 "重试 $RETRIES 次仍失败（末次原文 → $(echo "$err" | grep -E '^fatal|^error' | head -1)）"
+verdict FAIL NET-3 "重试 $RETRIES 次仍失败（末次原文 → $(echo "$err" | grep -E '^fatal|^error|124' | head -1)）"
