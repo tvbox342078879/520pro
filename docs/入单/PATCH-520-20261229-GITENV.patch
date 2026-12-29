@@ -1,0 +1,284 @@
+diff --git a/.gitignore b/.gitignore
+index 762f375..f3ddbb2 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -96,6 +96,10 @@ protocol/bin/*
+ !protocol/bin/dlv_check.py
+ !protocol/bin/_gate_log.py
+ !protocol/bin/dlv_verify.py
++# CI-027 GIT_ 泄漏修复：_gitenv 为 GIT_ 清理唯一实现，被 landing_gate.py 等 5 个入库脚本
++# import。不入库则干净 clone 里 pre-commit 钩子环境照样泄漏，闸形同虚设。
++# 同 070/076/081：脚本入库白名单，非审计豁免表。
++!protocol/bin/_gitenv.py
+ !protocol/repo_resolve.py
+ # C1 落地白名单（NOTICE-520-20261225-C1-RULING §2 A/C + 用户「用子代理」）：
+ # A 迁 4 + C 迁 subagent_gate.py，均原样取自 hub main protocol/bin/；
+diff --git a/protocol/bin/_gitenv.py b/protocol/bin/_gitenv.py
+new file mode 100644
+index 0000000..083e8ad
+--- /dev/null
++++ b/protocol/bin/_gitenv.py
+@@ -0,0 +1,64 @@
++#!/usr/bin/env python3
++# -*- coding: utf-8 -*-
++"""_gitenv.py —— 剥离 GIT_ 环境变量，防 `git -C` 被 GIT_DIR 劫持（CI-027）
++
++为什么要有这个模块
++------------------
++`git -C <dir>` 只改工作目录，**不改 git 目录**。若调用者环境里带着
++`GIT_DIR=.git`（pre-commit 钩子环境天然如此），则：
++
++    GIT_DIR=/real/.git git -C /tmp/W rev-parse --git-dir
++    -> /real/.git         # 不是 /tmp/W/.git
++
++于是测试里看起来安全的 `tempfile.TemporaryDirectory()` + `git -C <tmp> add -A`
++实际全部落在真实仓上 —— 2026-12-29 事故 `a5a62af..87ec7b9`（27 笔同秒提交、
++其中 `75c3c0f`/`82d89dc` 两次全仓删除）的机制根因。
++
++唯一真源
++--------
++本模块是 GIT_ 清理的**唯一实现**，测试与生产脚本一律 import 它，
++不得在各自文件里再写一份变体（否则又是一份可漂移的副本）。
++口径与 `audit/gate_liveness.py::_fresh_env()` 一致。
++
++用法
++----
++    from _gitenv import clean_env
++    subprocess.run([...], env=clean_env())              # 全清
++    subprocess.run([...], env=clean_env({"HOME": h}))   # 清后叠自定义
++
++注：清 GIT_ 对非 git 子进程无副作用（只是少几个环境变量），
++故可在通用的 sh()/run() 里整体套用，不必逐命令判断。
++"""
++import os
++
++GIT_VARS = (
++    "GIT_DIR",
++    "GIT_WORK_TREE",
++    "GIT_INDEX_FILE",
++    "GIT_COMMON_DIR",
++    "GIT_OBJECT_DIRECTORY",
++    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
++)
++
++
++def scrub_os_env():
++    """从**本进程** os.environ 里抹掉 GIT_ 系，返回被抹掉的键。
++
++    适用场景：测试要 `importlib` 加载被测生产模块（next_anchor / dlv_check 等），
++    被测模块内部自己的 git 调用会继承 os.environ —— 只给测试自己的 run() 传
++    clean_env() 管不到它。入口处 scrub 一次，被加载模块也就干净了。
++    """
++    removed = [k for k in GIT_VARS if k in os.environ]
++    for k in removed:
++        os.environ.pop(k, None)
++    return removed
++
++
++def clean_env(base=None, **overrides):
++    """返回一份剔除 GIT_ 系变量的环境副本，再叠加 overrides。"""
++    env = dict(os.environ if base is None else base)
++    for k in GIT_VARS:
++        env.pop(k, None)
++    if overrides:
++        env.update({k: str(v) for k, v in overrides.items()})
++    return env
+diff --git a/protocol/bin/landing_gate.py b/protocol/bin/landing_gate.py
+index 1864eb2..eaec83a 100644
+--- a/protocol/bin/landing_gate.py
++++ b/protocol/bin/landing_gate.py
+@@ -27,6 +27,7 @@ _HUB_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ _PROTO = os.path.join(_HUB_ROOT, "protocol")
+ if _PROTO not in sys.path:
+     sys.path.insert(0, _PROTO)
++from _gitenv import clean_env  # CI-027：清 GIT_ 防 git -C 被 GIT_DIR 劫持（selftest 造真提交）
+ try:
+     import repo_resolve as _rr
+     _PROJS = _rr.projects()
+@@ -42,7 +43,8 @@ LANDING_DEFAULT = dict(_RESOLVED) or {"iAn": "", "520": "", "AppV2": ""}
+ 
+ 
+ def sh(cmd, cwd=None):
+-    p = subprocess.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True)
++    p = subprocess.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True,
++                       env=clean_env())
+     return p.stdout.strip(), p.returncode
+ 
+ 
+diff --git a/verify/criteria/gitenv.json b/verify/criteria/gitenv.json
+new file mode 100644
+index 0000000..fa4cfde
+--- /dev/null
++++ b/verify/criteria/gitenv.json
+@@ -0,0 +1,53 @@
++{
++  "id": "GITENV",
++  "issue": "git_dir_leak_into_test_commits",
++  "instr": "INSTR-520-20261229-GITENV",
++  "created_by": "audit",
++  "ts": "2026-12-29T20:30+08:00",
++  "note": "git -C 只改工作目录、不改 git 目录；pre-commit 钩子环境自带 GIT_DIR=.git，测试里 tempfile + git -C <tmp> commit 会落到真实仓。这是 a5a62af..87ec7b9 那 27 笔同秒提交（含 75c3c0f/82d89dc 两次全仓删除）的机制根因。修法是把六变量清理收成唯一实现 protocol/bin/_gitenv.py（clean_env + scrub_os_env），挂到 5 个真造提交的入口；两层都要，因为 importlib 加载的被测模块继承 os.environ，只传 env= 管不到它。",
++  "assert": {
++    "files": [
++      "protocol/bin/_gitenv.py",
++      "verify/tests/test_anchor_next_merge.py",
++      "verify/tests/test_pre_merge_commit.py",
++      "verify/tests/test_sync_ref_hub.py",
++      "verify/handover_multi_check.py",
++      "protocol/bin/landing_gate.py"
++    ],
++    "command": "cd <repo> && for t in verify/tests/test_anchor_next_merge.py verify/tests/test_pre_merge_commit.py verify/tests/test_sync_ref_hub.py verify/handover_multi_check.py; do GIT_DIR=$PWD/.git python3 $t; done && GIT_DIR=$PWD/.git python3 protocol/bin/landing_gate.py --selftest",
++    "all_of": [
++      "GITENV-1",
++      "GITENV-2",
++      "GITENV-3",
++      "GITENV-4",
++      "GITENV-5"
++    ]
++  },
++  "expect": [
++    {
++      "id": "GITENV-1",
++      "desc": "带 GIT_DIR 跑 test_pre_merge_commit.py，真实仓 HEAD 与 commit 数均不变（改前实测 620→621，多一笔 init）",
++      "neg": "commit 数增加则红"
++    },
++    {
++      "id": "GITENV-2",
++      "desc": "同条件下测试自身全部通过，提交确实发生在临时仓",
++      "neg": "任一项 ✗ 或抛 RuntimeError 则红"
++    },
++    {
++      "id": "GITENV-3",
++      "desc": "不设任何 GIT_ 变量跑同一批测试，结果与改前一致（不误拦）",
++      "neg": "出现新增失败则红"
++    },
++    {
++      "id": "GITENV-4",
++      "desc": "GIT_ 清理只有 protocol/bin/_gitenv.py 一份实现，5 个入口 import 它；各文件内不得再写 {k:v for k,v in os.environ.items() if ...} 变体",
++      "neg": "出现第二份内联清理则红"
++    },
++    {
++      "id": "GITENV-5",
++      "desc": "清理覆盖六变量：GIT_DIR/GIT_WORK_TREE/GIT_INDEX_FILE/GIT_COMMON_DIR/GIT_OBJECT_DIRECTORY/GIT_ALTERNATE_OBJECT_DIRECTORIES，与 audit/gate_liveness.py::_fresh_env 同口径",
++      "neg": "少于六变量则红"
++    }
++  ]
++}
+diff --git a/verify/handover_multi_check.py b/verify/handover_multi_check.py
+index b6f5ad3..da5baf5 100644
+--- a/verify/handover_multi_check.py
++++ b/verify/handover_multi_check.py
+@@ -11,6 +11,9 @@ import subprocess
+ 
+ REPO = pathlib.Path(__file__).resolve().parents[1]
+ CHECK = REPO / "protocol" / "bin" / "dlv_check.py"
++sys.path.insert(0, str(REPO / "protocol" / "bin"))
++from _gitenv import clean_env, scrub_os_env  # noqa: E402  CI-027：清 GIT_ 防 git -C 被 GIT_DIR 劫持
++scrub_os_env()  # 入口先抹 os.environ，被测 dlv_check.py 子进程才继承干净环境
+ HO_RE = r"交接时间[：:\s]*\**\s*(20\d{2}-\d{2}-\d{2})"
+ 
+ DLV_TPL = """---
+@@ -80,7 +83,8 @@ CASES = [
+ 
+ 
+ def sh(*args, cwd=None):
+-    return subprocess.run(list(args), cwd=cwd, capture_output=True, text=True, timeout=60)
++    return subprocess.run(list(args), cwd=cwd, capture_output=True, text=True, timeout=60,
++                          env=clean_env())
+ 
+ 
+ def make_case(td, day, dates, check_src=None):
+diff --git a/verify/tests/test_anchor_next_merge.py b/verify/tests/test_anchor_next_merge.py
+index 14360fc..517fe69 100644
+--- a/verify/tests/test_anchor_next_merge.py
++++ b/verify/tests/test_anchor_next_merge.py
+@@ -20,6 +20,9 @@ import sys
+ import tempfile
+ 
+ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
++sys.path.insert(0, os.path.join(ROOT, 'protocol', 'bin'))
++from _gitenv import clean_env, scrub_os_env  # noqa: E402  CI-027：清 GIT_ 防 git -C 被 GIT_DIR 劫持
++scrub_os_env()  # 入口先抹 os.environ，被测模块 next_anchor 的 git 调用才继承干净环境
+ spec = importlib.util.spec_from_file_location('next_anchor', os.path.join(ROOT, 'hooks', 'next_anchor.py'))
+ na = importlib.util.module_from_spec(spec)
+ spec.loader.exec_module(na)
+@@ -38,7 +41,7 @@ def git(repo, *args):
+     return subprocess.run(['git', '-C', repo,
+                            '-c', 'user.name=t', '-c', 'user.email=t@t',
+                            '-c', 'commit.gpgsign=false'] + list(args),
+-                          capture_output=True, text=True)
++                          capture_output=True, text=True, env=clean_env())
+ 
+ 
+ def commit(repo, msg, fn):
+diff --git a/verify/tests/test_pre_merge_commit.py b/verify/tests/test_pre_merge_commit.py
+index 7950d06..de3910e 100755
+--- a/verify/tests/test_pre_merge_commit.py
++++ b/verify/tests/test_pre_merge_commit.py
+@@ -23,6 +23,9 @@ import sys
+ import tempfile
+ 
+ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
++sys.path.insert(0, os.path.join(ROOT, 'protocol', 'bin'))
++from _gitenv import clean_env, scrub_os_env  # noqa: E402  CI-027：清 GIT_ 防 git -C 被 GIT_DIR 劫持
++scrub_os_env()  # 入口先抹 os.environ，子进程装钩子时才不被劫持
+ HOOK_SRC = os.path.join(ROOT, 'hooks', 'pre-merge-commit')
+ fails = []
+ 
+@@ -37,7 +40,7 @@ def ck(label, cond, detail=''):
+ def git(repo, *args, check=True):
+     r = subprocess.run(['git', '-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@t',
+                         '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=.githooks'] + list(args),
+-                       capture_output=True, text=True)
++                       capture_output=True, text=True, env=clean_env())
+     if check and r.returncode != 0:
+         raise RuntimeError('git %s: %s' % (' '.join(args), r.stderr[:300]))
+     return r
+diff --git a/verify/tests/test_sync_ref_hub.py b/verify/tests/test_sync_ref_hub.py
+index fb35101..afaa2f1 100644
+--- a/verify/tests/test_sync_ref_hub.py
++++ b/verify/tests/test_sync_ref_hub.py
+@@ -16,6 +16,9 @@ from pathlib import Path
+ 
+ ROOT = Path(__file__).resolve().parents[2]
+ SCRIPT = ROOT / "protocol" / "bin" / "sync_ref.py"
++sys.path.insert(0, str(ROOT / "protocol" / "bin"))
++from _gitenv import clean_env, scrub_os_env  # noqa: E402  CI-027：清 GIT_ 防 git -C 被 GIT_DIR 劫持
++scrub_os_env()  # 入口先抹 os.environ，被测 sync_ref.py 子进程才继承干净环境
+ 
+ PASS = FAIL = 0
+ FAILS = []
+@@ -51,11 +54,11 @@ def build(tmp):
+     src = Path(tmp) / "src"
+     (src / "protocol").mkdir(parents=True)
+     (src / "protocol" / "DELIVERY-RULES.md").write_text(FULL_BODY, encoding="utf-8")
+-    subprocess.run(["git", "init", "-q"], cwd=src, check=True)
++    subprocess.run(["git", "init", "-q"], cwd=src, check=True, env=clean_env())
+     subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t",
+-                    "add", "-A"], cwd=src, check=True)
++                    "add", "-A"], cwd=src, check=True, env=clean_env())
+     subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t",
+-                    "commit", "-q", "-m", "seed"], cwd=src, check=True)
++                    "commit", "-q", "-m", "seed"], cwd=src, check=True, env=clean_env())
+ 
+     dst = Path(tmp) / "dst"
+     (dst / "protocol").mkdir(parents=True)
+@@ -80,7 +83,8 @@ def build(tmp):
+ 
+ def run(*args, cwd=None):
+     return subprocess.run([sys.executable, str(SCRIPT), *args],
+-                          capture_output=True, text=True, cwd=cwd or str(ROOT))
++                          capture_output=True, text=True, cwd=cwd or str(ROOT),
++                          env=clean_env())
+ 
+ 
+ def read_ref(dst):
+@@ -139,7 +143,7 @@ def main():
+     # ── 正例 6：rules_blob 是内容 sha1，不是 git blob sha1 ──────
+     git_blob = subprocess.run(
+         ["git", "-C", str(src), "rev-parse", "HEAD:protocol/DELIVERY-RULES.md"],
+-        capture_output=True, text=True).stdout.strip()
++        capture_output=True, text=True, env=clean_env()).stdout.strip()
+     if d.get("rules_blob") == sha1(fb) and d.get("rules_blob") != git_blob:
+         ok("H6 rules_blob=内容 sha1（≠ git blob sha1）")
+     else:

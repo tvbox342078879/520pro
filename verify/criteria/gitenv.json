@@ -1,0 +1,53 @@
+{
+  "id": "GITENV",
+  "issue": "git_dir_leak_into_test_commits",
+  "instr": "INSTR-520-20261229-GITENV",
+  "created_by": "audit",
+  "ts": "2026-12-29T20:30+08:00",
+  "note": "git -C 只改工作目录、不改 git 目录；pre-commit 钩子环境自带 GIT_DIR=.git，测试里 tempfile + git -C <tmp> commit 会落到真实仓。这是 a5a62af..87ec7b9 那 27 笔同秒提交（含 75c3c0f/82d89dc 两次全仓删除）的机制根因。修法是把六变量清理收成唯一实现 protocol/bin/_gitenv.py（clean_env + scrub_os_env），挂到 5 个真造提交的入口；两层都要，因为 importlib 加载的被测模块继承 os.environ，只传 env= 管不到它。",
+  "assert": {
+    "files": [
+      "protocol/bin/_gitenv.py",
+      "verify/tests/test_anchor_next_merge.py",
+      "verify/tests/test_pre_merge_commit.py",
+      "verify/tests/test_sync_ref_hub.py",
+      "verify/handover_multi_check.py",
+      "protocol/bin/landing_gate.py"
+    ],
+    "command": "cd <repo> && for t in verify/tests/test_anchor_next_merge.py verify/tests/test_pre_merge_commit.py verify/tests/test_sync_ref_hub.py verify/handover_multi_check.py; do GIT_DIR=$PWD/.git python3 $t; done && GIT_DIR=$PWD/.git python3 protocol/bin/landing_gate.py --selftest",
+    "all_of": [
+      "GITENV-1",
+      "GITENV-2",
+      "GITENV-3",
+      "GITENV-4",
+      "GITENV-5"
+    ]
+  },
+  "expect": [
+    {
+      "id": "GITENV-1",
+      "desc": "带 GIT_DIR 跑 test_pre_merge_commit.py，真实仓 HEAD 与 commit 数均不变（改前实测 620→621，多一笔 init）",
+      "neg": "commit 数增加则红"
+    },
+    {
+      "id": "GITENV-2",
+      "desc": "同条件下测试自身全部通过，提交确实发生在临时仓",
+      "neg": "任一项 ✗ 或抛 RuntimeError 则红"
+    },
+    {
+      "id": "GITENV-3",
+      "desc": "不设任何 GIT_ 变量跑同一批测试，结果与改前一致（不误拦）",
+      "neg": "出现新增失败则红"
+    },
+    {
+      "id": "GITENV-4",
+      "desc": "GIT_ 清理只有 protocol/bin/_gitenv.py 一份实现，5 个入口 import 它；各文件内不得再写 {k:v for k,v in os.environ.items() if ...} 变体",
+      "neg": "出现第二份内联清理则红"
+    },
+    {
+      "id": "GITENV-5",
+      "desc": "清理覆盖六变量：GIT_DIR/GIT_WORK_TREE/GIT_INDEX_FILE/GIT_COMMON_DIR/GIT_OBJECT_DIRECTORY/GIT_ALTERNATE_OBJECT_DIRECTORIES，与 audit/gate_liveness.py::_fresh_env 同口径",
+      "neg": "少于六变量则红"
+    }
+  ]
+}

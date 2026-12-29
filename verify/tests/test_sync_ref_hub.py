@@ -16,6 +16,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "protocol" / "bin" / "sync_ref.py"
+sys.path.insert(0, str(ROOT / "protocol" / "bin"))
+from _gitenv import clean_env, scrub_os_env  # noqa: E402  CI-027：清 GIT_ 防 git -C 被 GIT_DIR 劫持
+scrub_os_env()  # 入口先抹 os.environ，被测 sync_ref.py 子进程才继承干净环境
 
 PASS = FAIL = 0
 FAILS = []
@@ -51,11 +54,11 @@ def build(tmp):
     src = Path(tmp) / "src"
     (src / "protocol").mkdir(parents=True)
     (src / "protocol" / "DELIVERY-RULES.md").write_text(FULL_BODY, encoding="utf-8")
-    subprocess.run(["git", "init", "-q"], cwd=src, check=True)
+    subprocess.run(["git", "init", "-q"], cwd=src, check=True, env=clean_env())
     subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t",
-                    "add", "-A"], cwd=src, check=True)
+                    "add", "-A"], cwd=src, check=True, env=clean_env())
     subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t",
-                    "commit", "-q", "-m", "seed"], cwd=src, check=True)
+                    "commit", "-q", "-m", "seed"], cwd=src, check=True, env=clean_env())
 
     dst = Path(tmp) / "dst"
     (dst / "protocol").mkdir(parents=True)
@@ -80,7 +83,8 @@ def build(tmp):
 
 def run(*args, cwd=None):
     return subprocess.run([sys.executable, str(SCRIPT), *args],
-                          capture_output=True, text=True, cwd=cwd or str(ROOT))
+                          capture_output=True, text=True, cwd=cwd or str(ROOT),
+                          env=clean_env())
 
 
 def read_ref(dst):
@@ -139,7 +143,7 @@ def main():
     # ── 正例 6：rules_blob 是内容 sha1，不是 git blob sha1 ──────
     git_blob = subprocess.run(
         ["git", "-C", str(src), "rev-parse", "HEAD:protocol/DELIVERY-RULES.md"],
-        capture_output=True, text=True).stdout.strip()
+        capture_output=True, text=True, env=clean_env()).stdout.strip()
     if d.get("rules_blob") == sha1(fb) and d.get("rules_blob") != git_blob:
         ok("H6 rules_blob=内容 sha1（≠ git blob sha1）")
     else:
