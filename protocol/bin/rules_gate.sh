@@ -9,7 +9,7 @@
 #   bash protocol/bin/rules_gate.sh --write           # 人改完规则后跑一次，自动写版本真源
 #   bash protocol/bin/rules_gate.sh [--check] [hub根] # 校验（默认）
 #
-# 退出码：0=PASS ｜ 5=FAIL（STALE_RULES / VERSION_DRIFT / VERSION_STALE）｜ 2=缺文件
+# 退出码：0=PASS ｜ 5=FAIL（STALE_REF / STALE_RULES / VERSION_DRIFT / VERSION_STALE / REMOTE_UNREADABLE / POINTER_MISMATCH / REGISTRY_MISMATCH）｜ 2=缺文件
 set -u
 MODE="${1:---check}"
 HUB="${2:-$(cd "$(dirname "$0")/../.." && pwd)}"
@@ -74,6 +74,43 @@ fi
 if [ "$local_blob" != "$ver_blob" ]; then
   echo "RULES_GATE FAIL VERSION_STALE VERSION.json 未跟随规则文件（本地 blob=$local_blob 记录=$ver_blob）；跑 bash protocol/bin/rules_gate.sh --write 让记录跟上正文"
   fail=1
+fi
+
+# v1.71（RULECLOSE-A）：STALE_REF —— 本仓 ref 四字段 vs 对本仓正文字节重算（纯本地自比，不 fetch）
+# 放在 STALE_RULES 之前：断网时也能先判出「我的 ref 自己就不对」，且不与远端通道故障混报。
+# 指针页豁免：hub 是指针页仓（正文 5037B，full_* 记的是 520pro 144218B 全文），
+# 若不加豁免则 hub 跑本闸恒红；指针页仓的 ref 正确性由 sync_ref.py --check 的 POINTER_PAGE_GUARD 负责。
+RREF="$HUB/protocol/RULES.ref.json"
+if [ -f "$RREF" ]; then
+  if ! python3 - "$RULES" "$RREF" "$head_semver" <<'PY'
+import hashlib, json, sys
+rules, refpath, head_sem = sys.argv[1:4]
+data = open(rules, 'rb').read()
+text = data.decode('utf-8', 'replace')
+if '正文不在这里' in text and len(data) < 6000:
+    print('RULES_GATE INFO STALE_REF_SKIP 正文是指针页（含「正文不在这里」且 <6000B），full_* 记的是真源全文，跳过本码；指针页仓 ref 正确性由 sync_ref.py --check 的 POINTER_PAGE_GUARD 负责')
+    sys.exit(0)
+actual = {
+    'full_sha256': hashlib.sha256(data).hexdigest(),
+    'full_sha1': hashlib.sha1(data).hexdigest(),
+    'full_bytes': len(data),
+    'semver': head_sem,
+}
+ref = json.load(open(refpath, encoding='utf-8'))
+drift = 0
+for k in ('full_sha256', 'full_sha1', 'full_bytes', 'semver'):
+    rv, av = ref.get(k), actual[k]
+    if k == 'full_bytes':
+        try: rv = int(rv)
+        except (TypeError, ValueError): pass
+    if rv != av:
+        print('RULES_GATE FAIL STALE_REF %s 本仓 ref 记=%s 正文实算=%s；跑 bash protocol/bin/sync_ref.py --write 让 ref 跟上正文（不是 --write，那个只刷 VERSION.json）' % (k, rv, av))
+        drift += 1
+sys.exit(1 if drift else 0)
+PY
+  then
+    fail=1
+  fi
 fi
 
 if git -C "$HUB" rev-parse --verify -q origin/main >/dev/null 2>&1; then

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""RULES.ref.json 与真值的对账器（hub 侧部署版 · v1.72 · CI-025）
+"""RULES.ref.json 与真值的对账器（hub 侧部署版 · 能力版本 v1.72 · 规则正文 semver 仍 v1.71 · CI-025）
 
 与 520pro `protocol/bin/sync_ref.py` 同源。差异只在两处增强，其余逐行一致：
   ① **指针页护栏**（CI-025）：hub 的 protocol/DELIVERY-RULES.md 是 6833 B 指针页，
