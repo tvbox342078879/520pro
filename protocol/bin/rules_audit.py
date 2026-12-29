@@ -149,6 +149,103 @@ def consistency(reg, quiet=False):
             print("  台账有、正文无：%s" % " ".join(only_reg), file=sys.stderr)
     return ok
 
+# —— 闸恒红 / 规则落后 两档（v1.71 · 挂 D-26 附八）——
+BENIGN_GATES = {"rules_fresh.sh"}   # 落后态闸：rc=1 不是「闸坏」，点名制，不参与 GATE_STUCK
+GATE_STUCK_LIMIT = 3                # 同一脚本同日连续 3 条 rc≠0 → GATE_STUCK
+BEHIND_STUCK_LIMIT = 5              # rules_fresh.sh 连续 5 条 rc=1 → RULES_BEHIND_STUCK
+NOTE_STREAK_RE = re.compile(r"behind_streak=(\d+)")
+
+
+def read_runlog(repo):
+    """读闸留痕原始行（protocol/gates/runlog.jsonl），坏行跳过不炸。"""
+    f = pathlib.Path(repo) / "protocol" / "gates" / "runlog.jsonl"
+    rows = []
+    if not f.exists():
+        return rows
+    for ln in f.read_text(encoding="utf-8", errors="replace").splitlines():
+        ln = ln.strip()
+        if not ln:
+            continue
+        try:
+            d = json.loads(ln)
+        except Exception:
+            continue
+        if d.get("gate"):
+            rows.append(d)
+    return rows
+
+
+def check_gate_stuck(rows, limit=None, behind_limit=None):
+    """两档分开判，不得合并。
+
+    ① BENIGN_GATES（目前只有 rules_fresh.sh）走 behind 分支：
+       rc=1 累加 streak，rc=0 归零，rc=2（无法判定）**既不清零也不累加**——
+       探不到既不能算「修好了」也不能算「更坏了」。streak 优先取 note 里的
+       behind_streak=N（那是闸自己的累计，最准），取不到才自己数。
+    ② 其他闸走 stuck 分支：同一脚本**同日**连续 N 条 rc≠0 才算恒红；
+       跨日断、rc=0 断，同一串只报一次（否则一坏就天天刷）。
+    """
+    limit = GATE_STUCK_LIMIT if limit is None else limit
+    behind_limit = BEHIND_STUCK_LIMIT if behind_limit is None else behind_limit
+    stuck, behind = [], []
+    by_gate = {}
+    for r in rows:
+        by_gate.setdefault(r["gate"], []).append(r)
+
+    for gate in sorted(by_gate):
+        items = sorted(by_gate[gate], key=lambda d: str(d.get("ts", "")))
+        if gate in BENIGN_GATES:
+            streak = 0
+            for d in items:
+                try:
+                    rc = int(d.get("rc", 1))
+                except (TypeError, ValueError):
+                    rc = 1
+                if rc == 2:
+                    continue
+                if rc == 0:
+                    streak = 0
+                    continue
+                m = NOTE_STREAK_RE.search(str(d.get("note", "")))
+                streak = int(m.group(1)) if m else streak + 1
+            if streak >= behind_limit:
+                behind.append({"gate": gate, "behind_streak": streak})
+        else:
+            day, count, reported = None, 0, False
+            for d in items:
+                ts = str(d.get("ts", ""))
+                cur = ts[:10]
+                try:
+                    rc = int(d.get("rc", 1))
+                except (TypeError, ValueError):
+                    rc = 1
+                if cur != day:
+                    day, count, reported = cur, 0, False
+                if rc == 0:
+                    count = 0
+                    continue
+                count += 1
+                if count >= limit and not reported:
+                    stuck.append({"gate": gate, "day": cur, "count": count})
+                    reported = True
+    return stuck, behind
+
+
+def report_gate_stuck(repo=None):
+    """--gate-stuck 入口：rc=0 干净 / rc=5 有恒红或有长期落后。"""
+    repo = str(repo or HUB)
+    stuck, behind = check_gate_stuck(read_runlog(repo))
+    for s_ in stuck:
+        print("GATE_STUCK gate=%s day=%s 连续%d条rc≠0（闸恒红：查环境或判据，勿当业务红）"
+              % (s_["gate"], s_["day"], s_["count"]))
+    for b in behind:
+        print("RULES_BEHIND_STUCK gate=%s behind_streak=%d（规则长期落后真源：拉新，非闸坏）"
+              % (b["gate"], b["behind_streak"]))
+    if not stuck and not behind:
+        print("GATE_STUCK OK 无恒红闸、无长期落后")
+    return 5 if (stuck or behind) else 0
+
+
 def gate_runs(repo):
     """读闸留痕：protocol/gates/runlog.jsonl → {rule: {runs, fails, last}}"""
     import json
@@ -228,6 +325,9 @@ if __name__ == "__main__":
     repo = str(HUB)
     if "--repo" in sys.argv:
         repo = sys.argv[sys.argv.index("--repo") + 1]
+    # v1.71：闸健康度入口，只读 runlog，不需要台账（故在 load_registry 之前分流）
+    if "--gate-stuck" in sys.argv:
+        sys.exit(report_gate_stuck(repo))
     reg = load_registry()
     ok = consistency(reg, quiet=("--consistency" in sys.argv))
     if "--consistency" in sys.argv:

@@ -90,6 +90,7 @@ protocol/bin/*
 !protocol/bin/rules_audit.py
 # v1.71 T1：ref 对账器入库（脚本入库白名单，非审计豁免表；判据改动仍走 verify/tests 正反 fixture）
 !protocol/bin/sync_ref.py
+!protocol/bin/rules_fresh.sh
 !protocol/bin/trace.py
 !protocol/bin/judgment_account.py
 !protocol/bin/dlv_check.py
