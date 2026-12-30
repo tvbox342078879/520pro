@@ -163,6 +163,26 @@
           "version": "1.0.0",
           "role": "验包编排（通用·自包含）：一命令出结论单 FAIL/PARTIAL/PASS；脚本随技能 scripts/，项目只留 verify 目录 pack.config.json 与判据/用例",
           "entry": "scripts/verify_pack.py"
+        },
+        "skills/de-ai-flavor/SKILL.md": {
+          "install_to": "~/.codebuddy/skills/de-ai-flavor/SKILL.md",
+          "version": "1.0.0",
+          "role": "去AI味助手（平台市场技能归位；文本AI痕迹检测与改写示范）"
+        },
+        "skills/de-ai-writer/SKILL.md": {
+          "install_to": "~/.codebuddy/skills/de-ai-writer/SKILL.md",
+          "version": "2.0.0",
+          "role": "去AI味润笔师（平台市场技能归位；AI写作模式识别与改写示范）"
+        },
+        "skills/extract-images/SKILL.md": {
+          "install_to": "~/.codebuddy/skills/extract-images/SKILL.md",
+          "version": "1.0.1",
+          "role": "提取图片（平台市场技能归位；正文配图提取转JPG）"
+        },
+        "skills/ima-skills/SKILL.md": {
+          "install_to": "~/.codebuddy/skills/ima-skills/SKILL.md",
+          "version": "1.1.9",
+          "role": "腾讯ima（平台市场技能归位；知识库与笔记读写检索）"
         }
       }
     },
