@@ -4284,6 +4284,28 @@
    "result": "ok",
    "event_ref": "commit 442ad6b",
    "note": "event_ref=INSTR-520-20261227-LEDGER-DEBT;覆盖F06欠账3条(5425a1e 7c9f8f6 f0d1744)"
+  },
+  {
+   "ts": "2026-12-31T04:28:59",
+   "round": "archive 520方法论-20261229-推送超时须覆盖全链路网络调用.md @84413d1",
+   "artifact": "520方法论-20261229-推送超时须覆盖全链路网络调用.md",
+   "target": "🧬 520进化论/01-方法论",
+   "node_id": "vyOY0kAtx6KclpnYOk2Qu8",
+   "idx_row": "",
+   "result": "ok",
+   "event_ref": "commit 84413d1",
+   "note": "形态+修法+实例坐标；覆盖F02欠账 D-33be166-F02(commit 33be166)"
+  },
+  {
+   "ts": "2026-12-31T04:29:05",
+   "round": "archive 520演进-20261231-技能分层落位与平台技能归位.md @84413d1",
+   "artifact": "520演进-20261231-技能分层落位与平台技能归位.md",
+   "target": "🧬 520进化论/03-子项目演进",
+   "node_id": "umgQgAIkFQ1RLgUGM62C7v",
+   "idx_row": "",
+   "result": "ok",
+   "event_ref": "commit 84413d1",
+   "note": "演进时间线/逐版交付说明；覆盖F04欠账 D-84413d1-F04(commit 84413d1)"
   }
  ]
 }

@@ -7,7 +7,7 @@
   "waived_until": "豁免期限 YYYY-MM-DD，到期自动转 open"
  },
  "version": "1.0.0",
- "updated": "2026-12-29",
+ "updated": "2026-12-31",
  "thresholds": {
   "red_age_commits": 3,
   "waive_max_days": 90
@@ -4580,12 +4580,30 @@
    "title": "NET-TIMEOUT 修复 12-27 卡顿根因：push.sh 对账/终验 fetch 与 landing_gate.py 全分支 fetch 统一套 timeout 20 + HTTP/1.1，同步全局统一推闸并增正反 fixture 机检",
    "expect": "方法论条目（形态+修法+实例坐标）",
    "evidence": "Lesson: 推送正门只给推送段套超时时，终验段仍可把「已推送成功」拖成「卡死」；修超时须覆盖对账、推送、终验、落点闸全部网络调用，并用正反 fixture 机检锁住两份共用",
-   "status": "open",
-   "age_commits": 5,
+   "status": "closed",
+   "age_commits": 6,
    "first_seen": "2026-12-29",
-   "closed_by": "",
+   "closed_by": "archive 520方法论-20261229-推送超时须覆盖全链路网络调用.md @84413d1 @ 2026-12-31",
    "waived_until": "",
-   "note": "2026-12-29 补入：本机 verify.sh 扫账在 33be166 后生成的 F02 方法论落库欠账，此前仅存本地运行态未提交/未推，审计侧在 fd38d10 与 33be166 实读 245 全 closed 属实；按 INSTR-520-20261229-DLVANCHOR §0 补入并推上来，扫描时机=33be166 提交后的本机 verify.sh 扫账"
+   "note": "2026-12-29 补入：本机 verify.sh 扫账在 33be166 后生成的 F02 方法论落库欠账，此前仅存本地运行态未提交/未推，审计侧在 fd38d10 与 33be166 实读 245 全 closed 属实；按 INSTR-520-20261229-DLVANCHOR §0 补入并推上来，扫描时机=33be166 提交后的本机 verify.sh 扫账｜机器核销：ledger 回执已现"
+  },
+  {
+   "id": "D-84413d1-F04",
+   "flow": "F04",
+   "folder": "🧬 520进化论/03-子项目演进",
+   "commit": "84413d1",
+   "commit_date": "2026-12-31",
+   "parent": "225d782",
+   "target_version": "",
+   "title": "feat(skills): 平台市场 4 技能归位进通用层真源（de-ai-flavor / de-ai-writer / extract-images / i",
+   "expect": "演进时间线/逐版交付说明",
+   "evidence": "改动文件: 通用层/skills/de-ai-flavor/CHANGELOG.md",
+   "status": "closed",
+   "age_commits": 0,
+   "first_seen": "2026-12-31",
+   "closed_by": "archive 520演进-20261231-技能分层落位与平台技能归位.md @84413d1 @ 2026-12-31",
+   "waived_until": "",
+   "note": "机器核销：ledger 回执已现"
   }
  ]
 }
