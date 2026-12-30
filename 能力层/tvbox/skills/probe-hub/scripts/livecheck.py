@@ -34,7 +34,22 @@ import subprocess
 import sys
 import time
 from urllib.parse import urlsplit
-sys.path.insert(0, os.path.expanduser('~/.codebuddy/skills/tvbox-core/scripts'))
+
+
+def _tv_sk(rel):
+    """520pro 分层适配：先在当前技能根（项目级或用户级）找，再退回用户级 ~/.codebuddy/skills"""
+    import os as _o
+    _p = _o.path.dirname(_o.path.abspath(__file__)).replace("\\", "/")
+    _i = _p.find("/skills/")
+    _bases = [_p[:_i + len("/skills")]] if _i != -1 else []
+    _bases.append(_o.path.expanduser("~/.codebuddy/skills"))
+    for _b in _bases:
+        _q = _o.path.join(_b, rel)
+        if _o.path.exists(_q):
+            return _q
+    return _o.path.join(_bases[0], rel)
+
+sys.path.insert(0, _tv_sk('tvbox-core/scripts'))
 from concurrency import run_bounded, TIER_WEB  # noqa: E402  M-R114 统一入口
 
 UA = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '

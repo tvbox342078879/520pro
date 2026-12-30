@@ -26,13 +26,28 @@ from collections import Counter
 
 # ---------- M-R114 统一并发入口（S110） ----------
 import sys as _sys
-_sys.path.insert(0, os.path.expanduser('~/.codebuddy/skills/tvbox-core/scripts'))
+
+
+def _tv_sk(rel):
+    """520pro 分层适配：先在当前技能根（项目级或用户级）找，再退回用户级 ~/.codebuddy/skills"""
+    import os as _o
+    _p = _o.path.dirname(_o.path.abspath(__file__)).replace("\\", "/")
+    _i = _p.find("/skills/")
+    _bases = [_p[:_i + len("/skills")]] if _i != -1 else []
+    _bases.append(_o.path.expanduser("~/.codebuddy/skills"))
+    for _b in _bases:
+        _q = _o.path.join(_b, rel)
+        if _o.path.exists(_q):
+            return _q
+    return _o.path.join(_bases[0], rel)
+
+_sys.path.insert(0, _tv_sk('tvbox-core/scripts'))
 from concurrency import resolve_workers as _resolve_workers  # noqa: E402
 
 
 # ★ 生态联动（S106 补接门面）：整包坊产出的「抓取/拆分中间残留」「失败整包」AI 删不掉 → 投递清道夫；
 #   出现新体系/新伪装形态（不在 A/B/C/D/🔞 内）→ 登记监察司风险面，纳入下轮扫描。
-sys.path.insert(0, os.path.expanduser('~/.codebuddy/skills/tvbox-core/scripts'))
+sys.path.insert(0, _tv_sk('tvbox-core/scripts'))
 try:
     from core import file_to_janitor, register_monitor, http_get  # ECO 对齐：取数统一入口
 except Exception:                              # 门面不可达时降级为 no-op，绝不阻断流水线
@@ -770,7 +785,7 @@ def _load_link():
     拿不到 link 就必须报错退出——绝不允许"静默降级成不落库还声称完成"。
     """
     try:
-        sys.path.insert(0, os.path.expanduser('~/.codebuddy/skills/tvbox-core/scripts'))
+        sys.path.insert(0, _tv_sk('tvbox-core/scripts'))
         import link  # noqa: E402
         return link, ''
     except Exception as e:

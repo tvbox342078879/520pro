@@ -483,6 +483,7 @@ def check_bridge_rec(name, spec, base, desc):
 # ────────────────────────── 主流程 ──────────────────────────
 def main(argv):
     repo, install, as_json, require_mirror = DEFAULT_REPO, DEFAULT_INSTALL, False, False
+    layer = ''
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -494,6 +495,8 @@ def main(argv):
             as_json = True; i += 1
         elif a == '--require-mirror':
             require_mirror = True; i += 1
+        elif a == '--layer':
+            layer = argv[i + 1]; i += 2
         elif a in ('-h', '--help'):
             print(__doc__); return 0
         else:
@@ -516,6 +519,8 @@ def main(argv):
     print()
 
     for name, spec in skills.items():
+        if layer and spec.get('layer') != layer:
+            continue
         base = os.path.join(repo, spec['path'])
         if not os.path.isdir(base):
             rec('C1', name, '✗', f'技能目录不存在：{spec["path"]}')

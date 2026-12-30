@@ -22,23 +22,38 @@ import re
 import subprocess
 import sys
 
+
+
+def _tv_sk(rel):
+    """520pro 分层适配：先在当前技能根（项目级或用户级）找，再退回用户级 ~/.codebuddy/skills"""
+    import os as _o
+    _p = _o.path.dirname(_o.path.abspath(__file__)).replace("\\", "/")
+    _i = _p.find("/skills/")
+    _bases = [_p[:_i + len("/skills")]] if _i != -1 else []
+    _bases.append(_o.path.expanduser("~/.codebuddy/skills"))
+    for _b in _bases:
+        _q = _o.path.join(_b, rel)
+        if _o.path.exists(_q):
+            return _q
+    return _o.path.join(_bases[0], rel)
+
 BASE = 'https://clun.top'
 UA = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
       '(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36')
-sys.path.insert(0, os.path.expanduser('~/.codebuddy/skills/tvbox-core/scripts'))
+sys.path.insert(0, _tv_sk('tvbox-core/scripts'))
 from core import ORIG_DIR, http_get  # noqa: E402  # 共享核心(B3)：原仓库目录，env TVBOX_ORIG_DIR 可覆写
 ORIG = '%s/cluntop_box原文_1018.json' % ORIG_DIR
 HERE_CP = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE_CP, 'sweep_v2.json')  # 不再绑定会话 artifact 路径
 
-sys.path.insert(0, os.path.expanduser('~/.codebuddy/skills/probe-hub/scripts'))
+sys.path.insert(0, _tv_sk('probe-hub/scripts'))
 import livecheck  # noqa: E402
 
 # ---------- M-R114 统一并发入口（S110） ----------
 # 本文件原先就地写死 max_workers=N，数字无依据。改为按档位表取上限。
 # 保留一个同名 shim，避免改动所有调用点（改动面越小越安全）。
 import sys as _sys
-_sys.path.insert(0, os.path.expanduser('~/.codebuddy/skills/tvbox-core/scripts'))
+_sys.path.insert(0, _tv_sk('tvbox-core/scripts'))
 from concurrency import run_bounded as _run_bounded  # noqa: E402
 
 

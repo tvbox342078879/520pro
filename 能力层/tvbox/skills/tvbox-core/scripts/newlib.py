@@ -29,9 +29,24 @@ newlib.py —— 线路总库·四档（S103）
 """
 import os, sys, json, glob, time, argparse, subprocess
 
+
+
+def _tv_sk(rel):
+    """520pro 分层适配：先在当前技能根（项目级或用户级）找，再退回用户级 ~/.codebuddy/skills"""
+    import os as _o
+    _p = _o.path.dirname(_o.path.abspath(__file__)).replace("\\", "/")
+    _i = _p.find("/skills/")
+    _bases = [_p[:_i + len("/skills")]] if _i != -1 else []
+    _bases.append(_o.path.expanduser("~/.codebuddy/skills"))
+    for _b in _bases:
+        _q = _o.path.join(_b, rel)
+        if _o.path.exists(_q):
+            return _q
+    return _o.path.join(_bases[0], rel)
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 LIB = os.path.expanduser('~/.codebuddy/skills/library')
-PROBE_DIR = os.path.expanduser('~/.codebuddy/skills/probe-hub/scripts')
+PROBE_DIR = _tv_sk('probe-hub/scripts')
 SPACE = '8w5cnqCqQJ0wNoF2Hb6efH'          # TVBox 生态空间
 PARENT = 'GCLJWbFGS1BmYbj6JCX9it'        # 底包库根（新库挂在它下面）
 DB_SRC = '[源库联合]'                     # S159：原写死旧库（S144 已清空）→ 索引恒空

@@ -1,6 +1,21 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 import os  # fix_paths.py 注入（路径跨机器适配）
+
+
+def _tv_sk(rel):
+    """520pro 分层适配：先在当前技能根（项目级或用户级）找，再退回用户级 ~/.codebuddy/skills"""
+    import os as _o
+    _p = _o.path.dirname(_o.path.abspath(__file__)).replace("\\", "/")
+    _i = _p.find("/skills/")
+    _bases = [_p[:_i + len("/skills")]] if _i != -1 else []
+    _bases.append(_o.path.expanduser("~/.codebuddy/skills"))
+    for _b in _bases:
+        _q = _o.path.join(_b, rel)
+        if _o.path.exists(_q):
+            return _q
+    return _o.path.join(_bases[0], rel)
+
 """
 mount_judge.py — 挂载决定论判定器（探源司升级·S113 / S113b）
 
@@ -45,7 +60,7 @@ from urllib.parse import quote
 # ---------- M-R114 统一并发入口（S110） ----------
 # 下载 jar 解 dex，打公网
 import sys as _sys
-_sys.path.insert(0, os.path.expanduser('~/.codebuddy/skills/tvbox-core/scripts'))
+_sys.path.insert(0, _tv_sk('tvbox-core/scripts'))
 from concurrency import run_bounded as _run_bounded, TIER_WEB  # noqa: E402
 from core import http_get  # noqa: E402  # 共享核心(C1)：统一取数入口
 

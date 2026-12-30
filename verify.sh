@@ -14,6 +14,7 @@ if [ -z "${_520_VERIFY_TL:-}" ] && command -v timeout >/dev/null 2>&1; then
 fi
 # ★ H2（v0.8.20）：参数可任意顺序（--target 与 --selftest 能并存，CI 会同时给）
 TARGET="$(pwd)"
+PROJ=""
 SELFTEST=0
 REPO_ONLY=0
 SUMMARY_JSON=0
@@ -21,6 +22,7 @@ STRICT=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --target) TARGET="${2:-$TARGET}"; shift 2 2>/dev/null || shift ;;
+    --project) PROJ="${2:-$PROJ}"; shift 2 2>/dev/null || shift ;;
     --selftest) SELFTEST=1; shift ;;
     --verdict-selftest) SELFTEST="verdict"; shift ;;
     --baseline-selftest) SELFTEST="baseline"; shift ;;
@@ -31,7 +33,8 @@ while [ $# -gt 0 ]; do
   esac
 done
 U="$HOME/.codebuddy"
-P="$TARGET/.codebuddy"
+[ -n "$PROJ" ] || PROJ="${VERIFY_PROJECT:-$TARGET}"
+P="$PROJ/.codebuddy"
 
 # ★ v0.8.17（工程E 施工时发现）：非 tty 自动关闭颜色。
 #   原实现无条件上色，导致 `bash verify.sh | grep -c '  ✓'` 恒为 0——
@@ -452,6 +455,8 @@ for f in collect_repos check_live merge_config; do
   if [ -f "$U/scripts/$f.py" ]; then
     ok "scripts/$f.py"
     python3 -c "import ast,sys; ast.parse(open('$U/scripts/$f.py').read())" 2>/dev/null && ok "  └ 语法 OK" || no "  └ 语法错误"
+  elif [ -f "$P/scripts/$f.py" ]; then
+    opt "scripts/$f.py 在项目级（all/capability 模式，正常）"
   else
     no "scripts/$f.py 缺失"
   fi
@@ -459,7 +464,9 @@ done
 
 echo
 echo "[探源司（probe-hub + tvbox-core 共享库）]"
+# 分层：通用层在用户级；能力层（tvbox）默认装项目级，用户级旧装法仍兼容
 SK="$U/skills"
+if [ ! -d "$SK/probe-hub" ] && [ -d "$P/skills/probe-hub" ]; then SK="$P/skills"; fi
 [ -d "$SK/probe-hub" ] && ok "skills/probe-hub（探源司本体）" || no "skills/probe-hub 缺失"
 # tvbox-core 是硬依赖（core.py 来源），必须存在；它没有 SKILL.md，不参与路由
 if [ -f "$SK/tvbox-core/scripts/core.py" ]; then
@@ -585,8 +592,10 @@ done
 echo
 echo "[脚本可跑冒烟]"
 SD=""
-[ -d "$U/scripts" ] && SD="$U/scripts"
-[ -z "$SD" ] && [ -d "$P/scripts" ] && SD="$P/scripts"
+for _sd_cand in "$P/scripts" "$U/scripts"; do
+  [ -f "$_sd_cand/check_live.py" ] && SD="$_sd_cand" && break
+done
+[ -z "$SD" ] && [ -d "$U/scripts" ] && SD="$U/scripts"
 if [ -n "$SD" ]; then
   TMP="$(mktemp -d)"; cp "$SD/check_live.py" "$TMP/" 2>/dev/null
   ( cd "$TMP" && printf '["https://example.com"]' > s.json && python3 check_live.py s.json >/dev/null 2>&1 && ok "check_live.py 可执行（example.com 探针）" || no "check_live.py 运行失败" )
@@ -874,16 +883,30 @@ if [ -f "$TARGET/verify/skill_contract_check.py" ]; then
   # --require-mirror 只在"本机确实装了技能"时启用：装了就必须一致（红）；
   # 空机未装则退回「无法判定」，不让"没装"冒充"通过"，也不误伤只跑仓检的场景。
   mirror_arg=""
-  # ★ H4（v0.8.20）：--repo-only 时不比对本机安装副本——该场景（换机检出/CI/新机）
-  #   本来就还没装，比出来只会是"残留/私产"这类环境噪声，不是仓库问题。
-  #   把 --install 指到不存在的路径，C5 自动记「无法判定」，不折算通过也不判红。
+  # ★ H4（v0.8.20）：--repo-only 时不比对本机安装副本
   if [ "$REPO_ONLY" = 1 ]; then
-    mirror_arg="--install /nonexistent-520pro-mirror"
-  elif [ -d "$HOME/.codebuddy/skills" ]; then
-    mirror_arg="--require-mirror"
+    cout="$(python3 "$TARGET/verify/skill_contract_check.py" --repo "$TARGET" --install /nonexistent-520pro-mirror 2>&1)"
+    cstat=$?
+  else
+    # 分层：通用层装用户级；能力层(tvbox)装项目级（--project 或 TARGET）
+    cout=""
+    cstat=0
+    if [ -d "$U/skills" ]; then
+      cout="$(python3 "$TARGET/verify/skill_contract_check.py" --repo "$TARGET" --install "$U/skills" --layer 通用层 --require-mirror 2>&1)"
+      cstat=$?
+    fi
+    if [ -d "$P/skills" ]; then
+      _c2="$(python3 "$TARGET/verify/skill_contract_check.py" --repo "$TARGET" --install "$P/skills" --layer 能力层 --require-mirror 2>&1)"
+      _r2=$?
+      cout="${cout}
+${_c2}"
+      [ "$_r2" -ne 0 ] && cstat=$_r2
+    fi
+    if [ -z "$cout" ]; then
+      cout="$(python3 "$TARGET/verify/skill_contract_check.py" --repo "$TARGET" --install /nonexistent-520pro-mirror 2>&1)"
+      cstat=$?
+    fi
   fi
-  cout="$(python3 "$TARGET/verify/skill_contract_check.py" --repo "$TARGET" $mirror_arg 2>&1)"
-  cstat=$?
   cok=$(printf '%s\n' "$cout" | grep -c '  ✓ \[' || true)
   cno=$(printf '%s\n' "$cout" | grep -c '  ✗ \[' || true)
   cwarn=$(printf '%s\n' "$cout" | grep -c '  ⚠ \[' || true)

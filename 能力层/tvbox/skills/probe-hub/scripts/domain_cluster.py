@@ -1,6 +1,21 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 import os  # fix_paths.py 注入（路径跨机器适配）
+
+
+def _tv_sk(rel):
+    """520pro 分层适配：先在当前技能根（项目级或用户级）找，再退回用户级 ~/.codebuddy/skills"""
+    import os as _o
+    _p = _o.path.dirname(_o.path.abspath(__file__)).replace("\\", "/")
+    _i = _p.find("/skills/")
+    _bases = [_p[:_i + len("/skills")]] if _i != -1 else []
+    _bases.append(_o.path.expanduser("~/.codebuddy/skills"))
+    for _b in _bases:
+        _q = _o.path.join(_b, rel)
+        if _o.path.exists(_q):
+            return _q
+    return _o.path.join(_bases[0], rel)
+
 """domain_cluster.py —— 成品源库按域名/品牌聚类，找同源多点失效组（S196）。
 
 用法：python3 domain_cluster.py            # 读 DB_PROD（112 条）
@@ -12,8 +27,8 @@ import re
 import sys
 from collections import defaultdict
 
-sys.path.insert(0, os.path.expanduser('~/.codebuddy/skills/probe-hub/scripts'))
-sys.path.insert(0, os.path.expanduser('~/.codebuddy/skills/tvbox-core/scripts'))
+sys.path.insert(0, _tv_sk('probe-hub/scripts'))
+sys.path.insert(0, _tv_sk('tvbox-core/scripts'))
 sys.path.insert(0, os.path.expanduser('~/.codebuddy/skills/library'))
 
 from core import SRC_DBS, rows_of_t  # noqa

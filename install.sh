@@ -14,7 +14,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 TARGET="$(pwd)"
-SCOPE="user-skill"   # user-skill(默认) | all | generic | capability
+SCOPE="all"          # all(默认)：通用层→用户级 + 能力层→项目级 | user-skill(旧) | generic | capability
 DRY=0
 TS="$(date +%Y%m%d%H%M%S)"
 
@@ -24,11 +24,12 @@ usage() {
   bash install.sh [选项]
 
 模式（四选一，默认 user-skill）:
-  --user-skill        通用层 + TVBox 全部装【用户级】~/.codebuddy/  ★推荐
-                      路由可靠、跨项目、云端沙箱可执行、手机登录同账号可触发
-  --capability-only   TVBox 装【项目级】<目标>/.codebuddy/（项目隔离）
+  --all               ★默认/推荐：通用层→用户级 ~/.codebuddy/；能力层 tvbox→项目级 <目标>/.codebuddy/
+                      （分层硬口径：通用=用户级、专用=项目级；项目根须为平台工作目录或 --target）
+  --user-skill        旧模式：通用层 + TVBox 全装【用户级】（跨项目/手机可触发，保留兼容）
+  --capability-only   只装能力层 TVBox 到【项目级】<目标>/.codebuddy/
   --generic-only      只装通用层到 ~/.codebuddy/（不碰 TVBox）
-  --all               通用层→用户级 + 能力层→项目级（项目隔离；项目级须放平台根 /workspace 才路由，见加载机制文档）
+  --all               同默认：通用层→用户级 + 能力层→项目级（项目级须放平台根 /workspace 才路由）
 
 其它:
   --target <目录>     能力层/项目级部署到该目录（默认当前目录）
@@ -205,18 +206,25 @@ check_no_nested() {  # 防 cp 语义回归：技能目录里不允许再出现�
 # 只读、只告警不中断：契约失败说明分发件有问题，但不该让用户装到一半卡住。
 check_contract() {
   [ -f "$ROOT/verify/skill_contract_check.py" ] || { echo " · 无 verify/skill_contract_check.py（lite 形状），跳过契约自检"; return 0; }
-  local extra="" coco nok idir="$USER_DIR/skills"
-  # capability 模式装到项目级：镜像闸必须比 PROJ_DIR，否则永远"未装"从而静默跳过
-  [ "$SCOPE" = "capability" ] && idir="$PROJ_DIR/skills"
-  [ -d "$idir" ] && extra="--require-mirror"
-  if coco="$(python3 "$ROOT/verify/skill_contract_check.py" --repo "$ROOT" --install "$idir" $extra 2>&1)"; then
-    nok="$(printf '%s\n' "$coco" | grep -c '  ✓ \[' || true)"
-    echo " · 自检：技能契约通过（$nok 项，$([ -n "$extra" ] && echo '镜像 sha 一致' || echo '镜像未校验：本机未装')）"
-  else
-    echo " ⚠ 自检：技能契约有失败项（分发件可能缺件/旧版）——详情："
-    printf '%s\n' "$coco" | grep '  ✗ \[' | head -8 | sed 's/^/     /'
-    echo "    修完重跑：python3 $ROOT/verify/skill_contract_check.py"
-  fi
+  local roots=() spec idir layer coco nok extra
+  case "$SCOPE" in
+    capability) roots=("$PROJ_DIR/skills|能力层") ;;
+    all)        roots=("$USER_DIR/skills|通用层" "$PROJ_DIR/skills|能力层") ;;
+    *)          roots=("$USER_DIR/skills|通用层") ;;
+  esac
+  for spec in "${roots[@]}"; do
+    idir="${spec%%|*}"; layer="${spec##*|}"
+    extra=""
+    [ -d "$idir" ] && extra="--require-mirror"
+    if coco="$(python3 "$ROOT/verify/skill_contract_check.py" --repo "$ROOT" --install "$idir" --layer "$layer" $extra 2>&1)"; then
+      nok="$(printf '%s\n' "$coco" | grep -c '  ✓ \[' || true)"
+      echo " · 自检[$idir·$layer]：技能契约通过（$nok 项，$([ -n "$extra" ] && echo '镜像 sha 一致' || echo '未装跳过')）"
+    else
+      echo " ⚠ 自检[$idir]：技能契约有失败项（分发件可能缺件/旧版）——详情："
+      printf '%s\n' "$coco" | grep '  ✗ \[' | head -8 | sed 's/^/     /'
+      echo "    修完重跑：python3 $ROOT/verify/skill_contract_check.py"
+    fi
+  done
 }
 
 deploy_generic_user() {
@@ -625,6 +633,7 @@ echo
 # ★ H4（v0.8.20 工程H）：安装闸。没有这一步，"装好了"只是一句口头承诺。
 #   capability 模式只装项目级、不碰用户级，全量 verify 必然红 → 明确跳过并说明，不静默。
 if [ "$DRY" = 0 ]; then
+  export VERIFY_PROJECT="$TARGET"
   if [ "$SCOPE" = "capability" ]; then
     echo " · 自检：capability 隔离模式，跳过用户级全量自检（按设计，非降级）"
   elif [ "${FRESH_SKIP_VERIFY:-0}" = "1" ]; then

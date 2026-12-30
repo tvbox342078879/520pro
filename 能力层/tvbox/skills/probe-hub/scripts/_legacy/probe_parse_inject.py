@@ -1,6 +1,21 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 import os  # fix_paths.py 注入（路径跨机器适配）
+
+
+def _tv_sk(rel):
+    """520pro 分层适配：先在当前技能根（项目级或用户级）找，再退回用户级 ~/.codebuddy/skills"""
+    import os as _o
+    _p = _o.path.dirname(_o.path.abspath(__file__)).replace("\\", "/")
+    _i = _p.find("/skills/")
+    _bases = [_p[:_i + len("/skills")]] if _i != -1 else []
+    _bases.append(_o.path.expanduser("~/.codebuddy/skills"))
+    for _b in _bases:
+        _q = _o.path.join(_b, rel)
+        if _o.path.exists(_q):
+            return _q
+    return _o.path.join(_bases[0], rel)
+
 """S173 parse 档注入回归 v2：每条注入都必须**真的改变输出**，否则这条注入无效。
 
 ★ v1 教训（S172 变种 d 重演）：v1 里 4 条注入只抓住 1 条，我的第一反应是"判据不行"。
@@ -15,9 +30,9 @@ import os  # fix_paths.py 注入（路径跨机器适配）
 import json
 import sys
 
-SRC = os.path.expanduser('~/.codebuddy/skills/probe-hub/scripts/livecheck.py')
+SRC = _tv_sk('probe-hub/scripts/livecheck.py')
 orig = open(SRC, encoding='utf-8').read()
-sys.path.insert(0, os.path.expanduser('~/.codebuddy/skills/probe-hub/scripts'))
+sys.path.insert(0, _tv_sk('probe-hub/scripts'))
 
 Y = 'https://jx.yparse.com/index.php'     # 真出流，流在二级 iframe
 X = 'https://jx.xmflv.com/'              # 200 但告别页，不出流

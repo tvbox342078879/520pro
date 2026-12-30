@@ -18,6 +18,7 @@ sha1 前 16。这样既存红的措辞/数量变化只要内容未变就仍命�
 退出码：0=无新增红 / 2=有新增红或基线缺失（fail-closed）/ 1=脚本自身异常。
 """
 import hashlib
+import json
 import os
 import re
 import subprocess
@@ -99,7 +100,34 @@ def main():
             h, _ = ln.split('|', 1)
             base.add(h.strip())
 
-    new = [d for d in cur if fp(d) not in base]
+    # 真源联动（M1）：verify.sh 对命中 verify/baseline.json kind=env 的欠账行
+    # 会打 [基线env: BL-xxx] 标记（verify.sh:_bl_classify→no()），属环境缺件
+    # （B-02 无法判定），不是本仓新增工程红。red_lines 已把数字归一成 N，故
+    # match 也要同样归一后再比。
+    def _norm(s):
+        return re.sub(r'\d+', 'N', s)
+
+    env_matches = []
+    bj = os.path.join(target, 'verify', 'baseline.json')
+    if os.path.isfile(bj):
+        try:
+            for it in (json.load(open(bj, encoding='utf-8')).get('items') or []):
+                if it.get('kind') == 'env' and it.get('match'):
+                    env_matches.append(_norm(str(it['match'])))
+        except Exception:
+            env_matches = []
+
+    def _is_env(d):
+        if '[基线env:' in d:
+            return True
+        return any(m in d for m in env_matches)
+
+    new = [d for d in cur if fp(d) not in base and not _is_env(d)]
+    env_skipped = [d for d in cur if fp(d) not in base and _is_env(d)]
+    if env_skipped:
+        print('[precommit-baseline] 环境欠账豁免 %d 条（依据 verify/baseline.json kind=env）' % len(env_skipped))
+        for d in env_skipped:
+            print('    ~ %s' % d)
     print('[precommit-baseline] 基线 %d 条，本次新增 %d 条' % (len(base), len(new)))
     if new:
         print('[precommit-baseline] ✗ 基线外新增红项（阻断提交）：')

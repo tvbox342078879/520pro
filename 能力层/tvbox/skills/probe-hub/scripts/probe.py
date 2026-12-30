@@ -45,7 +45,22 @@ from datetime import datetime, timezone
 #   但仍**绕过统一入口的写集合登记/拖进程护栏/收益实测**，且 audit_concurrency
 #   的"整文件放行"正是被它触发的。现已全部改走 run_bounded，本函数删除。
 import sys as _sys
-_sys.path.insert(0, os.path.expanduser('~/.codebuddy/skills/tvbox-core/scripts'))
+
+
+def _tv_sk(rel):
+    """520pro 分层适配：先在当前技能根（项目级或用户级）找，再退回用户级 ~/.codebuddy/skills"""
+    import os as _o
+    _p = _o.path.dirname(_o.path.abspath(__file__)).replace("\\", "/")
+    _i = _p.find("/skills/")
+    _bases = [_p[:_i + len("/skills")]] if _i != -1 else []
+    _bases.append(_o.path.expanduser("~/.codebuddy/skills"))
+    for _b in _bases:
+        _q = _o.path.join(_b, rel)
+        if _o.path.exists(_q):
+            return _q
+    return _o.path.join(_bases[0], rel)
+
+_sys.path.insert(0, _tv_sk('tvbox-core/scripts'))
 
 
 def _json_obj(text):
@@ -163,8 +178,8 @@ def _db_delete_api(db_id, rids):
 
 
 LIB = os.path.expanduser('~/.codebuddy/skills/library')
-HUB = os.path.expanduser('~/.codebuddy/skills/tvbox-core/scripts')
-BLK = os.path.expanduser('~/.codebuddy/skills/tvbox-core/scripts/blk.py')
+HUB = _tv_sk('tvbox-core/scripts')
+BLK = _tv_sk('tvbox-core/scripts/blk.py')
 sys.path.insert(0, HUB)
 from core import SRC_DBS as _SRC_DBS, http_get   # noqa: E402
 _SRC_BY_NAME = dict(_SRC_DBS)
@@ -2718,7 +2733,7 @@ def cmd_monitor_check(a):
     #   （_record_sample/save_targets 写共享文件，并发写＝竞态）。
     #   keep_order=True：回写字段按 t 顺序对应，绝不能错位（错位＝把 A 的状态写到 B——S162 同款事故）。
     from concurrency import run_bounded, TIER_WEB
-    _HUB = os.path.expanduser('~/.codebuddy/skills/tvbox-core/scripts')
+    _HUB = _tv_sk('tvbox-core/scripts')
     if _HUB not in sys.path:
         sys.path.insert(0, _HUB)
     _rep = run_bounded(sel, _probe_target, tier=TIER_WEB, keep_order=True,
@@ -4480,7 +4495,7 @@ def _jsm_group_of(name, api):
     cands = [
         os.path.join(os.path.dirname(os.path.dirname(SELF_DIR)),
                      'tvbox-core', 'scripts'),
-        os.path.expanduser('~/.codebuddy/skills/tvbox-core/scripts'),
+        _tv_sk('tvbox-core/scripts'),
     ]
     for d in cands:
         if os.path.isfile(os.path.join(d, 'split_jsm.py')):
@@ -8391,7 +8406,7 @@ def cmd_bl_audit(a):
     与 `pardon` 同一把尺子（M-R38）。本命令只做"抽样 + 报告 + 可选平反"。
     """
     from concurrency import run_bounded, TIER_WEB
-    _HUB = os.path.expanduser('~/.codebuddy/skills/tvbox-core/scripts')
+    _HUB = _tv_sk('tvbox-core/scripts')
     if _HUB not in sys.path:
         sys.path.insert(0, _HUB)
 
@@ -9293,7 +9308,7 @@ def dispatch(argv=None):
         return
 
     if a.mod == 'deliver':                # 大集成消费优选投递（一期）
-        sys.path.insert(0, os.path.expanduser('~/.codebuddy/skills/probe-hub/scripts'))
+        sys.path.insert(0, _tv_sk('probe-hub/scripts'))
         from deliver import run as _deliver_run
         rc = _deliver_run(a)              # 读不到库要传 rc=2，不能打印完无法判定还当成功
         if isinstance(rc, int) and rc != 0:

@@ -337,6 +337,22 @@
       ],
       "entry": "scripts/skill_sync_check.py",
       "trigger_samples": "references/trigger-samples.md"
+    },
+    "verify-pack": {
+      "kind": "skill",
+      "layer": "通用层",
+      "path": "通用层/skills/verify-pack",
+      "version": "1.0.0",
+      "required_files": [
+        "SKILL.md",
+        "CHANGELOG.md",
+        "scripts/verify_pack.py",
+        "scripts/smoke_cover_check.py",
+        "scripts/change_cover_check.py",
+        "scripts/smoke_run.py"
+      ],
+      "entry": "scripts/verify_pack.py",
+      "trigger_samples": ""
     }
   },
   "runtime_dirs": [

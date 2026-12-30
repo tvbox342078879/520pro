@@ -25,7 +25,22 @@ import os
 import json
 import time
 
-GATE_FILE = os.path.expanduser('~/.codebuddy/skills/tvbox-core/.session_gate.json')
+
+
+def _tv_sk(rel):
+    """520pro 分层适配：先在当前技能根（项目级或用户级）找，再退回用户级 ~/.codebuddy/skills"""
+    import os as _o
+    _p = _o.path.dirname(_o.path.abspath(__file__)).replace("\\", "/")
+    _i = _p.find("/skills/")
+    _bases = [_p[:_i + len("/skills")]] if _i != -1 else []
+    _bases.append(_o.path.expanduser("~/.codebuddy/skills"))
+    for _b in _bases:
+        _q = _o.path.join(_b, rel)
+        if _o.path.exists(_q):
+            return _q
+    return _o.path.join(_bases[0], rel)
+
+GATE_FILE = _tv_sk('tvbox-core/.session_gate.json')
 GATE_TTL_SEC = 12 * 3600       # 开工登记有效期：防「一次开工、永久放行」（P087②延长：覆盖多轮长会话，本会话实测 7h 被拦）
 
 

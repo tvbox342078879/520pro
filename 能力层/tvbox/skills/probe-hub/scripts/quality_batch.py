@@ -27,14 +27,29 @@ import sys
 import threading
 import time
 
+
+
+def _tv_sk(rel):
+    """520pro 分层适配：先在当前技能根（项目级或用户级）找，再退回用户级 ~/.codebuddy/skills"""
+    import os as _o
+    _p = _o.path.dirname(_o.path.abspath(__file__)).replace("\\", "/")
+    _i = _p.find("/skills/")
+    _bases = [_p[:_i + len("/skills")]] if _i != -1 else []
+    _bases.append(_o.path.expanduser("~/.codebuddy/skills"))
+    for _b in _bases:
+        _q = _o.path.join(_b, rel)
+        if _o.path.exists(_q):
+            return _q
+    return _o.path.join(_bases[0], rel)
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-sys.path.insert(0, os.path.expanduser('~/.codebuddy/skills/probe-hub/scripts'))
-sys.path.insert(0, os.path.expanduser('~/.codebuddy/skills/tvbox-core/scripts'))
+sys.path.insert(0, _tv_sk('probe-hub/scripts'))
+sys.path.insert(0, _tv_sk('tvbox-core/scripts'))
 
 import quality  # noqa: E402
 from core import SRC_DBS, http_get  # noqa: E402
-sys.path.insert(0, os.path.expanduser('~/.codebuddy/skills/tvbox-core/scripts'))
+sys.path.insert(0, _tv_sk('tvbox-core/scripts'))
 from concurrency import run_bounded, TIER_WEB, TIERS  # noqa: E402  M-R114 统一入口
 
 LIB = os.path.expanduser('~/.codebuddy/skills/library')

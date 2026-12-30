@@ -17,6 +17,21 @@ import os, sys, json, time, argparse, subprocess
 from urllib.parse import urlparse
 from collections import Counter
 
+
+
+def _tv_sk(rel):
+    """520pro 分层适配：先在当前技能根（项目级或用户级）找，再退回用户级 ~/.codebuddy/skills"""
+    import os as _o
+    _p = _o.path.dirname(_o.path.abspath(__file__)).replace("\\", "/")
+    _i = _p.find("/skills/")
+    _bases = [_p[:_i + len("/skills")]] if _i != -1 else []
+    _bases.append(_o.path.expanduser("~/.codebuddy/skills"))
+    for _b in _bases:
+        _q = _o.path.join(_b, rel)
+        if _o.path.exists(_q):
+            return _q
+    return _o.path.join(_bases[0], rel)
+
 LIB=os.path.expanduser('~/.codebuddy/skills/library')
 DB_DEAD='f0635YubuSqG0t9CCkIVRG'   # 🗑 失效源库
 # S159：源库已非单库。原 DB_SRC 指向 S144 已清空的旧库 →
@@ -28,7 +43,7 @@ PROBE='/tmp/probe_result.json'
 UA='okhttp/3.12.0'
 
 # 共享效率核心（S123 收窄：仅同一进程内与 link/evolve 共享 core 模块实例；跨技能 CLI 单命令调用时各自独立实例）
-sys.path.insert(0, os.path.expanduser('~/.codebuddy/skills/tvbox-core/scripts'))
+sys.path.insert(0, _tv_sk('tvbox-core/scripts'))
 from core import (rows_of, add_records, add_records_parallel, db_query,
                   invalidate,
                   SRC_DBS, src_rows, src_rows_t, http_get)  # noqa: E402  S159：源库联合
@@ -42,7 +57,7 @@ from inspect_hub import register_monitor  # noqa: E402
 # 本文件原先就地写死 max_workers=N，数字无依据。改为按档位表取上限。
 # 保留一个同名 shim，避免改动所有调用点（改动面越小越安全）。
 import sys as _sys
-_sys.path.insert(0, os.path.expanduser('~/.codebuddy/skills/tvbox-core/scripts'))
+_sys.path.insert(0, _tv_sk('tvbox-core/scripts'))
 from concurrency import run_bounded as _run_bounded, TIER_WEB  # noqa: E402
 
 

@@ -9,10 +9,10 @@
   ],
   "core_upgrade": "TVBox 技能从项目子目录升至用户级（跨项目、云端沙箱执行、手机可触发）；2026-11-21 订正——旧『项目级不路由』是探针放错子目录的误判，放对平台根 /workspace 也路由，升用户级理由改为跨项目/跨设备",
   "deploy_modes": {
-    "user-skill": "通用层→~/.codebuddy + TVBox→~/.codebuddy（★推荐）",
-    "capability-only": "TVBox→<项目>/.codebuddy（项目隔离）",
-    "generic-only": "只装通用层到 ~/.codebuddy",
-    "all": "通用层→用户级 + 能力层→项目级（默认）"
+    "all": "通用层→~/.codebuddy + 能力层(tvbox)→<项目>/.codebuddy（默认★ 通用=用户级，专用=项目级）",
+    "user-skill": "旧模式：通用层+TVBox 全装 ~/.codebuddy",
+    "capability-only": "只装能力层 TVBox→<项目>/.codebuddy",
+    "generic-only": "只装通用层→~/.codebuddy"
   },
   "layers": {
     "通用层": {
@@ -157,6 +157,12 @@
           "entry": "scripts/skill_sync_check.py",
           "self_check": "python3 scripts/skill_sync_check.py --selftest → OK；python3 verify/tests/test_skill_sync_check.py → 34/0",
           "version": "1.0.0"
+        },
+        "skills/verify-pack/SKILL.md": {
+          "install_to": "~/.codebuddy/skills/verify-pack/SKILL.md",
+          "version": "1.0.0",
+          "role": "验包编排（通用·自包含）：一命令出结论单 FAIL/PARTIAL/PASS；脚本随技能 scripts/，项目只留 verify 目录 pack.config.json 与判据/用例",
+          "entry": "scripts/verify_pack.py"
         }
       }
     },

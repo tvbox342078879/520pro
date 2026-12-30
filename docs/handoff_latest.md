@@ -6,7 +6,7 @@
 
 ## 1. 当前主线（三句：现状 / 下一步 / 卡点）
 
-**现状**（快照 2026-12-30；身份 env_id=520pro-main，据 ENV_ID.json；机检三元组 `fails=4/unknowns=2/verdict=FAIL env=520pro-main snap=2026-12-30T00:29:03+08:00 host=5ea66c8868ff`，本机真值跨机不可比 CI-023）：VERSION=0.8.92-dev（release=false），规则真源 **v1.72**（147136B / sha256:`f0097df278e5` / sha1:`2fd82e88`）；HEAD=origin/main=`c1a5966`、A=0 B=0（已 stash→rebase 追平 B=6）。四版落点（均只加不删、既有正文一字不动）：
+**现状**（快照 2026-12-31；身份 env_id=520pro-main，据 ENV_ID.json；机检三元组 `fails=6/unknowns=8/verdict=FAIL env=520pro-main snap=2026-12-31T03:53:21+08:00 host=cubebox-`，本机真值跨机不可比 CI-023）：VERSION=0.8.92-dev（release=false），规则真源 **v1.72**（147136B / sha256:`f0097df278e5` / sha1:`2fd82e88`）；HEAD=origin/main=`c1a5966`、A=0 B=0（已 stash→rebase 追平 B=6）。四版落点（均只加不删、既有正文一字不动）：
 
 - **v1.69**（2026-12-26 用户批）：D-46「结论取证四要素」——`protocol/DELIVERY-RULES.md:1176`，落闸 `protocol/bin/conclusion_gate.py`（16/16 正反例 GREEN）；派单 `FT-520-20261226-D46-CONCLUSION-FOUR`、批件 `NOTICE-520-20261226-D46-APPROVED`。
 - **v1.70**（2026-12-27 用户批）：D-47「覆盖率闸」——`DELIVERY-RULES.md:1201`，`coverage = 有判据模块数 / declared 模块数`，<100% BLOCK、下降即拒，落 `dlv_check`；与判据健康严格分离（D-47.7）。
