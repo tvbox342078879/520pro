@@ -26,8 +26,11 @@ import subprocess
 import time
 
 JADX_JAR_CANDIDATES = (
-    '/tmp/milk/assets/mcp/jadx-headless-mcp-0.7.1-all.jar',
+    # 持久路径优先（sandbox 重启 /tmp 可能被清），且固定原名，
+    # 避免回退到异名候选导致 realcall_evidence.json 的 jar 字段漂移。
+    os.path.expanduser('~/.local/share/jadx-headless-mcp-0.7.1-all.jar'),
     os.path.expanduser('~/.local/share/jadx-headless-mcp-all.jar'),
+    '/tmp/milk/assets/mcp/jadx-headless-mcp-0.7.1-all.jar',
 )
 
 
