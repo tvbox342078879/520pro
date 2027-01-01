@@ -4,9 +4,14 @@
 
 判据：主仓 origin/main 的 `docs/交付/DLV-*.md` 与 hub 回传口
 `outbox/<proj>/` 的同名交付单必须逐字节一致（sha256 相等）。
-范围：`--since`（缺省 20261228 = 回传口首批 520 交付单日期）起的主仓单——
-  · 界内主仓单：必须回传且逐字相同，缺一/差一即 BLOCKED；
-  · 界外更早的历史单（回传口建立前，20261227 及以前）只报告份数，不计红、不要求补。
+范围与机制史（INSTR-520-20270101-HBAUDIT-EVID E-1 写实口径）：
+  · 2026-12-17 建口（outbox/520 首笔 f352593「新开 520→审计 回传口」，当日即有回执回传）；
+  · 12-17~12-24 走回执制（RCPT/RPT），12-28 起走交付单全文制（DLV）；
+  · `--since` 缺省 20261228 = 全文制起点（不是建口日期）；
+  · 界内主仓单（>= since）：必须回传且逐字相同，缺一/差一即 BLOCKED；
+  · 界外分两档明账，均不参与 rc：
+      1) 回执制时期（12-17~12-24）只在主仓的 DLV：逐份列名；
+      2) 建口前（12-16 及更早）的历史单：只报份数，不回溯。
 
 用法：
     python3 verify/outbox_delivery_check.py [--repo <520pro>] [--hub <hub仓>]
@@ -23,6 +28,10 @@ import sys
 import tempfile
 
 DATE_RE = re.compile(r'^DLV-(\d+)-(\d{8})')
+
+SINCE_DEFAULT = '20261228'       # 交付单全文制起点（12-17 建口，12-17~12-24 为回执制）
+RECEIPT_START = '20261217'       # 回传口建立日
+RECEIPT_END = '20261224'         # 回执制末日（次日 12-28 起全文制）
 
 
 def _git(repo, *args, binary=False):
@@ -101,10 +110,16 @@ def collect(main_repo, hub, main_ref, outbox_ref, proj, since='20261228'):
             diff.append({'file': base, 'main_sha256': '-', 'out_sha256': '-',
                          'main_bytes': 0, 'out_bytes': 0, 'note': '只在回传口有'})
 
+    # 界外明账分档：12-17~12-24 回执制时期只在主仓的逐份列名；更早建口前只计份数。
+    receipt_only = sorted(f for f in historical
+                          if RECEIPT_START <= DATE_RE.match(f).group(2) <= RECEIPT_END
+                          and f not in out_dlv)
+    pre_open = sorted(f for f in historical if f not in receipt_only)
     return {
         'cutoff': cutoff, 'scoped_total': len(scoped), 'same': same,
         'diff': diff, 'only_main': sorted(only_main),
         'historical': sorted(historical),
+        'receipt_only': receipt_only, 'pre_open': pre_open,
     }, None
 
 
@@ -130,8 +145,14 @@ def report(rc, res):
             row['out_sha256'][:12], row['out_bytes'], tag))
     for f in res['only_main']:
         print('ONLY_MAIN  %s' % f)
-    print('统计: SAME=%d DIFF=%d ONLY_MAIN=%d 界外历史单=%d（不计红）' % (
-        len(res['same']), len(res['diff']), len(res['only_main']), len(res['historical'])))
+    receipt_only = res.get('receipt_only', [])
+    pre_open = res.get('pre_open', [])
+    print('回执制时期（12-17~12-24）只在主仓的 %d 份（列名，不参与 rc）：' % len(receipt_only))
+    for f in receipt_only:
+        print('  RECEIPT_ERA_ONLY  %s' % f)
+    print('统计: SAME=%d DIFF=%d ONLY_MAIN=%d 回执制时期只在主仓=%d（列名不参与rc） 建口前历史单=%d（不计红）' % (
+        len(res['same']), len(res['diff']), len(res['only_main']),
+        len(receipt_only), len(pre_open)))
     if rc == 0:
         print('OUTBOX_CHECK PASS 一致 0 条异常')
     else:
@@ -180,6 +201,7 @@ def selftest():
         open(os.path.join(main, 'docs/交付/DLV-520-20261228-A.md'), 'w').write(a_txt)
         open(os.path.join(main, 'docs/交付/DLV-520-20261229-B.md'), 'w').write(b_txt)
         open(os.path.join(main, 'docs/交付/DLV-520-20261101-OLD.md'), 'w').write('old\n')
+        open(os.path.join(main, 'docs/交付/DLV-520-20261220-R.md'), 'w').write('receipt era\n')
         _commit(main, 'init main')
         _run('git branch -M main', main)
 
@@ -193,7 +215,17 @@ def selftest():
         # F1 正例：一致 → rc=0，界外历史单不计红
         rc, res = evaluate(main, hub, 'main', 'origin/outbox/520', '520')
         check('F1 正例一致', rc, 0, res)
-        cases.append(('F1 围外历史单计数', res.get('historical') == ['DLV-520-20261101-OLD.md'], str(res.get('historical'))))
+        cases.append(('F1 建口前历史单计数', res.get('pre_open') == ['DLV-520-20261101-OLD.md'], str(res.get('pre_open'))))
+        cases.append(('F1b 回执制时期单列名', res.get('receipt_only') == ['DLV-520-20261220-R.md'], str(res.get('receipt_only'))))
+        import io
+        import contextlib
+        _buf = io.StringIO()
+        with contextlib.redirect_stdout(_buf):
+            report(rc, res)
+        _rep = _buf.getvalue()
+        cases.append(('F1c 报告单列区块', '回执制时期（12-17~12-24）只在主仓的 1 份（列名，不参与 rc）' in _rep
+                      and 'RECEIPT_ERA_ONLY  DLV-520-20261220-R.md' in _rep,
+                      'report 含区块与列名'))
 
         # F2 反例：回传口旧版 → rc=1 且指名该文件
         open(os.path.join(hub, 'outbox/520/DLV-520-20261229-B.md'), 'w').write('B v0 old\n')
@@ -238,7 +270,7 @@ def main():
     if '--selftest' in argv:
         return selftest()
     repo, hub = '.', '/workspace/delivery-hub'
-    main_ref, outbox_ref, proj, since = 'origin/main', 'origin/outbox/520', '520', '20261228'
+    main_ref, outbox_ref, proj, since = 'origin/main', 'origin/outbox/520', '520', SINCE_DEFAULT
     for flag, name in (('--repo', 'repo'), ('--hub', 'hub'), ('--main-ref', 'main_ref'),
                        ('--outbox-ref', 'outbox_ref'), ('--proj', 'proj'), ('--since', 'since')):
         if flag in argv:

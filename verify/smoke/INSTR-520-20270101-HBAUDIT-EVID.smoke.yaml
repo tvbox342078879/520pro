@@ -1,0 +1,25 @@
+instr: INSTR-520-20270101-HBAUDIT-EVID
+title: HB-3 边界取证补正（边界写实、11 份列名、三份去向、回滚 tag 远端可见）
+# 入口为命令行机检/git（非 UI 点击）；device 字段留空 = 本单不依赖真机。
+cases:
+  - id: E-SM-01
+    name: 机检正跑 rc=0 且报告新增回执制时期清单区块含 11 份列名
+    entry: 520pro 仓根
+    action: python3 verify/outbox_delivery_check.py --repo /workspace/520pro --hub /workspace/delivery-hub --main-ref origin/main --outbox-ref origin/outbox/520 --proj 520
+    expect: rc=0；输出含「回执制时期（12-17~12-24）只在主仓的 11 份（列名，不参与 rc）」及 11 行 RECEIPT_ERA_ONLY；SAME=26 DIFF=0 ONLY_MAIN=0
+    evidence: 命令 + 输出原文（交付单【一 E-1】/【五 终验】）
+    blocks: true
+  - id: E-SM-02
+    name: 回滚 tag 远端可见
+    entry: 520pro origin
+    action: git ls-remote --tags origin | grep -i handover
+    expect: 输出含 refs/tags/pre-handover-audit-20270101 与 refs/tags/pre-hbaudit-evid-20270101（非空）
+    evidence: ls-remote 输出原文（交付单【四 E-4】）
+    blocks: true
+  - id: E-SM-03
+    name: 三份零凭据单逐份对照去向
+    entry: hub outbox/520 与 hub inbox/520
+    action: 逐份查 DLV 全文、逐编号 RCPT、内容级回执与审计 NOTICE 出处
+    expect: 107/108 给出 RCPT-520-20261217-126.md 内容级覆盖 + NOTICE-520-20261218-126-PASS；130 给出 NOTICE-520-20261224-130-PASS 直连确认出处；交付单逐份写清去向
+    evidence: 逐份对照表与 grep 输出原文（交付单【三 E-3】）
+    blocks: true
