@@ -31,8 +31,25 @@
     },
     {
       "id": "T5HARD-3",
-      "desc": "CANNOT（rc=2）既不推进也不清零：序列 1,2,2 → 仍 hard；单条 2 → 仍 soft；真源目录不可达时输出「规则无法判定（CANNOT…）」且 rc=0",
-      "neg": "rc=2 被算作 BEHIND 推进转硬，或被当作 FRESH 清零，或 CANNOT 时阻断，则红"
+      "desc": "CANNOT（rc=2）既不推进也不清零：`1,rc2,2` → 仍 hard（中间那条 CANNOT 不打断前后两条 BEHIND 的连续递增）；`1,2,rc2` → 仍 hard（末条 CANNOT 不把已成立的连续清零）；`1,rc2` → soft（只有一条 BEHIND，凑不满 2）；`1,2,2` → soft（末条 streak 未递增，属重复计数，非 CANNOT 场景）；单条 2 → soft；真源目录不可达时输出「规则无法判定（CANNOT…）」且 rc=0",
+      "neg": "rc=2 被算作 BEHIND 推进转硬，或被当作 FRESH 清零，或 CANNOT 时阻断，则红",
+      "verified": {
+        "ts": "2027-01-01T22:40+08:00",
+        "by": "audit",
+        "how": "隔离目录复制 hooks/next_anchor.py，构造 protocol/gates/runlog.jsonl 后直调 _enforce_level()，逐序列实跑",
+        "cases": {
+          "1,2": "hard",
+          "1,2,3": "hard",
+          "1,2,2": "soft",
+          "1,rc2,2": "hard",
+          "1,rc2": "soft",
+          "1,2,rc2": "hard",
+          "1,rc2,rc2,2": "hard",
+          "1,rc0,1": "soft",
+          "单条2": "soft"
+        }
+      },
+      "corrected": "2027-01-01 审计侧更正：原文「序列 1,2,2 → 仍 hard」为笔误，实测 soft（详见 verified.cases）。判据语义不变，仅改描述"
     },
     {
       "id": "T5HARD-4",
