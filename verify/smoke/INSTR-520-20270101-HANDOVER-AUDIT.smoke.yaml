@@ -1,0 +1,32 @@
+instr: INSTR-520-20270101-HANDOVER-AUDIT
+title: 回传口取证与补齐（outbox/520 与主仓 docs/交付 逐字一致）
+# 入口为命令行机检（非 UI 点击）；device 字段留空 = 本单不依赖真机。
+cases:
+  - id: SM-HB-01
+    name: 回传口含 T5HARD-R1 回单
+    entry: hub origin/outbox/520
+    action: git -c core.quotepath=false ls-tree -r --name-only origin/outbox/520 | grep 'DLV-520-20261229-T5HARD-R1.md'
+    expect: 输出路径 outbox/520/DLV-520-20261229-T5HARD-R1.md（非空）
+    evidence: ls-tree 输出原文（交付单【二 HB-1】）
+    blocks: true
+  - id: SM-HB-02
+    name: 四份单两边 sha256 逐字相等（R1 + 三份覆盖单）
+    entry: 520pro docs/交付 与 hub outbox/520
+    action: 两侧各 sha256sum T5HARD-R1 / T5HARD / FTDV-REWORK / LEDGER-DEBT 四份
+    expect: 每份 main 与 outbox 两列 sha256 完全相等（4/4）
+    evidence: 两列 sha256 表（交付单【二 HB-2】）
+    blocks: true
+  - id: SM-HB-03
+    name: 机检脚本正跑 rc=0
+    entry: 520pro 仓根
+    action: python3 verify/outbox_delivery_check.py --repo /workspace/520pro --hub /workspace/delivery-hub
+    expect: rc=0 且输出含「OUTBOX_CHECK PASS 一致 0 条异常」、DIFF=0 ONLY_MAIN=0
+    evidence: 命令 + 输出原文（交付单【二 HB-3】）
+    blocks: true
+  - id: SM-HB-04
+    name: 机检脚本反例必须红（回传口造一份旧版）
+    entry: 临时 clone 的 hub 仓（不改真回传口）
+    action: 把 outbox/520/DLV-520-20261229-T5HARD.md 换成旧版 a9c3487082b5 后跑同一脚本
+    expect: rc≠0，输出 DIFF 行明确指出 DLV-520-20261229-T5HARD.md 不一致
+    evidence: 命令 + 输出原文（交付单【二 HB-5 反例】）
+    blocks: true
