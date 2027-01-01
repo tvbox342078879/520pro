@@ -6,16 +6,16 @@
 
 ## 1. 当前主线（三句：现状 / 下一步 / 卡点）
 
-**现状**（快照 2027-01-01；身份 env_id=520pro-main，据 ENV_ID.json；机检三元组 `fails=2/unknowns=2/verdict=FAIL env=520pro-main snap=2027-01-01T10:03:52+08:00 host=e7735c4fc8f8`，本机真值跨机不可比 CI-023）：VERSION=0.8.92-dev（release=false），规则真源 **v1.72**（147136B / sha256:`f0097df278e5` / sha1:`2fd82e88`）；HEAD=origin/main=`6165288`、A=0 B=0（开工已 stash→rebase 追平 B=5）；在办 `INSTR-520-20270101-HANDOVER-AUDIT`（回传口取证与补齐）。四版落点（均只加不删、既有正文一字不动）：
+**现状**（快照 2027-01-01；身份 env_id=520pro-main，据 ENV_ID.json；机检三元组 `fails=5/unknowns=2/verdict=FAIL env=520pro-main snap=2027-01-01T22:09:53+08:00 host=ca20575d9824`，本机真值跨机不可比 CI-023）：VERSION=0.8.92-dev（release=false），规则真源 **v1.72**（147136B / sha256:`f0097df278e5` / sha1:`2fd82e88`）；HEAD=origin/main=`b253770`、A=0 B=0（开工 B=1 已 rebase 追平，期间审计侧自改 `c155750` 亦 rebase 对齐）；`INSTR-520-20270101-HANDOVER-AUDIT` 亲判 HB-1/HB-2/HB-4/HB-5 全 PASS，HB-3 补正令 `INSTR-520-20270101-HBAUDIT-EVID`（E-1~E-4）已交付：代码/冒烟 `d145f58`、交付单 `b253770`、回滚 tag `pre-handover-audit-20270101` 与 `pre-handover-hbaudit-evid-20270101` 远端可见、回传口 `outbox/520=188de87`、SAME=26 且 11 份回执制清单列名、`outbox_delivery_check` rc=0，待审计亲判。四版落点（均只加不删、既有正文一字不动）：
 
 - **v1.69**（2026-12-26 用户批）：D-46「结论取证四要素」——`protocol/DELIVERY-RULES.md:1176`，落闸 `protocol/bin/conclusion_gate.py`（16/16 正反例 GREEN）；派单 `FT-520-20261226-D46-CONCLUSION-FOUR`、批件 `NOTICE-520-20261226-D46-APPROVED`。
 - **v1.70**（2026-12-27 用户批）：D-47「覆盖率闸」——`DELIVERY-RULES.md:1201`，`coverage = 有判据模块数 / declared 模块数`，<100% BLOCK、下降即拒，落 `dlv_check`；与判据健康严格分离（D-47.7）。
 - **v1.71**（2026-12-29 用户批）：D-26 附八「规则落后态与闸坏态分流」——`DELIVERY-RULES.md:412` + `protocol/bin/rules_fresh.sh`（0 FRESH / 1 BEHIND / 2 CANNOT，不折叠三态）；D-26 附九「指纹书写口径」——`DELIVERY-RULES.md:436` + `verify/bare_fingerprint_check.py`（指纹必带算法前缀、裸 8 位无效、历史单零改动）；交付单 `DLV-520-20261229-RULECLOSE-D-指纹口径`。
 - **v1.72**（2026-12-30 用户批）：D-26 附十「版本标识即内容身份」——`DELIVERY-RULES.md:446`（`full_*` 是内容指纹、`semver` 是内容身份，不得互替）；`VERSION.json` 由 `rules_gate.sh --write` 写、`RULES.ref.json` 由 `sync_ref.py --write` 刷四字段，双闸全绿；交付单 `DLV-520-20261230-RULESEMVER`（S-1~S-7 全 PASS）。本轮另补 `sync_ref.py` 指针页仓裸 `--write` 护栏（`is_pointer_page` 四道判据，rc=4）与 `verify/tests/test_sync_ref_pointer_guard.py`（10✓/0✗）。
 
-**下一步**：`INSTR-520-20270101-HANDOVER-AUDIT` 已交付（提交 `accbd50` 机检/口径/冒烟 + `a2c8302` 交付单；回传口 `outbox/520=d765a3d`，25 份 SAME、`outbox_delivery_check` rc=0），待审计亲判；下一轮开工先按 B-07 读本摘要、收新令再动手。
+**下一步**：`INSTR-520-20270101-HBAUDIT-EVID` 已交付（E-1~E-4 全 PASS，SAME=26 rc=0，tag 远端可见），与 `HANDOVER-AUDIT` 一并待审计亲判（HB-3 届时转 PASS）；下一轮开工先按 B-07 读本摘要、收新令再动手。
 
-**卡点**：无在办卡点；本机 `verify.sh --summary-json` 真值 fails=2/unknowns=2（存量红：`技能契约 6 项失败`、`test_env_anchor`；交接摘要自身两项为摘要自指、由摘要刷新解除），三元组由 `verify/gen_handoff_triplet.py` 生成、禁手写洗绿；`outbox/520` 历史缺口按本单 HB-1/HB-2 补齐。
+**卡点**：无在办卡点；本机 `verify.sh --summary-json` 真值 fails=5/unknowns=2（存量 2 条：`技能契约 6 项失败`、`test_env_anchor`；新增 3 条 `M12 经验门`/`M12 闸化登记 selftest`/`test_promote_list` 来自工作区既有自动扫账改动 `verify/delivery_debt.json` 新增 open `D-225d782-F04` 与 `verify/病号映射表.json` seen 计数，非本单代码引入，按 B-02 不洗绿、未纳入提交），三元组由 `verify/gen_handoff_triplet.py` 生成、禁手写洗绿；`outbox/520` 历史缺口已按 HANDOVER-AUDIT 补齐，回执制 11 份按 E-1 列名不参与 rc。
 
 > 历史流水（095~128、P8、v1.60~v1.68 等原 §1 现状快照）见本文件末「§5 历史流水」，保留不删、不作现行口径。
 
