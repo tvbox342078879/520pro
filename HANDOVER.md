@@ -96,8 +96,11 @@ export ALLOW_LEDGER_MIX=1               # 仅在确认账本漂移无害、要�
 
 交接时间：2026-12-27
 交接时间：2026-12-29T01:45+08:00
+交接时间：2027-01-01T10:15+08:00
 
 本日交付 `DLV-520-20261229-DLVANCHOR`（INSTR-520-20261229-DLVANCHOR R2：锚点判据双轨制拆除、A5 `commit`/`landing_ref` 语义对齐并出 FT 票、LEDGER/FTDV 单头勘误、`WEAK-ANCHOR`/`SKIP-NOFILE` 独立码、推闸升级后再分发与 F1 本机安装态 SKIP；9/9 正跑 + 9/9 反例变红；主仓 `dae7dc6`/`1522c4f`/`d917419`）。
+
+本日交付 `DLV-520-20270101-HANDOVER-AUDIT`（回传口取证与补齐：Q1~Q3 + 补推 T5HARD-R1 与三份旧版覆盖 + `verify/outbox_delivery_check.py` 机检 + 冒烟用例；主仓 `accbd50`，回传口 `0da689a`）。
 
 历史交付 `DLV-520-20261224-130`（INSTR-130：为 iAn 从 0 建 12 条真判据与 README，落 `zy-app/verify/criteria/`，正例 12 绿/0 红 rc=0、12 条反例 rc=1 且还原复绿）。
 
