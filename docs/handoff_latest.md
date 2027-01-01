@@ -13,7 +13,7 @@
 - **v1.71**（2026-12-29 用户批）：D-26 附八「规则落后态与闸坏态分流」——`DELIVERY-RULES.md:412` + `protocol/bin/rules_fresh.sh`（0 FRESH / 1 BEHIND / 2 CANNOT，不折叠三态）；D-26 附九「指纹书写口径」——`DELIVERY-RULES.md:436` + `verify/bare_fingerprint_check.py`（指纹必带算法前缀、裸 8 位无效、历史单零改动）；交付单 `DLV-520-20261229-RULECLOSE-D-指纹口径`。
 - **v1.72**（2026-12-30 用户批）：D-26 附十「版本标识即内容身份」——`DELIVERY-RULES.md:446`（`full_*` 是内容指纹、`semver` 是内容身份，不得互替）；`VERSION.json` 由 `rules_gate.sh --write` 写、`RULES.ref.json` 由 `sync_ref.py --write` 刷四字段，双闸全绿；交付单 `DLV-520-20261230-RULESEMVER`（S-1~S-7 全 PASS）。本轮另补 `sync_ref.py` 指针页仓裸 `--write` 护栏（`is_pointer_page` 四道判据，rc=4）与 `verify/tests/test_sync_ref_pointer_guard.py`（10✓/0✗）。
 
-**下一步**：按 `INSTR-520-20270101-HANDOVER-AUDIT`（P0，ddl 2027-01-03 18:00）做回传口取证与补齐——Q1~Q3 三问必答、补推 `DLV-520-20261229-T5HARD-R1.md`、覆盖三份旧版、机检落点 `verify/outbox_delivery_check.py`、冒烟 yaml，出 `DLV-520-20270101-HANDOVER-AUDIT.md` 并回传 `outbox/520`。
+**下一步**：`INSTR-520-20270101-HANDOVER-AUDIT` 已交付（提交 `accbd50` 机检/口径/冒烟 + `a2c8302` 交付单；回传口 `outbox/520=d765a3d`，25 份 SAME、`outbox_delivery_check` rc=0），待审计亲判；下一轮开工先按 B-07 读本摘要、收新令再动手。
 
 **卡点**：无在办卡点；本机 `verify.sh --summary-json` 真值 fails=2/unknowns=2（存量红：`技能契约 6 项失败`、`test_env_anchor`；交接摘要自身两项为摘要自指、由摘要刷新解除），三元组由 `verify/gen_handoff_triplet.py` 生成、禁手写洗绿；`outbox/520` 历史缺口按本单 HB-1/HB-2 补齐。
 
