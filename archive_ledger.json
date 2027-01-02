@@ -4317,6 +4317,17 @@
    "result": "ok",
    "event_ref": "commit 21f29ff",
    "note": "演进时间线/逐版交付说明；真补覆盖F04欠账 D-225d782-F04(commit 225d782)"
+  },
+  {
+   "ts": "2027-01-02T10:05:41",
+   "round": "archive 520方法论-20270102-凭据双查与回滚tag原文取证.md @e6d8794",
+   "artifact": "520方法论-20270102-凭据双查与回滚tag原文取证.md",
+   "target": "🧬 520进化论/01-方法论",
+   "node_id": "ii4yulThEpDVAMaD8Ha3NY",
+   "idx_row": "",
+   "result": "ok",
+   "event_ref": "commit e6d8794",
+   "note": "方法论条目（形态+修法+实例坐标）；真补覆盖F02欠账 D-57cab0b-F02(commit 57cab0b)"
   }
  ]
 }
