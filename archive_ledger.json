@@ -4306,6 +4306,17 @@
    "result": "ok",
    "event_ref": "commit 84413d1",
    "note": "演进时间线/逐版交付说明；覆盖F04欠账 D-84413d1-F04(commit 84413d1)"
+  },
+  {
+   "ts": "2027-01-02T09:49:36",
+   "round": "archive 520演进-20261231-225d782-技能分层落位与verify-pack自包含.md @21f29ff",
+   "artifact": "520演进-20261231-225d782-技能分层落位与verify-pack自包含.md",
+   "target": "🧬 520进化论/03-子项目演进",
+   "node_id": "H3GKngYSVRsSSippiMih5p",
+   "idx_row": "",
+   "result": "ok",
+   "event_ref": "commit 21f29ff",
+   "note": "演进时间线/逐版交付说明；真补覆盖F04欠账 D-225d782-F04(commit 225d782)"
   }
  ]
 }

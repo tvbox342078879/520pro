@@ -7,7 +7,7 @@
   "waived_until": "豁免期限 YYYY-MM-DD，到期自动转 open"
  },
  "version": "1.0.0",
- "updated": "2026-12-31",
+ "updated": "2027-01-02",
  "thresholds": {
   "red_age_commits": 3,
   "waive_max_days": 90
@@ -4586,6 +4586,24 @@
    "closed_by": "archive 520方法论-20261229-推送超时须覆盖全链路网络调用.md @84413d1 @ 2026-12-31",
    "waived_until": "",
    "note": "2026-12-29 补入：本机 verify.sh 扫账在 33be166 后生成的 F02 方法论落库欠账，此前仅存本地运行态未提交/未推，审计侧在 fd38d10 与 33be166 实读 245 全 closed 属实；按 INSTR-520-20261229-DLVANCHOR §0 补入并推上来，扫描时机=33be166 提交后的本机 verify.sh 扫账｜机器核销：ledger 回执已现"
+  },
+  {
+   "id": "D-225d782-F04",
+   "flow": "F04",
+   "folder": "🧬 520进化论/03-子项目演进",
+   "commit": "225d782",
+   "commit_date": "2026-12-31",
+   "parent": "55391ad",
+   "target_version": "",
+   "title": "feat(skills): 技能分层落位（通用层→用户级 / 能力层→项目级）+ verify-pack 自包含进通用层",
+   "expect": "演进时间线/逐版交付说明",
+   "evidence": "改动文件: 通用层/skills/verify-pack/CHANGELOG.md",
+   "status": "closed",
+   "age_commits": 10,
+   "first_seen": "2027-01-01",
+   "closed_by": "archive 520演进-20261231-225d782-技能分层落位与verify-pack自包含.md @21f29ff @ 2027-01-02",
+   "waived_until": "",
+   "note": "机器核销：ledger 回执已现"
   },
   {
    "id": "D-84413d1-F04",
