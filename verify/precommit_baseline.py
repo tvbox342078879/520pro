@@ -37,7 +37,20 @@ def red_lines(text):
     避免存量红因计数漂移被误判成新增红。
     """
     out = []
+    # verify.sh 末尾会回显「上一轮定的下一步（真源 git log -1）」的 Next: 文案；
+    # 那是提交说明文本（如「28✓/0✗」），不是判据红项。曾因该回显含 ✗ 被抽成
+    # 「且远端 main=HEAD」基线外新增红，令 amend 修文案本身也被阻断（先有鸡后有蛋）。
+    # 只跳过这段回显（至汇总分隔线止），真红项全在其前、汇总行仍照常抽取。
+    in_next_echo = False
     for ln in text.splitlines():
+        if '上一轮定的下一步（真源 git log -1）：' in ln:
+            in_next_echo = True
+            continue
+        if in_next_echo:
+            if ln.startswith('===='):
+                in_next_echo = False
+            else:
+                continue
         if '✗' not in ln:
             continue
         desc = ln.split('✗', 1)[1].strip()
@@ -138,8 +151,36 @@ def main():
     return 0
 
 
+def selftest():
+    """正反例：Next 回显文本不误报；真红注入仍拦；汇总行仍抽取。"""
+    sample = "\n".join([
+        '  · test_env_anchor 失败——详情: pythonN verify/tests/test_env_anchor.py',
+        '--------------------------------------------',
+        '上一轮定的下一步（真源 git log -1）：',
+        '  test_handoff 28✓/0✗ 且远端 main=HEAD',
+        '============================================',
+        '汇总：✓ 通过 ／ ✗ 失败 2 ／ · 不适用或无法判定 2 ／ 债 0（基线内不阻断）',
+    ])
+    got = red_lines(sample)
+    ok1 = all('且远端' not in d for d in got)
+    ok2 = any('失败 N ／' in d for d in got)
+    bad = '  ✗ [注入] 真红新增\n' + sample
+    got_bad = red_lines(bad)
+    ok3 = any('[注入] 真红新增' in d for d in got_bad)
+    base = {fp('test_env_anchor 失败——详情: pythonN verify/tests/test_env_anchor.py'),
+            fp('失败 N ／ · 不适用或无法判定 N ／ 债 N（基线内不阻断）')}
+    ok4 = [d for d in got if fp(d) not in base] == []
+    ok5 = [d for d in got_bad if fp(d) not in base] != []
+    for name, cond in [('Next 回显不误抽', ok1), ('汇总行仍抽取', ok2),
+                       ('真红注入仍抽取', ok3), ('正例基线无新增', ok4), ('反例新增必拦', ok5)]:
+        print(('  ✓ ' if cond else '  ✗ ') + name)
+    return 0 if all([ok1, ok2, ok3, ok4, ok5]) else 1
+
+
 if __name__ == '__main__':
     try:
+        if '--selftest' in sys.argv:
+            sys.exit(selftest())
         sys.exit(main())
     except Exception as e:
         print('[precommit-baseline] 脚本异常（无法判定）：%s' % e, file=sys.stderr)
